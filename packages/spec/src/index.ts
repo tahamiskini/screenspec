@@ -1,7 +1,29 @@
 import { IR_VERSION } from '@screen-builder/catalog';
 
-/** Version of the screen spec format (docs/DESIGN.md §8). */
-export const SPEC_VERSION = 1;
-
 /** The catalog IR version this spec package was written against. */
 export const SUPPORTED_IR_VERSION = IR_VERSION;
+
+export { checkShape, isSpecShape } from './check-shape.ts';
+export { acceptsValue, allowedValues } from './check-value.ts';
+export type { Command } from './commands.ts';
+export { applyCommand, createSpec } from './commands.ts';
+export type { IssueCode, SpecIssue } from './issues.ts';
+export type { Layout } from './layouts.ts';
+export { LAYOUTS } from './layouts.ts';
+export { closest, editDistance } from './suggest.ts';
+export type { Container, FoundNode } from './tree.ts';
+export {
+  findNode,
+  insertItem,
+  moveNode,
+  nextNodeId,
+  removeNode,
+  shiftNode,
+  updateContainer,
+  updateNode,
+} from './tree.ts';
+export type { PropValue, SlotItem, Spec, SpecNode } from './types.ts';
+export { isNode, SPEC_VERSION } from './types.ts';
+export { validate } from './validate.ts';
+export type { SpecVisitor, WalkContext } from './walk.ts';
+export { walkSpec } from './walk.ts';
