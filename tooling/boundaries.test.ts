@@ -41,7 +41,9 @@ function workspacePackages(): { dir: string; pkg: PackageJson }[] {
       .filter((entry) => entry.isDirectory())
       .map((entry) => {
         const dir = join(group, entry.name);
-        const pkg = JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8')) as PackageJson;
+        const pkg = JSON.parse(
+          readFileSync(join(root, dir, 'package.json'), 'utf8'),
+        ) as PackageJson;
         return { dir, pkg };
       }),
   );

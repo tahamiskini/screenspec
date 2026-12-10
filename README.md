@@ -14,6 +14,7 @@ components and props.
 
 - [Design](docs/DESIGN.md): what v1 is, architecture, formats, milestones
 - [Architecture decisions](docs/adr/README.md): one record per decision
+- [Contributing](CONTRIBUTING.md): code style and commit messages
 
 ## Repository layout
 

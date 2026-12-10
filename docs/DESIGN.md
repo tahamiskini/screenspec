@@ -135,7 +135,10 @@ export const mantineMap: ComponentMap = {
   provider: MantineProvider, // wraps the canvas
   components: {
     Button: { render: Button, import: { from: '@mantine/core', name: 'Button' } },
-    TableThead: { render: Table.Thead, import: { from: '@mantine/core', name: 'Table', member: 'Thead' } },
+    TableThead: {
+      render: Table.Thead,
+      import: { from: '@mantine/core', name: 'Table', member: 'Thead' },
+    },
   },
 };
 ```
@@ -210,7 +213,11 @@ type TypeNode =
   | { kind: 'literal'; value: string | number | boolean }
   | { kind: 'enum'; values: (string | number)[]; open: boolean }
   | { kind: 'array'; items: TypeNode }
-  | { kind: 'object'; props: Record<string, { type: TypeNode; required: boolean }>; closed: boolean }
+  | {
+      kind: 'object';
+      props: Record<string, { type: TypeNode; required: boolean }>;
+      closed: boolean;
+    }
   | { kind: 'record'; values: TypeNode }
   | { kind: 'union'; members: TypeNode[] }
   | { kind: 'node' } // renderable, turned into a slot
@@ -262,7 +269,9 @@ export default defineCuration({
   overrides: {
     Button: { closeEnums: ['variant', 'size'] },
     Text: { slots: { children: { accepts: 'text', multiple: true } } },
-    TableTr: { containment: { parents: ['TableThead', 'TableTbody'], children: ['TableTh', 'TableTd'] } },
+    TableTr: {
+      containment: { parents: ['TableThead', 'TableTbody'], children: ['TableTh', 'TableTd'] },
+    },
   },
 });
 ```
@@ -281,7 +290,12 @@ can't quietly break curation (scenario 5).
   "layout": "single-column",
   "regions": {
     "header": [
-      { "id": "n1", "component": "Title", "props": { "order": 2 }, "slots": { "children": ["Welcome back"] } }
+      {
+        "id": "n1",
+        "component": "Title",
+        "props": { "order": 2 },
+        "slots": { "children": ["Welcome back"] }
+      }
     ],
     "main": [
       {
