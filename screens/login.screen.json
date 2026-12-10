@@ -1,0 +1,56 @@
+{
+  "designSystem": {
+    "name": "mantine",
+    "version": "9.9.0"
+  },
+  "layout": "single-column",
+  "name": "Login",
+  "regions": {
+    "header": [
+      {
+        "component": "Title",
+        "id": "n1",
+        "props": {
+          "order": 2
+        },
+        "slots": {
+          "children": [
+            "Welcome back"
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Card",
+        "id": "n2",
+        "slots": {
+          "children": [
+            {
+              "component": "Button",
+              "id": "n3",
+              "slots": {
+                "children": [
+                  "Sign in"
+                ]
+              }
+            },
+            {
+              "component": "Button",
+              "id": "n4",
+              "props": {
+                "variant": "light"
+              },
+              "slots": {
+                "children": [
+                  "Cancel"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "specVersion": 1
+}
