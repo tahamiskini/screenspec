@@ -2,5 +2,9 @@ packages:
   - packages/*
   - apps/*
 
+allowBuilds:
+  # esbuild ships its binary as a platform package; its install script only re-checks it.
+  esbuild: false
+
 # Exact versions only (no ^ or ~), so installs are reproducible.
 savePrefix: ""

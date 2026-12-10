@@ -7,8 +7,9 @@ property controls generated from the components' TypeScript types and Storybook 
 JSON specs. AI coding agents read those specs through an MCP server and implement them with the right
 components and props.
 
-> **Status: M1 in progress.** The builder and the MCP server work for Mantine's Card, Title and Button.
-> The end-to-end demo is next. See the [milestones](docs/DESIGN.md#17-milestones).
+> **Status: M2 in progress.** M1 is done: a screen built from Mantine's Card, Title and Button is saved in the
+> builder and implemented by Claude Code through MCP ([`apps/demo`](apps/demo)). M2 grows the catalog. See
+> the [milestones](docs/DESIGN.md#17-milestones).
 
 ## Try it
 

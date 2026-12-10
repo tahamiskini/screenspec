@@ -490,8 +490,20 @@ documented in Storybook" from the brief. Titles give categories (`Inputs/Button`
 examples, and component docs give descriptions.
 
 `storybook-source` reads the build output's index and the story files listed in it. It doesn't depend on
-Mantine or on Storybook's runtime. The exact files, and the Storybook version to pin, are confirmed against
-current Storybook documentation in M2 (see §17).
+Mantine or on Storybook's runtime.
+
+Confirmed at the start of M2, with Storybook 11.0.3 (`@storybook/react-vite`):
+
+- **Index.** `storybook build` writes `storybook-static/index.json`: `{ v: 5, entries }`. Each entry has `id`,
+  `title`, `name`, `importPath` (the story file), `type` (`story` or `docs`), `tags` and, for stories,
+  `exportName`. `componentPath` points at the module the component is imported from (`@mantine/core`'s
+  entry), not at the component, so the component's name comes from the story file's `component` field.
+- **Story files.** CSF 3: a default export `meta` object with `title`, `component`, optional `args` and
+  `parameters.docs.description.component`, and one named export per story with `args`. Storybook 11
+  recommends CSF 4 factories (`preview.meta()`, `meta.story()`) but keeps CSF 3; v1 reads CSF 3, the format
+  most existing Storybooks use.
+- **Manifests.** Storybook 11 also writes `manifests/components.json` with component names and snippets. Its
+  docs say the schema is not a public API, so `storybook-source` doesn't read it.
 
 ## 15. Testing
 
