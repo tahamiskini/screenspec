@@ -9,11 +9,17 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "start": "node src/main.ts --catalog ../../catalogs/mantine@9.9.0 --screens ../../screens"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@screen-builder/catalog": "workspace:*",
+    "@screen-builder/screens-store": "workspace:*",
     "@screen-builder/spec": "workspace:*",
-    "@screen-builder/screens-store": "workspace:*"
+    "zod": "4.6.7"
+  },
+  "bin": {
+    "screen-builder-mcp": "./src/main.ts"
   }
 }

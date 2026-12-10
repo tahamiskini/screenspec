@@ -7,9 +7,23 @@ property controls generated from the components' TypeScript types and Storybook 
 JSON specs. AI coding agents read those specs through an MCP server and implement them with the right
 components and props.
 
-> **Status: M1 in progress.** The builder works for Mantine's Card, Title and Button: run `pnpm dev`
-> and open http://localhost:5180. The MCP server is next. See the
-> [milestones](docs/DESIGN.md#17-milestones).
+> **Status: M1 in progress.** The builder and the MCP server work for Mantine's Card, Title and Button.
+> The end-to-end demo is next. See the [milestones](docs/DESIGN.md#17-milestones).
+
+## Try it
+
+Build a screen: run `pnpm dev`, open http://localhost:5180, add components, name the file and save. Screens
+land in `screens/`.
+
+Hand it to an agent: add the MCP server to Claude Code from the repository root, then ask it to implement a
+saved screen.
+
+```bash
+claude mcp add screen-builder -- node packages/mcp-server/src/main.ts --catalog catalogs/mantine@9.9.0 --screens screens
+```
+
+The server offers five read-only tools: `list_screens`, `get_screen`, `list_components`, `get_component` and
+`validate_spec`.
 
 ## Docs
 
