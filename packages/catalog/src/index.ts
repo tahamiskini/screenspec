@@ -1,5 +1,6 @@
 export type { BuildResult } from './build.ts';
 export { buildCatalog, stableStringify } from './build.ts';
+export type { ComponentMap, ComponentMapEntry, ImportRef } from './component-map.ts';
 export type { CurationReport, CurationResult, UnusedRule } from './curate.ts';
 export { curate } from './curate.ts';
 export type { ComponentOverride, Curation, PropRules } from './curation.ts';

@@ -6,7 +6,8 @@
   "description": "Reads, writes and lists saved screens in screens/",
   "license": "MIT",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./browser": "./src/browser.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."

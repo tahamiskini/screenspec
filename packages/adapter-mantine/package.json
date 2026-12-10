@@ -6,7 +6,8 @@
   "description": "Mantine adapter: acquire, identify, discover, curation file and component map",
   "license": "MIT",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./components": "./src/component-map.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."
