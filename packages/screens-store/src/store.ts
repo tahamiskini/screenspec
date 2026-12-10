@@ -10,6 +10,8 @@ export interface ScreenSummary {
   readonly name: string;
   /** The spec's own `name`, e.g. "Login". */
   readonly title: string;
+  /** The layout id, e.g. "single-column". */
+  readonly layout: string;
   readonly designSystem: Spec['designSystem'];
   readonly issueCount: number;
 }

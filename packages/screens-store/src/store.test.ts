@@ -75,13 +75,25 @@ describe.each<[string, Setup]>([
     expect(loaded.ok && loaded.value.issues).toHaveLength(1);
   });
 
-  it('lists screens by name, with title, design system and issue count', async () => {
+  it('lists screens by name, with title, layout, design system and issue count', async () => {
     const { store } = await setup();
     await store.save('signup', { ...spec, name: 'Sign up', regions: { header: [], main: [] } });
     await store.save('login', spec);
     expect(await store.list()).toEqual([
-      { name: 'login', title: 'Login', designSystem: spec.designSystem, issueCount: 1 },
-      { name: 'signup', title: 'Sign up', designSystem: spec.designSystem, issueCount: 0 },
+      {
+        name: 'login',
+        title: 'Login',
+        layout: spec.layout,
+        designSystem: spec.designSystem,
+        issueCount: 1,
+      },
+      {
+        name: 'signup',
+        title: 'Sign up',
+        layout: spec.layout,
+        designSystem: spec.designSystem,
+        issueCount: 0,
+      },
     ]);
   });
 

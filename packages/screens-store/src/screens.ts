@@ -43,6 +43,7 @@ export function createStore(files: ScreenFiles, validate: Validator = checkShape
           summaries.push({
             name,
             title: spec.name,
+            layout: spec.layout,
             designSystem: spec.designSystem,
             issueCount: issues.length,
           });
