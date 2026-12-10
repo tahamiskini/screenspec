@@ -38,7 +38,7 @@ Read test failures in full. Don't pipe test output through `tail` or `grep` to d
 ## Rules
 
 - **Package boundaries.** Allowed dependencies are in DESIGN.md §4 and checked by
-  `tooling/boundaries.test.ts`. Only `adapter-*` packages and `apps/storybook` may name a design system.
+  `tooling/boundaries.test.ts`. Only `adapter-*` packages, `apps/storybook` and `apps/demo` may name a design system.
 - **Pure core.** File, network and process access only in adapters, `screens-store`, the CLI and the
   builder's dev API. Everything else is pure functions from data to data.
 - **TypeScript runs without a build.** Erasable syntax only (no `enum`, `namespace`, constructor parameter

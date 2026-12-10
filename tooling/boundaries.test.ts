@@ -18,6 +18,7 @@ const ALLOWED: Record<string, string[]> = {
   'mcp-server': ['catalog', 'spec', 'screens-store'],
   builder: ['catalog', 'spec', 'screens-store', 'adapter-mantine'],
   storybook: [],
+  demo: [],
 };
 
 /** External packages that must never appear in a package's dependencies. */
