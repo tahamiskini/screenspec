@@ -66,7 +66,7 @@ The brief's three deliverables come first. Everything else supports them.
 | **Supporting**                                          |                                                                                                                           |
 | Catalog IR, Mantine adapter, Storybook source, curation | 10 components and their compound parts, with golden tests. Unused overrides fail the build                                |
 | TSX export and live view page                           | A saved screen exports to a compiling `.tsx` file and opens at a read-only URL                                            |
-| CLI                                                     | `extract`, `validate`, `export`, `diff`                                                                                   |
+| CLI                                                     | `extract`, `validate`, `export`, `diff`, `agent-docs`                                                                     |
 | README                                                  | Architecture diagram, demo GIF, a Claude Code session implementing a saved screen, limitations, credits and licenses      |
 
 ## 4. Architecture
@@ -539,18 +539,23 @@ interface DesignSystemAdapter {
 
 ## 17. Milestones
 
-|                         | Scope                                                                                                                                                                                                                                                              | Done when                                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| **M0**                  | Workspace skeleton: pnpm, TypeScript 6, Vitest, Biome, package boundaries. The v0 spike moves to `spike/v0/` and is deleted once M1 covers what it found                                                                                                           | `pnpm test` and `pnpm lint` run on empty packages                                           |
-| **M1** vertical slice   | Mantine `Card`, `Title`, `Button` through every layer: extract, curate, catalog, validator, `single-column` layout, builder with click-to-add and generated props panel, save to `screens/`, MCP `list_screens` + `get_screen` + `get_component` + `validate_spec` | You build a login screen in the builder, save it, and Claude Code implements it through MCP |
-| **M2** catalog          | 10 components plus compounds (`Table.*`, `Card.Section`) and containment. `apps/storybook` and `storybook-source`: categories, descriptions, examples. All 3 layouts                                                                                               | Golden tests, clean curation report, the builder's component list comes from Storybook      |
-| **M3** builder          | Drag and drop (dnd-kit), undo/redo, issues shown on nodes, live view page, Markdown + TSX + JSON Schema exports, Playwright smoke test                                                                                                                             | Exported TSX compiles; the full flow passes the smoke test                                  |
-| **M4** handoff and docs | `diff` demo for scenario 5, README with architecture diagram and demo GIF, recorded Claude Code session implementing two saved screens                                                                                                                             | README published with the demo                                                              |
-| **v2**                  | shadcn/ui adapter (pluggability proof), accuracy harness, iframe canvas, MCP App preview, `save_screen` over MCP                                                                                                                                                   |                                                                                             |
+|                         | Scope                                                                                                                                                                                                                                                                  | Done when                                                                                   |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **M0**                  | Workspace skeleton: pnpm, TypeScript 6, Vitest, Biome, package boundaries. The v0 spike moves to `spike/v0/` and is deleted once M1 covers what it found                                                                                                               | `pnpm test` and `pnpm lint` run on empty packages                                           |
+| **M1** vertical slice   | Mantine `Card`, `Title`, `Button` through every layer: extract, curate, catalog, validator, `single-column` layout, builder with click-to-add and generated props panel, save to `screens/`, MCP `list_screens` + `get_screen` + `get_component` + `validate_spec`     | You build a login screen in the builder, save it, and Claude Code implements it through MCP |
+| **M2** catalog          | 10 components plus compounds (`Table.*`, `Card.Section`) and containment. `apps/storybook` and `storybook-source`: categories, descriptions, examples. All 3 layouts                                                                                                   | Golden tests, clean curation report, the builder's component list comes from Storybook      |
+| **M3** builder          | Drag and drop (dnd-kit), undo/redo, issues shown on nodes, live view page, Markdown + TSX + JSON Schema exports, Playwright smoke test                                                                                                                                 | Exported TSX compiles; the full flow passes the smoke test                                  |
+| **M4** handoff and docs | `agent-docs` CLI command (writes a marked block into a project's `AGENTS.md` or `CLAUDE.md` with the MCP setup and agent flow), `diff` demo for scenario 5, README with architecture diagram and demo GIF, recorded Claude Code session implementing two saved screens | README published with the demo                                                              |
+| **v2**                  | shadcn/ui adapter (pluggability proof), accuracy harness, iframe canvas, MCP App preview, `save_screen` over MCP                                                                                                                                                       |                                                                                             |
 
 ## 18. Risks and open questions
 
 **Risks**
+
+- **Mantine has its own docs MCP server** (`@mantine/mcp-server`: `search_docs`, `get_item_props`, ...).
+  It overlaps with `get_component` for Mantine. Ours differs in what it's for: saved screens, validation
+  against a curated catalog, and any design system, including a company's own that has no MCP server.
+  The README says so, and the two can run side by side.
 
 - **TypeScript 7.** The native compiler has a different API. v1 pins TypeScript 6. If 6 stops working with
   new design system types, the walker needs porting.
