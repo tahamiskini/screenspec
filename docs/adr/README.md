@@ -30,3 +30,5 @@ and describe what revision 1 decided under "Alternatives considered".
 | 20  | [Saved screens are JSON files in `screens/`](0020-screens-as-files.md)                            | new     |
 | 21  | [Storybook supplies the list and examples; TypeScript supplies types](0021-storybook-source.md)   | new     |
 | 22  | [Exports to Markdown and TSX, plus a live view](0022-exports-and-live-view.md)                    | new     |
+| 23  | [Code-level patterns: errors, input checks, walker, ids](0023-code-patterns.md)                   | new     |
+| 24  | [Builder state: Zustand around pure commands, own immutable helpers](0024-builder-state.md)       | new     |

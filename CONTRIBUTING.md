@@ -27,6 +27,16 @@ Things Biome can't enforce:
 - **Package boundaries** come from [DESIGN.md §4](docs/DESIGN.md#4-architecture) and are checked by
   `tooling/boundaries.test.ts`.
 - **Versions are exact.** `pnpm add` saves them without `^` or `~`.
+- **Functions and plain data**, no classes except error types.
+- **Expected problems are values** (`SpecIssue[]`, `Result<T, E>`); throw only for bugs and a broken
+  environment.
+- **Check untrusted input with Zod** at the edges (MCP arguments, HTTP bodies, config). Specs go through our
+  own validator.
+- **A package's public API is its `index.ts`.** Don't import from another package's internal files.
+- **File names:** `kebab-case.ts`; React components `PascalCase.tsx`.
+- **The MCP server never writes to stdout** except protocol messages; log to stderr.
+
+The reasons are in [ADR 23](docs/adr/0023-code-patterns.md) and [ADR 24](docs/adr/0024-builder-state.md).
 
 ## Commits
 

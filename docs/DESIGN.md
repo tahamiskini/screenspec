@@ -399,6 +399,12 @@ A Vite + React app. Its own interface uses Mantine; the canvas renders through t
 in `spec` (`(spec, command) → spec`). That gives undo and redo for free, makes edits testable without a
 browser, and lets the CLI and future MCP writes reuse the same operations.
 
+**Zustand wraps the commands** ([ADR 24](adr/0024-builder-state.md)). One store per editor, created in a
+Provider. Its only write action is `run(command)`. Components read slices with selectors, so typing in the
+props panel redraws only the edited node. Quick edits to the same prop merge into one undo step. The commands
+use small immutable helpers (`updateNode`, `insertNode`, `removeNode`, `moveNode`) that copy only the changed
+path, and spec types are `readonly`.
+
 **The props panel is generated.** A dispatch table maps each `TypeNode` kind to a control:
 
 | Type                      | Control                                                 |
@@ -507,6 +513,19 @@ Tools: Vitest, Biome, `tsc --noEmit` per package. CI (GitHub Actions) once the r
 | Errors as values                        | validator, curation                                 | `SpecIssue[]` and `CurationReport` instead of exceptions. Every problem at once                         |
 | Registry                                | adapters, component maps, layouts                   | Adding a design system or layout means registering, not editing a `switch`                              |
 | Repository                              | `screens-store`                                     | One place for file access, shared by the builder API and MCP                                            |
+| Visitor                                 | spec walker                                         | One traversal with path tracking, shared by the validator, exports and edit helpers                     |
+| Structural sharing                      | spec edit helpers                                   | Unchanged nodes keep their identity, so undo is cheap and React skips redrawing them                    |
+| Store + selectors                       | builder (Zustand)                                   | Fine-grained redraws; commands callable from shortcuts and drag-and-drop                                |
+| Dependency injection by parameter       | `ScreensStore`, id generator                        | Tests use in-memory stores and predictable ids, with no mocking library                                 |
+
+Code-level conventions (errors, input checks, ids, naming) are in
+[ADR 23](adr/0023-code-patterns.md):
+
+- Plain functions and data, no classes except errors.
+- Expected problems are returned as values (`SpecIssue[]`, `Result`); bugs throw.
+- Zod checks MCP tool arguments, HTTP bodies and config files; specs use our own validator.
+- Nodes are found by id in commands and by path in issues; ids are per-screen counters (`n1`).
+- Handler tables are typed `Record<Kind, Handler>`, so a missing kind fails to compile.
 
 ```ts
 interface DesignSystemAdapter {
