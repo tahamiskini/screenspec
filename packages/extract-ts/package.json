@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
-    "@screen-builder/catalog": "workspace:*"
+    "@screen-builder/catalog": "workspace:*",
+    "typescript": "6.0.3"
   }
 }
