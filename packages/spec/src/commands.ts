@@ -32,7 +32,9 @@ export type Command =
       readonly slot: string;
       readonly text: string;
     }
-  | { readonly type: 'setLayout'; readonly layout: string };
+  | { readonly type: 'setLayout'; readonly layout: string }
+  /** The screen's title, e.g. "Login". */
+  | { readonly type: 'setName'; readonly name: string };
 
 type CommandHandlers = {
   readonly [K in Command['type']]: (spec: Spec, command: Extract<Command, { type: K }>) => Spec;
@@ -54,6 +56,7 @@ const HANDLERS: CommandHandlers = {
       return { ...node, slots: { ...node.slots, [slot]: items } };
     }),
   setLayout: setLayout,
+  setName: (spec, { name }) => (spec.name === name ? spec : { ...spec, name }),
 };
 
 /** Applies one command. Returns the same spec object when the command changes nothing. */

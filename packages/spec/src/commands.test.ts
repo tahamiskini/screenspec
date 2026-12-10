@@ -119,6 +119,14 @@ describe('applyCommand', () => {
   });
 });
 
+describe('setName', () => {
+  it('renames the screen, and changes nothing for the same name', () => {
+    const spec = loginSpec();
+    expect(applyCommand(spec, { type: 'setName', name: 'Sign in' }).name).toBe('Sign in');
+    expect(applyCommand(spec, { type: 'setName', name: 'Login' })).toBe(spec);
+  });
+});
+
 describe('createSpec and nextNodeId', () => {
   it('creates an empty screen with the layout regions', () => {
     expect(createSpec({ name: 'mantine', version: '9.9.0' }, 'Login', 'sidebar').regions).toEqual({
