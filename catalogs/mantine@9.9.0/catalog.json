@@ -1,0 +1,499 @@
+{
+  "components": {
+    "Button": {
+      "examples": [],
+      "name": "Button",
+      "origin": {
+        "file": "@mantine/core/lib/components/Button/Button.d.ts",
+        "symbol": "Button"
+      },
+      "props": {
+        "autoContrast": {
+          "description": "If set, adjusts text color based on background color for `filled` variant",
+          "origin": {
+            "declaredIn": "ButtonProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "color": {
+          "default": {
+            "expression": "theme.primaryColor"
+          },
+          "description": "Key of `theme.colors` or any valid CSS color",
+          "origin": {
+            "declaredIn": "ButtonProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": true,
+            "values": [
+              "blue",
+              "cyan",
+              "gray",
+              "green",
+              "indigo",
+              "lime",
+              "orange",
+              "pink",
+              "red",
+              "teal",
+              "violet",
+              "yellow",
+              "dark",
+              "grape"
+            ]
+          }
+        },
+        "disabled": {
+          "description": "Sets `disabled` attribute, applies disabled styles",
+          "origin": {
+            "declaredIn": "ButtonProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "fullWidth": {
+          "default": {
+            "value": false
+          },
+          "description": "Sets `width: 100%`",
+          "origin": {
+            "declaredIn": "ButtonProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "gradient": {
+          "default": {
+            "expression": "theme.defaultGradient"
+          },
+          "description": "Gradient configuration used for `variant=\"gradient\"`",
+          "origin": {
+            "declaredIn": "ButtonProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "closed": true,
+            "kind": "object",
+            "props": {
+              "deg": {
+                "required": false,
+                "type": {
+                  "kind": "number"
+                }
+              },
+              "from": {
+                "required": true,
+                "type": {
+                  "kind": "string"
+                }
+              },
+              "to": {
+                "required": true,
+                "type": {
+                  "kind": "string"
+                }
+              }
+            }
+          }
+        },
+        "justify": {
+          "default": {
+            "value": "center"
+          },
+          "description": "Sets `justify-content` of `inner` element, can be used to change distribution of sections and label",
+          "origin": {
+            "declaredIn": "ButtonProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": true,
+            "values": [
+              "-moz-initial",
+              "inherit",
+              "initial",
+              "revert",
+              "revert-layer",
+              "unset",
+              "normal",
+              "center",
+              "end",
+              "left",
+              "right",
+              "start",
+              "space-around",
+              "space-between",
+              "space-evenly",
+              "stretch",
+              "flex-end",
+              "flex-start"
+            ]
+          }
+        },
+        "loaderProps": {
+          "description": "Props added to the `Loader` component (only visible when `loading` prop is set)",
+          "origin": {
+            "declaredIn": "ButtonProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "opaque",
+            "reason": "too-large",
+            "tsType": "LoaderProps"
+          }
+        },
+        "loading": {
+          "description": "If set, the `Loader` component is displayed over the button",
+          "origin": {
+            "declaredIn": "ButtonProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "radius": {
+          "default": {
+            "expression": "theme.defaultRadius"
+          },
+          "description": "Key of `theme.radius` or any valid CSS value to set `border-radius`",
+          "origin": {
+            "declaredIn": "ButtonProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "enum",
+                "open": true,
+                "values": [
+                  "xs",
+                  "sm",
+                  "md",
+                  "lg",
+                  "xl"
+                ]
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "size": {
+          "default": {
+            "value": "sm"
+          },
+          "description": "Controls button `height`, `font-size` and horizontal `padding`",
+          "origin": {
+            "declaredIn": "ButtonProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl",
+              "compact-xs",
+              "compact-sm",
+              "compact-md",
+              "compact-lg",
+              "compact-xl"
+            ]
+          }
+        },
+        "variant": {
+          "origin": {
+            "declaredIn": "StylesApiProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "white",
+              "transparent",
+              "filled",
+              "light",
+              "outline",
+              "subtle",
+              "default",
+              "gradient"
+            ]
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "text",
+          "description": "Button content",
+          "multiple": true,
+          "required": false
+        },
+        "leftSection": {
+          "accepts": "any",
+          "description": "Content on the left side of the button label",
+          "multiple": false,
+          "required": false
+        },
+        "rightSection": {
+          "accepts": "any",
+          "description": "Content on the right side of the button label",
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "Card": {
+      "examples": [],
+      "name": "Card",
+      "origin": {
+        "file": "@mantine/core/lib/components/Card/Card.d.ts",
+        "symbol": "Card"
+      },
+      "props": {
+        "orientation": {
+          "default": {
+            "value": "vertical"
+          },
+          "description": "Card orientation",
+          "origin": {
+            "declaredIn": "CardProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "horizontal",
+              "vertical"
+            ]
+          }
+        },
+        "padding": {
+          "default": {
+            "value": "md"
+          },
+          "description": "Key of `theme.spacing` or any valid CSS value to set padding",
+          "origin": {
+            "declaredIn": "CardProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "enum",
+                "open": true,
+                "values": [
+                  "xs",
+                  "sm",
+                  "md",
+                  "lg",
+                  "xl"
+                ]
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "radius": {
+          "default": {
+            "expression": "theme.defaultRadius"
+          },
+          "description": "Key of `theme.radius` or any valid CSS value to set border-radius, numbers are converted to rem",
+          "origin": {
+            "declaredIn": "CardProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "enum",
+                "open": true,
+                "values": [
+                  "xs",
+                  "sm",
+                  "md",
+                  "lg",
+                  "xl"
+                ]
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "shadow": {
+          "description": "Key of `theme.shadows` or any valid CSS value to set `box-shadow`",
+          "origin": {
+            "declaredIn": "CardProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": true,
+            "values": [
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          }
+        },
+        "withBorder": {
+          "description": "Adds border to the card",
+          "origin": {
+            "declaredIn": "CardProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "description": "Card content",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "Title": {
+      "examples": [],
+      "name": "Title",
+      "origin": {
+        "file": "@mantine/core/lib/components/Title/Title.d.ts",
+        "symbol": "Title"
+      },
+      "props": {
+        "lineClamp": {
+          "description": "Number of lines after which heading will be truncated",
+          "origin": {
+            "declaredIn": "TitleProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "number"
+          }
+        },
+        "order": {
+          "default": {
+            "value": 1
+          },
+          "description": "Heading order (1-6), controls `font-size` style if `size` prop is not set",
+          "origin": {
+            "declaredIn": "TitleProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        },
+        "size": {
+          "description": "Changes title size, if not set, then size is controlled by `order` prop",
+          "origin": {
+            "declaredIn": "TitleProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "textWrap": {
+          "default": {
+            "value": "wrap"
+          },
+          "description": "Heading `text-wrap` CSS property",
+          "origin": {
+            "declaredIn": "TitleProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "wrap",
+              "nowrap",
+              "balance",
+              "pretty",
+              "stable"
+            ]
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "text",
+          "multiple": true,
+          "required": false
+        }
+      }
+    }
+  },
+  "designSystem": {
+    "name": "mantine",
+    "source": "npm:@mantine/core",
+    "version": "9.9.0"
+  },
+  "irVersion": 1,
+  "types": {}
+}

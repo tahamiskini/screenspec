@@ -1,3 +1,9 @@
+export type { BuildResult } from './build.ts';
+export { buildCatalog, stableStringify } from './build.ts';
+export type { CurationReport, CurationResult, UnusedRule } from './curate.ts';
+export { curate } from './curate.ts';
+export type { ComponentOverride, Curation, PropRules } from './curation.ts';
+export { defineCuration } from './curation.ts';
 export type {
   Catalog,
   ComponentDef,
@@ -20,5 +26,8 @@ export type {
 export { IR_VERSION } from './ir.ts';
 export type { TypeHandlers } from './match-type.ts';
 export { matchType } from './match-type.ts';
+export { normalize } from './normalize.ts';
 export type { Result } from './result.ts';
 export { err, ok } from './result.ts';
+export type { DesignSystemSource } from './source.ts';
+export { summarize, typeText } from './summarize.ts';

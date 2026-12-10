@@ -16,4 +16,4 @@ Extract at server start (always fresh, but slow, needs the TS compiler at runtim
 
 ## Consequences
 
-A design system upgrade shows up as a reviewable diff of both the raw and the curated catalog (scenario 5). The catalog can drift from `node_modules` until `extract` is re-run. CI should check that it's up to date.
+A design system upgrade shows up as a reviewable diff of both the raw and the curated catalog (scenario 5). The catalog can drift from `node_modules` until `extract` is re-run. `packages/cli/src/extract.test.ts` fails when it is out of date. `raw.json` holds one line per extracted prop rather than the full IR, which keeps it small (53 KB for three components instead of 758 KB).

@@ -151,7 +151,7 @@ catalog component has an entry and every entry is in the catalog.
 ```
 catalogs/
   mantine@9.9.0/
-    raw.json           everything the adapter and Storybook found, with origins
+    raw.json           one line per extracted prop (type ← declaring type), before curation
     catalog.json       after enrichment, normalization and curation: what the builder, validator and MCP use
     schema/<Component>.json
     docs.md            readable component reference
@@ -528,14 +528,17 @@ Code-level conventions (errors, input checks, ids, naming) are in
 - Handler tables are typed `Record<Kind, Handler>`, so a missing kind fails to compile.
 
 ```ts
-interface DesignSystemAdapter {
-  id: string; // "mantine"
-  identify(): Promise<DesignSystemId>;
-  load(): Promise<LoadedProgram>; // acquire
-  discover(program: LoadedProgram, stories?: StoryIndex): ComponentEntry[];
-  curation: Curation;
+/** What the CLI needs from a design system adapter (packages/catalog/src/source.ts). */
+interface DesignSystemSource {
+  identify(): DesignSystemId;
+  /** Reads the given components with every prop, nothing dropped. */
+  extract(components: readonly string[]): ComponentDef[];
+  readonly curation: Curation;
 }
 ```
+
+Storybook discovery (M2) and async sources such as the shadcn registry (v2) extend this interface when
+they arrive.
 
 ## 17. Milestones
 
