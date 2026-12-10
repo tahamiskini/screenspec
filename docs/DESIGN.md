@@ -104,7 +104,7 @@ A pnpm workspace. Arrows are the only allowed dependencies, enforced by each pac
 | `packages/catalog`          | IR types, enrichment, normalization, curation engine, catalog emitters                                        | nothing                                            |
 | `packages/spec`             | Spec format, layouts, validator, pure edit operations, Markdown and TSX export                                | `catalog`                                          |
 | `packages/extract-ts`       | Walks TypeScript types and produces IR types                                                                  | `catalog`, `typescript`                            |
-| `packages/storybook-source` | Reads a built Storybook index and its story files. Returns components, categories, descriptions, example args | `catalog`, `typescript`                            |
+| `packages/storybook-source` | Reads a built Storybook index and its story files. Returns components, categories, descriptions, example args | `catalog`, `typescript`, `zod`                     |
 | `packages/adapter-mantine`  | Acquire, discover and identify Mantine. Its curation file and its component map                               | `extract-ts`                                       |
 | `packages/screens-store`    | Reads, writes and lists `screens/*.screen.json`. Safe file names                                              | `spec`                                             |
 | `packages/cli`              | `extract`, `validate`, `export`, `diff`                                                                       | everything above                                   |
@@ -118,8 +118,10 @@ Rules:
 - **Only adapter packages, `apps/storybook` and `apps/demo` name a design system.** The CLI and the builder register
   adapters and component maps. Nothing in `catalog`, `spec`, `extract-ts`, `storybook-source`,
   `screens-store` or `mcp-server` may.
-- **`storybook-source` is design-system-neutral.** It reads any Storybook. It works without one too:
-  without a Storybook, the curation file's component list is used.
+- **`storybook-source` is design-system-neutral.** It reads any Storybook, not only `apps/storybook`: a
+  company points the CLI at its own built Storybook. It's pure: the CLI reads `index.json` and the story
+  files and passes their text in. It works without one too: without a Storybook, the curation file's
+  component list is used.
 - **`mcp-server` does not depend on `typescript`.** It loads JSON at start-up, so it starts fast and installs
   small.
 - **Pure core, effects at the edges.** Reading packages and files, and serving HTTP, happen in adapters,
@@ -240,22 +242,32 @@ realistic example props.
 
 ## 6. Pipeline
 
-| Stage        | Input → output                                                            | Pure | Owner                               |
-| ------------ | ------------------------------------------------------------------------- | ---- | ----------------------------------- |
-| acquire      | design system → TypeScript program                                        | no   | adapter                             |
-| identify     | → `{ name, version, source }`                                             | no   | adapter                             |
-| read stories | built Storybook → component list, categories, descriptions, example args  | no   | `storybook-source`                  |
-| discover     | program + story list → component entry points                             | yes  | adapter                             |
-| extract      | entry points → raw catalog                                                | yes  | `extract-ts`, called by the adapter |
-| enrich       | raw + stories → categories, descriptions, examples merged in              | yes  | `catalog`                           |
-| normalize    | `node` props become slots, repeated types become `ref`s                   | yes  | `catalog`                           |
-| curate       | normalized + overrides → curated catalog, plus a list of unused overrides | yes  | `catalog`                           |
-| emit         | curated → files                                                           | yes  | `catalog`                           |
+| Stage        | Input → output                                                           | Pure | Owner                                |
+| ------------ | ------------------------------------------------------------------------ | ---- | ------------------------------------ |
+| acquire      | design system → TypeScript program                                       | no   | adapter                              |
+| identify     | → `{ name, version, source }`                                            | no   | adapter                              |
+| read stories | built Storybook → component list, categories, descriptions, example args | yes  | `storybook-source` (CLI reads files) |
+| discover     | program + story list → component entry points                            | yes  | adapter                              |
+| extract      | entry points → raw catalog                                               | yes  | `extract-ts`, called by the adapter  |
+| normalize    | `node` props become slots, repeated types become `ref`s                  | yes  | `catalog`                            |
+| enrich       | normalized + stories → categories, descriptions, examples merged in      | yes  | `catalog`                            |
+| curate       | enriched + overrides → curated catalog, plus a list of unused overrides  | yes  | `catalog`                            |
+| check        | curated → story examples the catalog doesn't allow                       | yes  | `spec` (`checkExamples`)             |
+| emit         | curated → files                                                          | yes  | `catalog`                            |
 
 Storybook stories are read statically: the story files are parsed with the TypeScript compiler, never run.
 Story `args` that aren't plain literals (functions, JSX, imported values) are skipped and listed in the
 report. Example args are validated against the catalog too, so a story that uses a prop that no longer exists
 fails the extract.
+
+Enrich runs after normalize so each example arg can be sorted into a prop or a slot, and before curate so a
+curation `description` still wins over Storybook's. Examples are checked with the spec validator, limited to
+what an example sets (unknown props and slots, wrong values); what it leaves out, like JSX children that were
+skipped, isn't checked. The adapter loads components in name order, because TypeScript orders union members
+by when it first sees them, and the story order must not reorder allowed values in the committed catalog.
+
+`pnpm extract` first writes Storybook's `index.json` with `storybook index`, which is much faster than a full
+build, then runs the extract. `--storybook <dir>` points it at another Storybook project.
 
 ## 7. Curation
 

@@ -44,9 +44,16 @@ function isCompoundPart(component: string): boolean {
   return COMPOUND_PARTS.has(component);
 }
 
-/** Reads the props of the given components from the installed `@mantine/core` types. */
+/**
+ * Reads the props of the given components from the installed `@mantine/core` types, in the order given.
+ * The program always loads them in name order: TypeScript orders union members by when it first sees
+ * them, so a different load order would reorder allowed values in the committed catalog.
+ */
 export function extract(components: readonly string[]): ComponentDef[] {
-  const entries = entriesFor(components);
+  const entries = entriesFor([...components].sort());
   const loaded = loadProgram({ cwd: PACKAGE_ROOT, entries });
-  return entries.map((entry) => extractComponent(loaded, entry));
+  const byName = new Map(
+    entries.map((entry) => [entry.component, extractComponent(loaded, entry)]),
+  );
+  return components.flatMap((name) => byName.get(name) ?? []);
 }

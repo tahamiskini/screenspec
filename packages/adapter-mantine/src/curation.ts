@@ -1,7 +1,7 @@
 import { defineCuration } from '@screen-builder/catalog';
 
 export const curation = defineCuration({
-  components: ['Card', 'Title', 'Button'],
+  components: { from: 'storybook' },
   props: {
     dropInheritedFrom: [
       // Mantine internals and style props, out of scope for v1 (DESIGN.md §1)

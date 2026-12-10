@@ -13,7 +13,7 @@
     "dev": "pnpm --filter @screen-builder/builder dev",
     "test": "vitest run",
     "test:watch": "vitest",
-    "extract": "node packages/cli/src/main.ts extract --ds mantine",
+    "extract": "pnpm --filter @screen-builder/storybook index && node packages/cli/src/main.ts extract --ds mantine",
     "lint": "biome check .",
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit -p . && pnpm -r --parallel typecheck",

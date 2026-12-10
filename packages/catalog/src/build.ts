@@ -1,5 +1,6 @@
 import { type CurationReport, curate } from './curate.ts';
-import type { Curation } from './curation.ts';
+import type { ResolvedCuration } from './curation.ts';
+import { type ComponentDocs, enrich } from './enrich.ts';
 import { type Catalog, type ComponentDef, type DesignSystemId, IR_VERSION } from './ir.ts';
 import { normalize } from './normalize.ts';
 
@@ -8,13 +9,18 @@ export interface BuildResult {
   readonly report: CurationReport;
 }
 
-/** Normalizes and curates extracted components into a catalog. */
+/** Normalizes, enriches from docs (usually Storybook) and curates extracted components into a catalog. */
 export function buildCatalog(
   designSystem: DesignSystemId,
   extracted: readonly ComponentDef[],
-  curation: Curation,
+  curation: ResolvedCuration,
+  docs: readonly ComponentDocs[] = [],
 ): BuildResult {
-  const { components, report } = curate(extracted.map(normalize), curation);
+  const byName = new Map(docs.map((doc) => [doc.name, doc]));
+  const enriched = extracted.map((component) =>
+    enrich(normalize(component), byName.get(component.name)),
+  );
+  const { components, report } = curate(enriched, curation);
   return {
     catalog: {
       irVersion: IR_VERSION,

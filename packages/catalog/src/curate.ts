@@ -1,4 +1,4 @@
-import type { ComponentOverride, Curation } from './curation.ts';
+import type { ComponentOverride, ResolvedCuration } from './curation.ts';
 import type { ComponentDef, PropDef, SlotDef, TypeNode } from './ir.ts';
 
 /** A curation entry that matched nothing, usually because the design system changed. */
@@ -20,7 +20,7 @@ export interface CurationResult {
 }
 
 /** Applies a curation to normalized components. Every rule that matches nothing is reported. */
-export function curate(input: readonly ComponentDef[], curation: Curation): CurationResult {
+export function curate(input: readonly ComponentDef[], curation: ResolvedCuration): CurationResult {
   const unused: UnusedRule[] = [];
   const dropped: Record<string, number> = {};
   const used = new Set<string>();
@@ -70,7 +70,7 @@ export function curate(input: readonly ComponentDef[], curation: Curation): Cura
 
 function filterProps(
   component: ComponentDef,
-  curation: Curation,
+  curation: ResolvedCuration,
   used: Set<string>,
   dropped: Record<string, number>,
 ): ComponentDef {

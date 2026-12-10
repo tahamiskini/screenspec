@@ -2,10 +2,25 @@ import type { Containment, SlotDef } from './ir.ts';
 
 /** Reviewed decisions about one design system, applied after extraction. */
 export interface Curation {
-  /** Components in the catalog, in display order. */
-  readonly components: readonly string[];
+  /**
+   * Components in the catalog: an explicit list in display order, or every component documented in
+   * Storybook (in Storybook's order), minus `exclude`.
+   */
+  readonly components: readonly string[] | FromStorybook;
   readonly props: PropRules;
   readonly overrides: Readonly<Record<string, ComponentOverride>>;
+}
+
+/** Takes the component list from Storybook. */
+export interface FromStorybook {
+  readonly from: 'storybook';
+  /** Documented components to leave out, e.g. internal helpers. */
+  readonly exclude?: readonly string[];
+}
+
+/** A curation whose component list has been resolved to names. */
+export interface ResolvedCuration extends Omit<Curation, 'components'> {
+  readonly components: readonly string[];
 }
 
 export interface PropRules {

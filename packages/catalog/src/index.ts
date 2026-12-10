@@ -3,8 +3,16 @@ export { buildCatalog, stableStringify } from './build.ts';
 export type { ComponentMap, ComponentMapEntry, ImportRef } from './component-map.ts';
 export type { CurationReport, CurationResult, UnusedRule } from './curate.ts';
 export { curate } from './curate.ts';
-export type { ComponentOverride, Curation, PropRules } from './curation.ts';
+export type {
+  ComponentOverride,
+  Curation,
+  FromStorybook,
+  PropRules,
+  ResolvedCuration,
+} from './curation.ts';
 export { defineCuration } from './curation.ts';
+export type { ComponentDocs, DocsExample, ResolvedComponents } from './enrich.ts';
+export { enrich, resolveComponents } from './enrich.ts';
 export type {
   Catalog,
   ComponentDef,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { curate } from './curate.ts';
-import { type Curation, defineCuration } from './curation.ts';
+import type { Curation, ResolvedCuration } from './curation.ts';
 import type { ComponentDef, PropDef, TypeNode } from './ir.ts';
 import { normalize } from './normalize.ts';
 
@@ -65,10 +65,10 @@ describe('curate', () => {
   });
 
   it('closes open enums, also inside unions', () => {
-    const curation = defineCuration({
+    const curation: ResolvedCuration = {
       ...base,
       overrides: { Button: { closeEnums: ['variant', 'radius'] } },
-    });
+    };
     const [result] = curate([normalize(button)], curation).components;
     expect(result?.props.variant?.type).toEqual({ ...openVariant, open: false });
     expect(result?.props.radius?.type).toEqual({
@@ -78,7 +78,7 @@ describe('curate', () => {
   });
 
   it('changes, adds and drops slots, and sets containment', () => {
-    const curation = defineCuration({
+    const curation: ResolvedCuration = {
       ...base,
       overrides: {
         Button: {
@@ -88,7 +88,7 @@ describe('curate', () => {
           containment: { parents: ['Card'] },
         },
       },
-    });
+    };
     const [result] = curate([normalize(button)], curation).components;
     expect(result?.slots).toEqual({
       children: { required: false, multiple: true, accepts: 'text' },
@@ -97,7 +97,7 @@ describe('curate', () => {
     expect(result?.containment).toEqual({ parents: ['Card'] });
   });
 
-  it.each<[string, Partial<Curation>, string]>([
+  it.each<[string, Partial<ResolvedCuration>, string]>([
     ['a missing component', { components: ['Button', 'Badge'] }, 'components.Badge'],
     [
       'an override for a component not in the list',

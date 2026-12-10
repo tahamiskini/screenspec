@@ -1,10 +1,59 @@
 {
   "components": {
     "Button": {
-      "examples": [],
+      "category": "Buttons",
+      "description": "Starts an action, such as submitting a form or opening a dialog.",
+      "examples": [
+        {
+          "name": "Filled",
+          "props": {
+            "variant": "filled"
+          },
+          "slots": {
+            "children": [
+              "Continue"
+            ]
+          }
+        },
+        {
+          "name": "Light",
+          "props": {
+            "variant": "light"
+          },
+          "slots": {
+            "children": [
+              "Cancel"
+            ]
+          }
+        },
+        {
+          "name": "Outline",
+          "props": {
+            "variant": "outline"
+          },
+          "slots": {
+            "children": [
+              "Back"
+            ]
+          }
+        },
+        {
+          "name": "Full Width",
+          "props": {
+            "fullWidth": true,
+            "size": "md"
+          },
+          "slots": {
+            "children": [
+              "Sign in"
+            ]
+          }
+        }
+      ],
       "name": "Button",
       "origin": {
         "file": "@mantine/core/lib/components/Button/Button.d.ts",
+        "story": "buttons-button--filled",
         "symbol": "Button"
       },
       "props": {
@@ -33,20 +82,20 @@
             "kind": "enum",
             "open": true,
             "values": [
+              "dark",
+              "gray",
+              "red",
+              "pink",
+              "grape",
+              "violet",
+              "indigo",
               "blue",
               "cyan",
-              "gray",
               "green",
-              "indigo",
               "lime",
-              "orange",
-              "pink",
-              "red",
-              "teal",
-              "violet",
               "yellow",
-              "dark",
-              "grape"
+              "orange",
+              "teal"
             ]
           }
         },
@@ -130,18 +179,18 @@
               "revert",
               "revert-layer",
               "unset",
-              "normal",
-              "center",
-              "end",
-              "left",
-              "right",
-              "start",
               "space-around",
               "space-between",
               "space-evenly",
               "stretch",
+              "center",
+              "end",
               "flex-end",
-              "flex-start"
+              "flex-start",
+              "start",
+              "left",
+              "normal",
+              "right"
             ]
           }
         },
@@ -270,10 +319,29 @@
       }
     },
     "Card": {
-      "examples": [],
+      "category": "Containers",
+      "description": "A surface that groups related content and actions, such as a form or a summary.",
+      "examples": [
+        {
+          "name": "Bordered",
+          "props": {
+            "padding": "lg",
+            "radius": "md",
+            "withBorder": true
+          }
+        },
+        {
+          "name": "Raised",
+          "props": {
+            "padding": "xl",
+            "shadow": "sm"
+          }
+        }
+      ],
       "name": "Card",
       "origin": {
         "file": "@mantine/core/lib/components/Card/Card.d.ts",
+        "story": "containers-card--bordered",
         "symbol": "Card"
       },
       "props": {
@@ -397,10 +465,47 @@
       }
     },
     "Title": {
-      "examples": [],
+      "category": "Typography",
+      "description": "A heading, from h1 to h6. Use one h1 per page and keep the levels in order.",
+      "examples": [
+        {
+          "name": "Page Title",
+          "props": {
+            "order": 1
+          },
+          "slots": {
+            "children": [
+              "Dashboard"
+            ]
+          }
+        },
+        {
+          "name": "Section Title",
+          "props": {
+            "order": 2
+          },
+          "slots": {
+            "children": [
+              "Welcome back"
+            ]
+          }
+        },
+        {
+          "name": "Subsection",
+          "props": {
+            "order": 3
+          },
+          "slots": {
+            "children": [
+              "No results"
+            ]
+          }
+        }
+      ],
       "name": "Title",
       "origin": {
         "file": "@mantine/core/lib/components/Title/Title.d.ts",
+        "story": "typography-title--page-title",
         "symbol": "Title"
       },
       "props": {

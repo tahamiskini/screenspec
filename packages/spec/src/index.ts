@@ -7,6 +7,8 @@ export { checkShape, isSpecShape } from './check-shape.ts';
 export { acceptsValue, allowedValues } from './check-value.ts';
 export type { Command } from './commands.ts';
 export { applyCommand, createSpec } from './commands.ts';
+export type { ExampleIssue } from './examples.ts';
+export { checkExamples } from './examples.ts';
 export type { IssueCode, SpecIssue } from './issues.ts';
 export type { Layout } from './layouts.ts';
 export { LAYOUTS } from './layouts.ts';
