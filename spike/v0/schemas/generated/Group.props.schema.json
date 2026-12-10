@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mantine/Group.props",
+  "title": "Group props",
+  "description": "Props accepted by Mantine's Group. Generated from @mantine/core 9.9.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "justify": {
+      "description": "Controls `justify-content` CSS property",
+      "default": "flex-start",
+      "anyOf": [
+        {
+          "enum": [
+            "center",
+            "-moz-initial",
+            "inherit",
+            "initial",
+            "revert",
+            "revert-layer",
+            "unset",
+            "end",
+            "flex-end",
+            "flex-start",
+            "start",
+            "normal",
+            "stretch",
+            "space-around",
+            "space-between",
+            "space-evenly",
+            "left",
+            "right"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "align": {
+      "description": "Controls `align-items` CSS property",
+      "default": "center",
+      "anyOf": [
+        {
+          "enum": [
+            "center",
+            "-moz-initial",
+            "inherit",
+            "initial",
+            "revert",
+            "revert-layer",
+            "unset",
+            "end",
+            "flex-end",
+            "flex-start",
+            "self-end",
+            "self-start",
+            "start",
+            "anchor-center",
+            "baseline",
+            "normal",
+            "stretch"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "wrap": {
+      "description": "Controls `flex-wrap` CSS property",
+      "default": "wrap",
+      "anyOf": [
+        {
+          "enum": [
+            "-moz-initial",
+            "inherit",
+            "initial",
+            "revert",
+            "revert-layer",
+            "unset",
+            "balance",
+            "nowrap",
+            "wrap",
+            "wrap-reverse"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "gap": {
+      "description": "Key of `theme.spacing` or any valid CSS value for `gap`, numbers are converted to rem",
+      "default": "md",
+      "anyOf": [
+        {
+          "enum": [
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ]
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ]
+    },
+    "grow": {
+      "description": "Determines whether each child element should have `flex-grow: 1` style",
+      "default": false,
+      "type": "boolean"
+    },
+    "preventGrowOverflow": {
+      "description": "Determines whether children should take only dedicated amount of space (`max-width` style is set based on the number of children)",
+      "default": true,
+      "type": "boolean"
+    },
+    "variant": {
+      "type": "string"
+    },
+    "defaultValue": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "children": {
+      "description": "Content rendered inside the component",
+      "$ref": "#/$defs/Node"
+    }
+  },
+  "$defs": {
+    "Node": {
+      "description": "Renderable content: text, a number, a component spec, or a list of them",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "#/$defs/ComponentSpec"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          }
+        }
+      ]
+    },
+    "ComponentSpec": {
+      "type": "object",
+      "required": [
+        "component"
+      ],
+      "properties": {
+        "component": {
+          "type": "string"
+        },
+        "props": {
+          "type": "object"
+        },
+        "children": {
+          "$ref": "#/$defs/Node"
+        }
+      }
+    }
+  }
+}

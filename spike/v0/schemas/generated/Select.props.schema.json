@@ -1,0 +1,1032 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mantine/Select.props",
+  "title": "Select props",
+  "description": "Props accepted by Mantine's Select. Generated from @mantine/core 9.9.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "value": {
+      "description": "Controlled component value",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "defaultValue": {
+      "description": "Uncontrolled component default value",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "searchable": {
+      "description": "Determines whether the select should be searchable",
+      "default": false,
+      "type": "boolean"
+    },
+    "withCheckIcon": {
+      "description": "Displays check icon near the selected option label",
+      "default": true,
+      "type": "boolean"
+    },
+    "withAlignedLabels": {
+      "description": "Aligns unchecked labels with the checked one",
+      "default": false,
+      "type": "boolean"
+    },
+    "checkIconPosition": {
+      "description": "Position of the check icon relative to the option label",
+      "default": "left",
+      "enum": [
+        "left",
+        "right"
+      ]
+    },
+    "nothingFoundMessage": {
+      "description": "Message displayed when no options match the search query or when there is no data",
+      "$ref": "#/$defs/Node"
+    },
+    "searchValue": {
+      "description": "Controlled search value",
+      "type": "string"
+    },
+    "defaultSearchValue": {
+      "description": "Default search value",
+      "type": "string"
+    },
+    "allowDeselect": {
+      "description": "Allows deselecting the selected option by clicking it",
+      "default": true,
+      "type": "boolean"
+    },
+    "clearable": {
+      "description": "Displays clear button in the right section when component has value",
+      "default": false,
+      "type": "boolean"
+    },
+    "clearSectionMode": {
+      "description": "Determines how the clear button and rightSection are rendered",
+      "default": "both",
+      "enum": [
+        "both",
+        "rightSection",
+        "clear"
+      ]
+    },
+    "clearButtonProps": {
+      "description": "Props passed down to the clear button",
+      "type": "object",
+      "x-unmapped": "InputClearButtonProps"
+    },
+    "hiddenInputProps": {
+      "description": "Props passed down to the hidden input",
+      "type": "object",
+      "x-unmapped": "Omit<DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>, \"value\">"
+    },
+    "scrollAreaProps": {
+      "description": "Props passed down to the underlying `ScrollArea` component in the dropdown",
+      "type": "object",
+      "x-unmapped": "ScrollAreaProps"
+    },
+    "chevronColor": {
+      "description": "Controls color of the default chevron, by default depends on the color scheme",
+      "anyOf": [
+        {
+          "enum": [
+            "dark",
+            "gray",
+            "red",
+            "pink",
+            "grape",
+            "violet",
+            "indigo",
+            "blue",
+            "cyan",
+            "green",
+            "lime",
+            "yellow",
+            "orange",
+            "teal"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "autoSelectOnBlur": {
+      "description": "Automatically selects the highlighted option when input loses focus",
+      "default": false,
+      "type": "boolean"
+    },
+    "openOnFocus": {
+      "description": "Opens dropdown when input receives focus (requires searchable={true})",
+      "default": true,
+      "type": "boolean"
+    },
+    "wrapperProps": {
+      "description": "Props passed down to the root element",
+      "type": "object",
+      "x-unmapped": "WrapperProps"
+    },
+    "label": {
+      "description": "Contents of `Input.Label` component. If not set, label is not displayed.",
+      "$ref": "#/$defs/Node"
+    },
+    "description": {
+      "description": "Contents of `Input.Description` component. If not set, description is not displayed.",
+      "$ref": "#/$defs/Node"
+    },
+    "error": {
+      "description": "Contents of `Input.Error` component. If not set, error is not displayed.",
+      "$ref": "#/$defs/Node"
+    },
+    "success": {
+      "description": "Contents of `Input.Success` component. If not set, success is not displayed.",
+      "$ref": "#/$defs/Node"
+    },
+    "required": {
+      "description": "Adds required attribute to the input and a red asterisk on the right side of label",
+      "default": false,
+      "type": "boolean"
+    },
+    "withAsterisk": {
+      "description": "If set, the required asterisk is displayed next to the label. Overrides `required` prop. Does not add required attribute to the input.",
+      "default": false,
+      "type": "boolean"
+    },
+    "labelProps": {
+      "description": "Props passed down to the `Input.Label` component",
+      "type": "object",
+      "x-unmapped": "InputLabelProps & DataAttributes & PlaceholderPolymorphicProps"
+    },
+    "descriptionProps": {
+      "description": "Props passed down to the `Input.Description` component",
+      "type": "object",
+      "x-unmapped": "InputDescriptionProps & DataAttributes & PlaceholderPolymorphicProps"
+    },
+    "errorProps": {
+      "description": "Props passed down to the `Input.Error` component",
+      "type": "object",
+      "x-unmapped": "InputErrorProps & DataAttributes & PlaceholderPolymorphicProps"
+    },
+    "successProps": {
+      "description": "Props passed down to the `Input.Success` component",
+      "type": "object",
+      "x-unmapped": "InputSuccessProps & DataAttributes & PlaceholderPolymorphicProps"
+    },
+    "inputWrapperOrder": {
+      "description": "Controls order and visibility of wrapper elements. Only elements included in this array will be rendered.",
+      "x-default": "['label', 'description', 'input', 'error']",
+      "type": "array",
+      "items": {
+        "enum": [
+          "input",
+          "label",
+          "description",
+          "error"
+        ]
+      }
+    },
+    "leftSection": {
+      "description": "Content section displayed on the left side of the input",
+      "$ref": "#/$defs/Node"
+    },
+    "leftSectionWidth": {
+      "description": "Left section width, used to set `width` of the section and input `padding-left`, by default equals to the input height",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ]
+    },
+    "leftSectionProps": {
+      "description": "Props passed down to the `leftSection` element",
+      "type": "object",
+      "x-unmapped": "DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>"
+    },
+    "leftSectionPointerEvents": {
+      "description": "Sets `pointer-events` styles on the `leftSection` element. Use `'all'` when section contains interactive elements (buttons, links).",
+      "default": "none",
+      "enum": [
+        "-moz-initial",
+        "inherit",
+        "initial",
+        "revert",
+        "revert-layer",
+        "unset",
+        "fill",
+        "stroke",
+        "auto",
+        "all",
+        "none",
+        "painted",
+        "visible",
+        "visibleFill",
+        "visiblePainted",
+        "visibleStroke"
+      ]
+    },
+    "rightSection": {
+      "description": "Content section displayed on the right side of the input",
+      "$ref": "#/$defs/Node"
+    },
+    "rightSectionWidth": {
+      "description": "Right section width, used to set `width` of the section and input `padding-right`, by default equals to the input height",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ]
+    },
+    "rightSectionProps": {
+      "description": "Props passed down to the `rightSection` element",
+      "type": "object",
+      "x-unmapped": "DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>"
+    },
+    "rightSectionPointerEvents": {
+      "description": "Sets `pointer-events` styles on the `rightSection` element. Use `'all'` when section contains interactive elements (buttons, links).",
+      "default": "none",
+      "enum": [
+        "-moz-initial",
+        "inherit",
+        "initial",
+        "revert",
+        "revert-layer",
+        "unset",
+        "fill",
+        "stroke",
+        "auto",
+        "all",
+        "none",
+        "painted",
+        "visible",
+        "visibleFill",
+        "visiblePainted",
+        "visibleStroke"
+      ]
+    },
+    "radius": {
+      "description": "Key of `theme.radius` or any valid CSS value to set `border-radius`, numbers are converted to rem",
+      "x-default": "theme.defaultRadius",
+      "anyOf": [
+        {
+          "enum": [
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ]
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ]
+    },
+    "disabled": {
+      "description": "Sets `disabled` attribute on the `input` element",
+      "type": "boolean"
+    },
+    "size": {
+      "description": "Controls input `height`, horizontal `padding`, and `font-size`",
+      "default": "sm",
+      "enum": [
+        "xs",
+        "sm",
+        "md",
+        "lg",
+        "xl"
+      ]
+    },
+    "pointer": {
+      "description": "Determines whether the input should use the theme cursor type. Use when input acts as a button-like trigger (e.g., `component=\"button\"` for Select/DatePicker).",
+      "default": false,
+      "type": "boolean"
+    },
+    "withErrorStyles": {
+      "description": "Determines whether the input should have red border and red text color when the `error` prop is set",
+      "default": true,
+      "type": "boolean"
+    },
+    "withSuccessStyles": {
+      "description": "Determines whether the input should have green border when the `success` prop is set",
+      "default": true,
+      "type": "boolean"
+    },
+    "inputSize": {
+      "description": "HTML `size` attribute for the input element (number of visible characters)",
+      "type": "string"
+    },
+    "loading": {
+      "description": "Displays loading indicator in the left or right section",
+      "default": false,
+      "type": "boolean"
+    },
+    "loadingPosition": {
+      "description": "Position of the loading indicator",
+      "default": "right",
+      "enum": [
+        "left",
+        "right"
+      ]
+    },
+    "loaderProps": {
+      "description": "Props passed down to the `Loader` component displayed when `loading` prop is set",
+      "type": "object",
+      "x-unmapped": "LoaderProps"
+    },
+    "data": {
+      "description": "Data used to generate options. Values must be unique, otherwise an error will be thrown and component will not render.",
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "label",
+              "value"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "disabled": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "group",
+              "items"
+            ],
+            "properties": {
+              "group": {
+                "$ref": "#/$defs/Node"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "label",
+                        "value"
+                      ],
+                      "properties": {
+                        "label": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "string"
+                        },
+                        "disabled": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "value"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string"
+                        },
+                        "disabled": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "dropdownOpened": {
+      "description": "Controlled dropdown opened state",
+      "type": "boolean"
+    },
+    "defaultDropdownOpened": {
+      "description": "Uncontrolled dropdown initial opened state",
+      "type": "boolean"
+    },
+    "selectFirstOptionOnChange": {
+      "description": "If set, the first option is selected when value changes, `false` by default",
+      "type": "boolean"
+    },
+    "selectFirstOptionOnDropdownOpen": {
+      "description": "If set, the first option is selected when dropdown opens, `false` by default",
+      "type": "boolean"
+    },
+    "comboboxProps": {
+      "description": "Props passed down to `Combobox` component",
+      "type": "object",
+      "x-unmapped": "ComboboxProps"
+    },
+    "limit": {
+      "description": "Maximum number of options displayed at a time, `Infinity` by default",
+      "type": "number"
+    },
+    "withScrollArea": {
+      "description": "Determines whether the options should be wrapped with `ScrollArea.AutoSize`, `true` by default",
+      "type": "boolean"
+    },
+    "maxDropdownHeight": {
+      "description": "`max-height` of the dropdown, only applicable when `withScrollArea` prop is `true`, `220` by default",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ]
+    },
+    "floatingHeight": {
+      "description": "If set to `'viewport'`, the dropdown grows to fill the available vertical space in the viewport. Disables the `flip` middleware.",
+      "const": "viewport"
+    },
+    "variant": {
+      "enum": [
+        "filled",
+        "default",
+        "unstyled"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "type": {
+      "anyOf": [
+        {
+          "enum": [
+            "number",
+            "button",
+            "search",
+            "time",
+            "image",
+            "text",
+            "hidden",
+            "color",
+            "checkbox",
+            "date",
+            "datetime-local",
+            "email",
+            "file",
+            "month",
+            "password",
+            "radio",
+            "range",
+            "reset",
+            "submit",
+            "tel",
+            "url",
+            "week"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "autoComplete": {
+      "anyOf": [
+        {
+          "enum": [
+            "",
+            "name",
+            "email",
+            "tel",
+            "off",
+            "on",
+            "additional-name",
+            "address-level1",
+            "address-level2",
+            "address-level3",
+            "address-level4",
+            "address-line1",
+            "address-line2",
+            "address-line3",
+            "bday-day",
+            "bday-month",
+            "bday-year",
+            "cc-csc",
+            "cc-exp",
+            "cc-exp-month",
+            "cc-exp-year",
+            "cc-family-name",
+            "cc-given-name",
+            "cc-name",
+            "cc-number",
+            "cc-type",
+            "country",
+            "country-name",
+            "current-password",
+            "family-name",
+            "given-name",
+            "honorific-prefix",
+            "honorific-suffix",
+            "new-password",
+            "one-time-code",
+            "organization",
+            "postal-code",
+            "street-address",
+            "transaction-amount",
+            "transaction-currency",
+            "username",
+            "tel-area-code",
+            "tel-country-code",
+            "tel-extension",
+            "tel-local",
+            "tel-local-prefix",
+            "tel-local-suffix",
+            "tel-national",
+            "home email",
+            "home tel",
+            "home tel-area-code",
+            "home tel-country-code",
+            "home tel-extension",
+            "home tel-local",
+            "home tel-local-prefix",
+            "home tel-local-suffix",
+            "home tel-national",
+            "mobile email",
+            "mobile tel",
+            "mobile tel-area-code",
+            "mobile tel-country-code",
+            "mobile tel-extension",
+            "mobile tel-local",
+            "mobile tel-local-prefix",
+            "mobile tel-local-suffix",
+            "mobile tel-national",
+            "work email",
+            "work tel",
+            "work tel-area-code",
+            "work tel-country-code",
+            "work tel-extension",
+            "work tel-local",
+            "work tel-local-prefix",
+            "work tel-local-suffix",
+            "work tel-national",
+            "name webauthn",
+            "additional-name webauthn",
+            "address-level1 webauthn",
+            "address-level2 webauthn",
+            "address-level3 webauthn",
+            "address-level4 webauthn",
+            "address-line1 webauthn",
+            "address-line2 webauthn",
+            "address-line3 webauthn",
+            "bday-day webauthn",
+            "bday-month webauthn",
+            "bday-year webauthn",
+            "cc-csc webauthn",
+            "cc-exp webauthn",
+            "cc-exp-month webauthn",
+            "cc-exp-year webauthn",
+            "cc-family-name webauthn",
+            "cc-given-name webauthn",
+            "cc-name webauthn",
+            "cc-number webauthn",
+            "cc-type webauthn",
+            "country webauthn",
+            "country-name webauthn",
+            "current-password webauthn",
+            "family-name webauthn",
+            "given-name webauthn",
+            "honorific-prefix webauthn",
+            "honorific-suffix webauthn",
+            "new-password webauthn",
+            "one-time-code webauthn",
+            "organization webauthn",
+            "postal-code webauthn",
+            "street-address webauthn",
+            "transaction-amount webauthn",
+            "transaction-currency webauthn",
+            "username webauthn",
+            "email webauthn",
+            "tel webauthn",
+            "tel-area-code webauthn",
+            "tel-country-code webauthn",
+            "tel-extension webauthn",
+            "tel-local webauthn",
+            "tel-local-prefix webauthn",
+            "tel-local-suffix webauthn",
+            "tel-national webauthn",
+            "home email webauthn",
+            "home tel webauthn",
+            "home tel-area-code webauthn",
+            "home tel-country-code webauthn",
+            "home tel-extension webauthn",
+            "home tel-local webauthn",
+            "home tel-local-prefix webauthn",
+            "home tel-local-suffix webauthn",
+            "home tel-national webauthn",
+            "mobile email webauthn",
+            "mobile tel webauthn",
+            "mobile tel-area-code webauthn",
+            "mobile tel-country-code webauthn",
+            "mobile tel-extension webauthn",
+            "mobile tel-local webauthn",
+            "mobile tel-local-prefix webauthn",
+            "mobile tel-local-suffix webauthn",
+            "mobile tel-national webauthn",
+            "work email webauthn",
+            "work tel webauthn",
+            "work tel-area-code webauthn",
+            "work tel-country-code webauthn",
+            "work tel-extension webauthn",
+            "work tel-local webauthn",
+            "work tel-local-prefix webauthn",
+            "work tel-local-suffix webauthn",
+            "work tel-national webauthn",
+            "billing name",
+            "billing name webauthn",
+            "billing additional-name",
+            "billing additional-name webauthn",
+            "billing address-level1",
+            "billing address-level1 webauthn",
+            "billing address-level2",
+            "billing address-level2 webauthn",
+            "billing address-level3",
+            "billing address-level3 webauthn",
+            "billing address-level4",
+            "billing address-level4 webauthn",
+            "billing address-line1",
+            "billing address-line1 webauthn",
+            "billing address-line2",
+            "billing address-line2 webauthn",
+            "billing address-line3",
+            "billing address-line3 webauthn",
+            "billing bday-day",
+            "billing bday-day webauthn",
+            "billing bday-month",
+            "billing bday-month webauthn",
+            "billing bday-year",
+            "billing bday-year webauthn",
+            "billing cc-csc",
+            "billing cc-csc webauthn",
+            "billing cc-exp",
+            "billing cc-exp webauthn",
+            "billing cc-exp-month",
+            "billing cc-exp-month webauthn",
+            "billing cc-exp-year",
+            "billing cc-exp-year webauthn",
+            "billing cc-family-name",
+            "billing cc-family-name webauthn",
+            "billing cc-given-name",
+            "billing cc-given-name webauthn",
+            "billing cc-name",
+            "billing cc-name webauthn",
+            "billing cc-number",
+            "billing cc-number webauthn",
+            "billing cc-type",
+            "billing cc-type webauthn",
+            "billing country",
+            "billing country webauthn",
+            "billing country-name",
+            "billing country-name webauthn",
+            "billing current-password",
+            "billing current-password webauthn",
+            "billing family-name",
+            "billing family-name webauthn",
+            "billing given-name",
+            "billing given-name webauthn",
+            "billing honorific-prefix",
+            "billing honorific-prefix webauthn",
+            "billing honorific-suffix",
+            "billing honorific-suffix webauthn",
+            "billing new-password",
+            "billing new-password webauthn",
+            "billing one-time-code",
+            "billing one-time-code webauthn",
+            "billing organization",
+            "billing organization webauthn",
+            "billing postal-code",
+            "billing postal-code webauthn",
+            "billing street-address",
+            "billing street-address webauthn",
+            "billing transaction-amount",
+            "billing transaction-amount webauthn",
+            "billing transaction-currency",
+            "billing transaction-currency webauthn",
+            "billing username",
+            "billing username webauthn",
+            "billing email",
+            "billing email webauthn",
+            "billing tel",
+            "billing tel webauthn",
+            "billing tel-area-code",
+            "billing tel-area-code webauthn",
+            "billing tel-country-code",
+            "billing tel-country-code webauthn",
+            "billing tel-extension",
+            "billing tel-extension webauthn",
+            "billing tel-local",
+            "billing tel-local webauthn",
+            "billing tel-local-prefix",
+            "billing tel-local-prefix webauthn",
+            "billing tel-local-suffix",
+            "billing tel-local-suffix webauthn",
+            "billing tel-national",
+            "billing tel-national webauthn",
+            "billing home email",
+            "billing home email webauthn",
+            "billing home tel",
+            "billing home tel webauthn",
+            "billing home tel-area-code",
+            "billing home tel-area-code webauthn",
+            "billing home tel-country-code",
+            "billing home tel-country-code webauthn",
+            "billing home tel-extension",
+            "billing home tel-extension webauthn",
+            "billing home tel-local",
+            "billing home tel-local webauthn",
+            "billing home tel-local-prefix",
+            "billing home tel-local-prefix webauthn",
+            "billing home tel-local-suffix",
+            "billing home tel-local-suffix webauthn",
+            "billing home tel-national",
+            "billing home tel-national webauthn",
+            "billing mobile email",
+            "billing mobile email webauthn",
+            "billing mobile tel",
+            "billing mobile tel webauthn",
+            "billing mobile tel-area-code",
+            "billing mobile tel-area-code webauthn",
+            "billing mobile tel-country-code",
+            "billing mobile tel-country-code webauthn",
+            "billing mobile tel-extension",
+            "billing mobile tel-extension webauthn",
+            "billing mobile tel-local",
+            "billing mobile tel-local webauthn",
+            "billing mobile tel-local-prefix",
+            "billing mobile tel-local-prefix webauthn",
+            "billing mobile tel-local-suffix",
+            "billing mobile tel-local-suffix webauthn",
+            "billing mobile tel-national",
+            "billing mobile tel-national webauthn",
+            "billing work email",
+            "billing work email webauthn",
+            "billing work tel",
+            "billing work tel webauthn",
+            "billing work tel-area-code",
+            "billing work tel-area-code webauthn",
+            "billing work tel-country-code",
+            "billing work tel-country-code webauthn",
+            "billing work tel-extension",
+            "billing work tel-extension webauthn",
+            "billing work tel-local",
+            "billing work tel-local webauthn",
+            "billing work tel-local-prefix",
+            "billing work tel-local-prefix webauthn",
+            "billing work tel-local-suffix",
+            "billing work tel-local-suffix webauthn",
+            "billing work tel-national",
+            "billing work tel-national webauthn",
+            "shipping name",
+            "shipping name webauthn",
+            "shipping additional-name",
+            "shipping additional-name webauthn",
+            "shipping address-level1",
+            "shipping address-level1 webauthn",
+            "shipping address-level2",
+            "shipping address-level2 webauthn",
+            "shipping address-level3",
+            "shipping address-level3 webauthn",
+            "shipping address-level4",
+            "shipping address-level4 webauthn",
+            "shipping address-line1",
+            "shipping address-line1 webauthn",
+            "shipping address-line2",
+            "shipping address-line2 webauthn",
+            "shipping address-line3",
+            "shipping address-line3 webauthn",
+            "shipping bday-day",
+            "shipping bday-day webauthn",
+            "shipping bday-month",
+            "shipping bday-month webauthn",
+            "shipping bday-year",
+            "shipping bday-year webauthn",
+            "shipping cc-csc",
+            "shipping cc-csc webauthn",
+            "shipping cc-exp",
+            "shipping cc-exp webauthn",
+            "shipping cc-exp-month",
+            "shipping cc-exp-month webauthn",
+            "shipping cc-exp-year",
+            "shipping cc-exp-year webauthn",
+            "shipping cc-family-name",
+            "shipping cc-family-name webauthn",
+            "shipping cc-given-name",
+            "shipping cc-given-name webauthn",
+            "shipping cc-name",
+            "shipping cc-name webauthn",
+            "shipping cc-number",
+            "shipping cc-number webauthn",
+            "shipping cc-type",
+            "shipping cc-type webauthn",
+            "shipping country",
+            "shipping country webauthn",
+            "shipping country-name",
+            "shipping country-name webauthn",
+            "shipping current-password",
+            "shipping current-password webauthn",
+            "shipping family-name",
+            "shipping family-name webauthn",
+            "shipping given-name",
+            "shipping given-name webauthn",
+            "shipping honorific-prefix",
+            "shipping honorific-prefix webauthn",
+            "shipping honorific-suffix",
+            "shipping honorific-suffix webauthn",
+            "shipping new-password",
+            "shipping new-password webauthn",
+            "shipping one-time-code",
+            "shipping one-time-code webauthn",
+            "shipping organization",
+            "shipping organization webauthn",
+            "shipping postal-code",
+            "shipping postal-code webauthn",
+            "shipping street-address",
+            "shipping street-address webauthn",
+            "shipping transaction-amount",
+            "shipping transaction-amount webauthn",
+            "shipping transaction-currency",
+            "shipping transaction-currency webauthn",
+            "shipping username",
+            "shipping username webauthn",
+            "shipping email",
+            "shipping email webauthn",
+            "shipping tel",
+            "shipping tel webauthn",
+            "shipping tel-area-code",
+            "shipping tel-area-code webauthn",
+            "shipping tel-country-code",
+            "shipping tel-country-code webauthn",
+            "shipping tel-extension",
+            "shipping tel-extension webauthn",
+            "shipping tel-local",
+            "shipping tel-local webauthn",
+            "shipping tel-local-prefix",
+            "shipping tel-local-prefix webauthn",
+            "shipping tel-local-suffix",
+            "shipping tel-local-suffix webauthn",
+            "shipping tel-national",
+            "shipping tel-national webauthn",
+            "shipping home email",
+            "shipping home email webauthn",
+            "shipping home tel",
+            "shipping home tel webauthn",
+            "shipping home tel-area-code",
+            "shipping home tel-area-code webauthn",
+            "shipping home tel-country-code",
+            "shipping home tel-country-code webauthn",
+            "shipping home tel-extension",
+            "shipping home tel-extension webauthn",
+            "shipping home tel-local",
+            "shipping home tel-local webauthn",
+            "shipping home tel-local-prefix",
+            "shipping home tel-local-prefix webauthn",
+            "shipping home tel-local-suffix",
+            "shipping home tel-local-suffix webauthn",
+            "shipping home tel-national",
+            "shipping home tel-national webauthn",
+            "shipping mobile email",
+            "shipping mobile email webauthn",
+            "shipping mobile tel",
+            "shipping mobile tel webauthn",
+            "shipping mobile tel-area-code",
+            "shipping mobile tel-area-code webauthn",
+            "shipping mobile tel-country-code",
+            "shipping mobile tel-country-code webauthn",
+            "shipping mobile tel-extension",
+            "shipping mobile tel-extension webauthn",
+            "shipping mobile tel-local",
+            "shipping mobile tel-local webauthn",
+            "shipping mobile tel-local-prefix",
+            "shipping mobile tel-local-prefix webauthn",
+            "shipping mobile tel-local-suffix",
+            "shipping mobile tel-local-suffix webauthn",
+            "shipping mobile tel-national",
+            "shipping mobile tel-national webauthn",
+            "shipping work email",
+            "shipping work email webauthn",
+            "shipping work tel",
+            "shipping work tel webauthn",
+            "shipping work tel-area-code",
+            "shipping work tel-area-code webauthn",
+            "shipping work tel-country-code",
+            "shipping work tel-country-code webauthn",
+            "shipping work tel-extension",
+            "shipping work tel-extension webauthn",
+            "shipping work tel-local",
+            "shipping work tel-local webauthn",
+            "shipping work tel-local-prefix",
+            "shipping work tel-local-prefix webauthn",
+            "shipping work tel-local-suffix",
+            "shipping work tel-local-suffix webauthn",
+            "shipping work tel-national",
+            "shipping work tel-national webauthn"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "maxLength": {
+      "type": "number"
+    },
+    "minLength": {
+      "type": "number"
+    },
+    "placeholder": {
+      "type": "string"
+    },
+    "readOnly": {
+      "type": "boolean"
+    }
+  },
+  "$defs": {
+    "Node": {
+      "description": "Renderable content: text, a number, a component spec, or a list of them",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "#/$defs/ComponentSpec"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          }
+        }
+      ]
+    },
+    "ComponentSpec": {
+      "type": "object",
+      "required": [
+        "component"
+      ],
+      "properties": {
+        "component": {
+          "type": "string"
+        },
+        "props": {
+          "type": "object"
+        },
+        "children": {
+          "$ref": "#/$defs/Node"
+        }
+      }
+    }
+  }
+}

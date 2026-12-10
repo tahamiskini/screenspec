@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mantine/Card.props",
+  "title": "Card props",
+  "description": "Props accepted by Mantine's Card. Generated from @mantine/core 9.9.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "shadow": {
+      "description": "Key of `theme.shadows` or any valid CSS value to set `box-shadow`",
+      "anyOf": [
+        {
+          "enum": [
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "radius": {
+      "description": "Key of `theme.radius` or any valid CSS value to set border-radius, numbers are converted to rem",
+      "x-default": "theme.defaultRadius",
+      "anyOf": [
+        {
+          "enum": [
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ]
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ]
+    },
+    "withBorder": {
+      "description": "Adds border to the card",
+      "type": "boolean"
+    },
+    "padding": {
+      "description": "Key of `theme.spacing` or any valid CSS value to set padding",
+      "default": "md",
+      "anyOf": [
+        {
+          "enum": [
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ]
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ]
+    },
+    "children": {
+      "description": "Card content",
+      "$ref": "#/$defs/Node"
+    },
+    "orientation": {
+      "description": "Card orientation",
+      "default": "vertical",
+      "enum": [
+        "horizontal",
+        "vertical"
+      ]
+    },
+    "variant": {
+      "type": "string"
+    }
+  },
+  "$defs": {
+    "Node": {
+      "description": "Renderable content: text, a number, a component spec, or a list of them",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "#/$defs/ComponentSpec"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          }
+        }
+      ]
+    },
+    "ComponentSpec": {
+      "type": "object",
+      "required": [
+        "component"
+      ],
+      "properties": {
+        "component": {
+          "type": "string"
+        },
+        "props": {
+          "type": "object"
+        },
+        "children": {
+          "$ref": "#/$defs/Node"
+        }
+      }
+    }
+  }
+}

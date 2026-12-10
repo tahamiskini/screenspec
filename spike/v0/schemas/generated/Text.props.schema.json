@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mantine/Text.props",
+  "title": "Text props",
+  "description": "Props accepted by Mantine's Text. Generated from @mantine/core 9.9.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "size": {
+      "description": "Controls `font-size` and `line-height`",
+      "default": "md",
+      "enum": [
+        "xs",
+        "sm",
+        "md",
+        "lg",
+        "xl"
+      ]
+    },
+    "lineClamp": {
+      "description": "Number of lines after which Text will be truncated",
+      "type": "number"
+    },
+    "truncate": {
+      "description": "Side on which Text must be truncated, if `true`, text is truncated from the start",
+      "anyOf": [
+        {
+          "enum": [
+            "end",
+            "start"
+          ]
+        },
+        {
+          "type": "boolean"
+        }
+      ]
+    },
+    "inline": {
+      "description": "Sets `line-height` to 1 for centering",
+      "default": false,
+      "type": "boolean"
+    },
+    "inherit": {
+      "description": "Determines whether font properties should be inherited from the parent",
+      "default": false,
+      "type": "boolean"
+    },
+    "gradient": {
+      "description": "Gradient configuration, ignored when `variant` is not `gradient`",
+      "x-default": "theme.defaultGradient",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "deg": {
+          "type": "number"
+        }
+      }
+    },
+    "span": {
+      "description": "Shorthand for `component=\"span\"`",
+      "type": "boolean"
+    },
+    "textWrap": {
+      "description": "Controls `text-wrap` CSS property",
+      "enum": [
+        "balance",
+        "nowrap",
+        "wrap",
+        "pretty",
+        "stable"
+      ]
+    },
+    "variant": {
+      "enum": [
+        "text",
+        "gradient"
+      ]
+    },
+    "children": {
+      "description": "Content rendered inside the component",
+      "$ref": "#/$defs/Node"
+    }
+  },
+  "$defs": {
+    "Node": {
+      "description": "Renderable content: text, a number, a component spec, or a list of them",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "#/$defs/ComponentSpec"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          }
+        }
+      ]
+    },
+    "ComponentSpec": {
+      "type": "object",
+      "required": [
+        "component"
+      ],
+      "properties": {
+        "component": {
+          "type": "string"
+        },
+        "props": {
+          "type": "object"
+        },
+        "children": {
+          "$ref": "#/$defs/Node"
+        }
+      }
+    }
+  }
+}

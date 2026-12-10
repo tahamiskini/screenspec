@@ -1,0 +1,14 @@
+{
+  "name": "@screen-builder/catalog",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Catalog IR types, enrichment, normalization, curation engine and catalog emitters",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  }
+}

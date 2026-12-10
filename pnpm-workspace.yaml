@@ -1,0 +1,6 @@
+packages:
+  - packages/*
+  - apps/*
+
+# Exact versions only (no ^ or ~), so installs are reproducible.
+savePrefix: ""

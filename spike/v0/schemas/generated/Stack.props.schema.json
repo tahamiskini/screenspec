@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mantine/Stack.props",
+  "title": "Stack props",
+  "description": "Props accepted by Mantine's Stack. Generated from @mantine/core 9.9.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "gap": {
+      "description": "Key of `theme.spacing` or any valid CSS value to set `gap` property, numbers are converted to rem",
+      "default": "md",
+      "anyOf": [
+        {
+          "enum": [
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ]
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ]
+    },
+    "align": {
+      "description": "Controls `align-items` CSS property",
+      "default": "stretch",
+      "anyOf": [
+        {
+          "enum": [
+            "center",
+            "-moz-initial",
+            "inherit",
+            "initial",
+            "revert",
+            "revert-layer",
+            "unset",
+            "end",
+            "flex-end",
+            "flex-start",
+            "self-end",
+            "self-start",
+            "start",
+            "anchor-center",
+            "baseline",
+            "normal",
+            "stretch"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "justify": {
+      "description": "Controls `justify-content` CSS property",
+      "default": "flex-start",
+      "anyOf": [
+        {
+          "enum": [
+            "center",
+            "-moz-initial",
+            "inherit",
+            "initial",
+            "revert",
+            "revert-layer",
+            "unset",
+            "end",
+            "flex-end",
+            "flex-start",
+            "start",
+            "normal",
+            "stretch",
+            "space-around",
+            "space-between",
+            "space-evenly",
+            "left",
+            "right"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "variant": {
+      "type": "string"
+    },
+    "defaultValue": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "children": {
+      "description": "Content rendered inside the component",
+      "$ref": "#/$defs/Node"
+    }
+  },
+  "$defs": {
+    "Node": {
+      "description": "Renderable content: text, a number, a component spec, or a list of them",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "#/$defs/ComponentSpec"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          }
+        }
+      ]
+    },
+    "ComponentSpec": {
+      "type": "object",
+      "required": [
+        "component"
+      ],
+      "properties": {
+        "component": {
+          "type": "string"
+        },
+        "props": {
+          "type": "object"
+        },
+        "children": {
+          "$ref": "#/$defs/Node"
+        }
+      }
+    }
+  }
+}

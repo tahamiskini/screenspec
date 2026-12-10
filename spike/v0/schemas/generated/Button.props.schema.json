@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mantine/Button.props",
+  "title": "Button props",
+  "description": "Props accepted by Mantine's Button. Generated from @mantine/core 9.9.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "size": {
+      "description": "Controls button `height`, `font-size` and horizontal `padding`",
+      "default": "sm",
+      "enum": [
+        "xs",
+        "sm",
+        "md",
+        "lg",
+        "xl",
+        "compact-xs",
+        "compact-sm",
+        "compact-md",
+        "compact-lg",
+        "compact-xl"
+      ]
+    },
+    "color": {
+      "description": "Key of `theme.colors` or any valid CSS color",
+      "x-default": "theme.primaryColor",
+      "anyOf": [
+        {
+          "enum": [
+            "dark",
+            "gray",
+            "red",
+            "pink",
+            "grape",
+            "violet",
+            "indigo",
+            "blue",
+            "cyan",
+            "green",
+            "lime",
+            "yellow",
+            "orange",
+            "teal"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "justify": {
+      "description": "Sets `justify-content` of `inner` element, can be used to change distribution of sections and label",
+      "default": "center",
+      "anyOf": [
+        {
+          "enum": [
+            "center",
+            "-moz-initial",
+            "inherit",
+            "initial",
+            "revert",
+            "revert-layer",
+            "unset",
+            "end",
+            "flex-end",
+            "flex-start",
+            "start",
+            "normal",
+            "stretch",
+            "space-around",
+            "space-between",
+            "space-evenly",
+            "left",
+            "right"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "leftSection": {
+      "description": "Content on the left side of the button label",
+      "$ref": "#/$defs/Node"
+    },
+    "rightSection": {
+      "description": "Content on the right side of the button label",
+      "$ref": "#/$defs/Node"
+    },
+    "fullWidth": {
+      "description": "Sets `width: 100%`",
+      "default": false,
+      "type": "boolean"
+    },
+    "radius": {
+      "description": "Key of `theme.radius` or any valid CSS value to set `border-radius`",
+      "x-default": "theme.defaultRadius",
+      "anyOf": [
+        {
+          "enum": [
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ]
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ]
+    },
+    "gradient": {
+      "description": "Gradient configuration used for `variant=\"gradient\"`",
+      "x-default": "theme.defaultGradient",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "deg": {
+          "type": "number"
+        }
+      }
+    },
+    "disabled": {
+      "description": "Sets `disabled` attribute, applies disabled styles",
+      "type": "boolean"
+    },
+    "children": {
+      "description": "Button content",
+      "$ref": "#/$defs/Node"
+    },
+    "loading": {
+      "description": "If set, the `Loader` component is displayed over the button",
+      "type": "boolean"
+    },
+    "loaderProps": {
+      "description": "Props added to the `Loader` component (only visible when `loading` prop is set)",
+      "type": "object",
+      "x-unmapped": "LoaderProps"
+    },
+    "autoContrast": {
+      "description": "If set, adjusts text color based on background color for `filled` variant",
+      "type": "boolean"
+    },
+    "variant": {
+      "enum": [
+        "gradient",
+        "filled",
+        "light",
+        "outline",
+        "transparent",
+        "white",
+        "default",
+        "subtle"
+      ]
+    }
+  },
+  "$defs": {
+    "Node": {
+      "description": "Renderable content: text, a number, a component spec, or a list of them",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "#/$defs/ComponentSpec"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          }
+        }
+      ]
+    },
+    "ComponentSpec": {
+      "type": "object",
+      "required": [
+        "component"
+      ],
+      "properties": {
+        "component": {
+          "type": "string"
+        },
+        "props": {
+          "type": "object"
+        },
+        "children": {
+          "$ref": "#/$defs/Node"
+        }
+      }
+    }
+  }
+}

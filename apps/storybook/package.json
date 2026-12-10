@@ -1,0 +1,14 @@
+{
+  "name": "@screen-builder/storybook",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Storybook stories for the catalog's Mantine components",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  }
+}

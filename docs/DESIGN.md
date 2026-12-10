@@ -1,0 +1,541 @@
+# Screen Builder: design (v1)
+
+Status: **approved** on 2026-12-10. Changes after this go through a new or revised ADR.
+Decisions are recorded one per file in [`docs/adr/`](adr/). This document describes how they fit together.
+
+Revision 2 (2026-12-10): v1 now follows the project brief. It adds the visual builder, Storybook input, saved
+screens served over MCP, and exports. shadcn/ui and the accuracy harness move to v2.
+
+## 1. What v1 is
+
+A visual screen builder on top of a real design system, with a handoff to AI coding agents.
+
+1. **Adapters** read a design system's TypeScript types. **Storybook** adds the component list, categories,
+   descriptions and examples. Together they produce a design-system-neutral **catalog**: every component, its
+   props, its slots and its nesting rules.
+2. **Curation** applies a small, reviewed overrides file per design system.
+3. The **builder** lets a PM or designer pick components from the catalog, place them in a predefined
+   layout, and set their props through generated controls. Screens are saved as JSON **screen specs**.
+4. A **validator** checks every spec against the catalog, live in the builder and on save, and returns errors
+   people and agents can act on.
+5. **Emitters** turn the catalog into JSON Schema, and turn a screen into Markdown or TSX.
+6. An **MCP server** exposes saved screens, the catalog and the validator to AI coding agents, so they can
+   read a screen and implement it with the real components and props.
+
+v1 supports **Mantine**. The catalog, spec, validator, builder and MCP server never name a design system, so
+adding one means writing an adapter, a curation file and a component map (§4).
+
+### Not in v1 (v2 candidates)
+
+- **shadcn/ui adapter.** It's the planned proof that the design is pluggable.
+- **Accuracy harness.** It measures whether agents make fewer mistakes with the MCP server.
+- Rendering screens inside a chat as an MCP App.
+- Agents writing screens through MCP (`save_screen`). In v1 the builder is the only writer.
+- Style props (`p`, `m`, `w`, ...), responsive props, theming.
+- Multi-user editing, accounts, a hosted backend.
+
+## 2. Users and scenarios
+
+There are two users. **People** (PMs, UX designers) build screens in the builder. **AI coding agents**
+implement them through MCP. Developers and reviewers benefit from both.
+
+| #   | Scenario                                                       | v1 coverage                                                                                                                   |
+| --- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| 1   | A PM wants a screen without writing code                       | **Core.** The builder, with layouts, generated controls and save.                                                             |
+| 2   | Design-to-code handoff is manual and misread                   | **Core.** The agent reads the exact spec through `get_screen` and implements it with real components and props.               |
+| 3   | The agent invents props or values (`variant="danger-outline"`) | **Core.** `get_component` gives exact values, and `validate_spec` rejects mistakes with a suggestion.                         |
+| 4   | Reviewing a small spec instead of 400 lines of code            | Yes. Specs are small JSON, and the Markdown export makes them readable.                                                       |
+| 5   | The design system changes and nobody knows what broke          | Yes. Specs are pinned to a catalog version, the committed catalog shows the diff, and re-validation lists the broken screens. |
+
+## 3. Deliverables
+
+The brief's three deliverables come first. Everything else supports them.
+
+| Deliverable                                             | Done when                                                                                                                 |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| **1. Builder app**                                      |                                                                                                                           |
+| Component catalog from Storybook and TypeScript         | The builder's component list, categories and descriptions come from the generated catalog, never from a hand-written list |
+| Canvas with live components in layouts                  | 3 predefined layouts. Real Mantine components render. One broken component doesn't crash the canvas                       |
+| Generated props panel                                   | Every control is derived from the catalog's prop types. Props that can't be edited say why                                |
+| Save and load                                           | Screens are saved to `screens/` as JSON and load back identically                                                         |
+| **2. Screen specification**                             |                                                                                                                           |
+| Spec format and validator                               | Errors with paths, allowed values and suggestions. Table-driven tests                                                     |
+| JSON Schema generated from prop definitions             | Golden tests. It accepts and rejects the same fixtures as the validator                                                   |
+| Markdown export                                         | Golden tests. Readable by people and agents                                                                               |
+| **3. MCP server**                                       | `list_screens`, `get_screen`, `list_components`, `get_component`, `validate_spec`, usable from Claude Code                |
+| **Supporting**                                          |                                                                                                                           |
+| Catalog IR, Mantine adapter, Storybook source, curation | 10 components and their compound parts, with golden tests. Unused overrides fail the build                                |
+| TSX export and live view page                           | A saved screen exports to a compiling `.tsx` file and opens at a read-only URL                                            |
+| CLI                                                     | `extract`, `validate`, `export`, `diff`                                                                                   |
+| README                                                  | Architecture diagram, demo GIF, a Claude Code session implementing a saved screen, limitations, credits and licenses      |
+
+## 4. Architecture
+
+```
+            ┌─────────────────────┐        ┌──────────────────────┐
+ Mantine →  │ adapter-mantine     │        │ storybook-source     │ ← our Storybook (stories)
+ (.d.ts)    │ acquire, discover   │        │ list, categories,    │
+            └─────────┬───────────┘        │ descriptions, args   │
+                      ▼                    └──────────┬───────────┘
+            ┌─────────────────────┐                   │
+            │ extract-ts          │  TS type → IR     │
+            └─────────┬───────────┘                   │
+                      ▼  raw catalog                  │
+            ┌─────────────────────────────────────────▼──┐
+            │ catalog   enrich → normalize → curate → emit│
+            └─────────┬──────────────────────────────────┘
+                      ▼  committed: catalogs/<ds>@<version>/
+     ┌────────────────┼─────────────────────────────┐
+     ▼                ▼                             ▼
+┌─────────┐    ┌──────────────┐  save/load  ┌──────────────┐  read  ┌────────────┐
+│ spec    │◀───│ apps/builder │────────────▶│ screens/     │◀───────│ mcp-server │◀── AI agent
+│ validate│    │ canvas, props│  (dev API)  │ *.screen.json│        │ (stdio)    │
+│ ops     │◀───│ panel, export│             └──────────────┘        └─────┬──────┘
+│ export  │    └──────────────┘                                           │
+└─────────┘◀──────────────────────────────────────────────────────────────┘
+```
+
+### Packages
+
+A pnpm workspace. Arrows are the only allowed dependencies, enforced by each package's `package.json`.
+
+| Package                     | Responsibility                                                                                                | Depends on                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| `packages/catalog`          | IR types, enrichment, normalization, curation engine, catalog emitters                                        | nothing                                            |
+| `packages/spec`             | Spec format, layouts, validator, pure edit operations, Markdown and TSX export                                | `catalog`                                          |
+| `packages/extract-ts`       | Walks TypeScript types and produces IR types                                                                  | `catalog`, `typescript`                            |
+| `packages/storybook-source` | Reads a built Storybook index and its story files. Returns components, categories, descriptions, example args | `catalog`, `typescript`                            |
+| `packages/adapter-mantine`  | Acquire, discover and identify Mantine. Its curation file and its component map                               | `extract-ts`                                       |
+| `packages/screens-store`    | Reads, writes and lists `screens/*.screen.json`. Safe file names                                              | `spec`                                             |
+| `packages/cli`              | `extract`, `validate`, `export`, `diff`                                                                       | everything above                                   |
+| `packages/mcp-server`       | Loads a committed catalog and the screens folder, serves the tools                                            | `catalog`, `spec`, `screens-store`                 |
+| `apps/builder`              | Vite + React builder. A dev API middleware for save and load. Live view route                                 | `catalog`, `spec`, `screens-store`, component maps |
+| `apps/storybook`            | Stories for the catalog's Mantine components: the "design system documented in Storybook"                     | Mantine, Storybook                                 |
+
+Rules:
+
+- **Only adapter packages and `apps/storybook` name a design system.** The CLI and the builder register
+  adapters and component maps. Nothing in `catalog`, `spec`, `extract-ts`, `storybook-source`,
+  `screens-store` or `mcp-server` may.
+- **`storybook-source` is design-system-neutral.** It reads any Storybook. It works without one too:
+  without a Storybook, the curation file's component list is used.
+- **`mcp-server` does not depend on `typescript`.** It loads JSON at start-up, so it starts fast and installs
+  small.
+- **Pure core, effects at the edges.** Reading packages and files, and serving HTTP, happen in adapters,
+  `screens-store`, the CLI and the builder's dev API. Normalization, curation, emitting, validation, edit
+  operations and exports are pure functions from data to data.
+
+### Component map (one per design system)
+
+The only design-system-specific code the builder and exporter need. It's plain data plus references:
+
+```ts
+export const mantineMap: ComponentMap = {
+  designSystem: 'mantine',
+  provider: MantineProvider, // wraps the canvas
+  components: {
+    Button: { render: Button, import: { from: '@mantine/core', name: 'Button' } },
+    TableThead: { render: Table.Thead, import: { from: '@mantine/core', name: 'Table', member: 'Thead' } },
+  },
+};
+```
+
+`render` is used by the canvas and the live view. `import` is used by the TSX export. A test checks that every
+catalog component has an entry and every entry is in the catalog.
+
+### Generated files (committed)
+
+```
+catalogs/
+  mantine@9.9.0/
+    raw.json           everything the adapter and Storybook found, with origins
+    catalog.json       after enrichment, normalization and curation: what the builder, validator and MCP use
+    schema/<Component>.json
+    docs.md            readable component reference
+screens/
+  login.screen.json    saved by the builder, read by the MCP server
+```
+
+Committing `raw.json` as well as `catalog.json` means a design system upgrade shows two diffs: what changed
+upstream, and how that changed the curated result.
+
+## 5. Catalog IR
+
+```ts
+interface Catalog {
+  irVersion: 1;
+  designSystem: { name: string; version: string; source: string };
+  components: Record<string, ComponentDef>;
+  /** Named types shared by several props (e.g. a spacing scale), so outputs don't repeat them. */
+  types: Record<string, TypeNode>;
+}
+
+interface ComponentDef {
+  name: string; // "Button", "TableThead", "CardSection"
+  category?: string; // "Inputs", from the Storybook title "Inputs/Button"
+  description?: string;
+  props: Record<string, PropDef>; // plain data only
+  slots: Record<string, SlotDef>; // anything renderable
+  containment?: { parents?: string[]; children?: string[] };
+  examples: Example[]; // from Storybook stories; used by the builder and get_component
+  origin: { file: string; symbol: string; story?: string };
+}
+
+interface Example {
+  name: string; // story name, e.g. "Primary"
+  props: Record<string, Literal>;
+  slots?: Record<string, SlotItem[]>;
+}
+
+interface PropDef {
+  type: TypeNode;
+  required: boolean;
+  description?: string;
+  default?: { value: Literal } | { expression: string }; // 'sm' vs theme.primaryColor
+  origin: { declaredIn: string; inherited: boolean };
+}
+
+interface SlotDef {
+  description?: string;
+  required: boolean;
+  multiple: boolean;
+  accepts: 'any' | 'text' | { components: string[] };
+}
+
+type TypeNode =
+  | { kind: 'string' }
+  | { kind: 'number' }
+  | { kind: 'boolean' }
+  | { kind: 'null' }
+  | { kind: 'literal'; value: string | number | boolean }
+  | { kind: 'enum'; values: (string | number)[]; open: boolean }
+  | { kind: 'array'; items: TypeNode }
+  | { kind: 'object'; props: Record<string, { type: TypeNode; required: boolean }>; closed: boolean }
+  | { kind: 'record'; values: TypeNode }
+  | { kind: 'union'; members: TypeNode[] }
+  | { kind: 'node' } // renderable, turned into a slot
+  | { kind: 'ref'; name: string } // into Catalog.types
+  | { kind: 'opaque'; reason: OpaqueReason; tsType: string };
+
+type OpaqueReason = 'callback' | 'too-large' | 'generic' | 'template-literal' | 'unknown';
+```
+
+Unlike v0, nothing is silently dropped. Anything the walker can't represent becomes `opaque` with a reason and
+the original TypeScript text. Curation then decides whether it's removed, kept as free-form, or replaced.
+
+**Types come from TypeScript, not from Storybook.** Storybook's `argTypes` are produced by a docgen tool and
+lose detail (the v0 spike showed react-docgen-typescript returns type names, not values). Storybook supplies
+what TypeScript can't: which components are in the catalog, how they're grouped, how they're described, and
+realistic example props.
+
+## 6. Pipeline
+
+| Stage        | Input → output                                                            | Pure | Owner                               |
+| ------------ | ------------------------------------------------------------------------- | ---- | ----------------------------------- |
+| acquire      | design system → TypeScript program                                        | no   | adapter                             |
+| identify     | → `{ name, version, source }`                                             | no   | adapter                             |
+| read stories | built Storybook → component list, categories, descriptions, example args  | no   | `storybook-source`                  |
+| discover     | program + story list → component entry points                             | yes  | adapter                             |
+| extract      | entry points → raw catalog                                                | yes  | `extract-ts`, called by the adapter |
+| enrich       | raw + stories → categories, descriptions, examples merged in              | yes  | `catalog`                           |
+| normalize    | `node` props become slots, repeated types become `ref`s                   | yes  | `catalog`                           |
+| curate       | normalized + overrides → curated catalog, plus a list of unused overrides | yes  | `catalog`                           |
+| emit         | curated → files                                                           | yes  | `catalog`                           |
+
+Storybook stories are read statically: the story files are parsed with the TypeScript compiler, never run.
+Story `args` that aren't plain literals (functions, JSX, imported values) are skipped and listed in the
+report. Example args are validated against the catalog too, so a story that uses a prop that no longer exists
+fails the extract.
+
+## 7. Curation
+
+Each adapter ships a typed, declarative overrides file. For example:
+
+```ts
+export default defineCuration({
+  components: { from: 'storybook', exclude: ['Portal'] }, // or an explicit list when there's no Storybook
+  props: {
+    dropInheritedFrom: ['BoxProps', 'MantineStyleProps', 'StylesApiProps'],
+    keepInherited: ['variant'],
+    dropMatching: [/^data-/, /^__/],
+  },
+  overrides: {
+    Button: { closeEnums: ['variant', 'size'] },
+    Text: { slots: { children: { accepts: 'text', multiple: true } } },
+    TableTr: { containment: { parents: ['TableThead', 'TableTbody'], children: ['TableTh', 'TableTd'] } },
+  },
+});
+```
+
+The engine reports every override that matched nothing: a renamed prop, a removed component, a `closeEnums`
+entry on a prop that's no longer an enum. Unused overrides **fail** the extract, so a design system upgrade
+can't quietly break curation (scenario 5).
+
+## 8. Spec format and layouts
+
+```json
+{
+  "specVersion": 1,
+  "designSystem": { "name": "mantine", "version": "9.9.0" },
+  "name": "Login",
+  "layout": "single-column",
+  "regions": {
+    "header": [
+      { "id": "n1", "component": "Title", "props": { "order": 2 }, "slots": { "children": ["Welcome back"] } }
+    ],
+    "main": [
+      {
+        "id": "n2",
+        "component": "Card",
+        "props": { "padding": "lg", "withBorder": true },
+        "slots": {
+          "children": [
+            {
+              "id": "n3",
+              "component": "TextInput",
+              "props": { "required": true },
+              "slots": { "label": ["Email"] }
+            },
+            {
+              "id": "n4",
+              "component": "Button",
+              "props": { "variant": "filled", "fullWidth": true },
+              "slots": { "children": ["Continue"] }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
+```
+
+- `props` holds plain data only. Renderable content always goes in `slots`.
+- Slot and region items are strings (text) or nodes.
+- `id` is required in saved screens (the builder assigns it) and optional in specs an agent passes to
+  `validate_spec`.
+
+**Layouts** are predefined, design-system-neutral page shells with named regions, rendered with CSS grid. The
+layout list lives in `spec`, so the validator, builder, exports and MCP all share it.
+
+| Layout          | Regions                     |
+| --------------- | --------------------------- |
+| `single-column` | `header`, `main`            |
+| `sidebar`       | `header`, `sidebar`, `main` |
+| `two-column`    | `header`, `left`, `right`   |
+
+Layouts are data, so adding one is a new entry in the list, not new builder code.
+
+## 9. Validation
+
+The validator walks the spec against the curated catalog and returns **every** issue, not just the first:
+
+```ts
+interface SpecIssue {
+  path: string; // "regions.main[0].slots.children[1].props.variant"
+  nodeId?: string; // so the builder can highlight the node
+  code:
+    | 'catalog_mismatch'
+    | 'unknown_layout'
+    | 'unknown_region'
+    | 'duplicate_id'
+    | 'unknown_component'
+    | 'unknown_prop'
+    | 'invalid_value'
+    | 'missing_required_prop'
+    | 'unknown_slot'
+    | 'slot_not_multiple'
+    | 'text_not_allowed'
+    | 'invalid_child'
+    | 'invalid_parent';
+  message: string; // one sentence, readable by a person or an agent
+  got?: unknown;
+  allowed?: unknown[];
+  suggestion?: string; // "did you mean \"filled\"?" (edit distance on names and enum values)
+}
+```
+
+The builder runs it on every edit and shows issues on the nodes. Screens with issues can still be saved, as
+drafts, and `get_screen` returns their issues alongside them.
+
+JSON Schema is still emitted, for other tools. A **differential test** runs the same fixture specs through
+the validator and through Ajv on the emitted schema. They must accept and reject the same ones, except for
+containment rules, which JSON Schema doesn't express.
+
+## 10. Builder
+
+A Vite + React app. Its own interface uses Mantine; the canvas renders through the component map.
+
+```
+┌───────────────┬─────────────────────────────────────┬───────────────────┐
+│ Components    │ Canvas  (layout: sidebar ▾)          │ Props: Button     │
+│ ▸ Inputs      │ ┌────────┬────────────────────────┐ │ variant [filled▾] │
+│   Button  [+] │ │sidebar │ main                   │ │ size    [md   ▾]  │
+│   TextInput   │ │        │  ┌ Card ─────────────┐ │ │ disabled [ ]      │
+│ ▸ Layout      │ │        │  │ [Button] selected  │ │ │ children "Save"   │
+│   Card        │ │        │  └───────────────────┘ │ │ onClick  — code   │
+│               │ └────────┴────────────────────────┘ │ ⚠ 0 issues        │
+├───────────────┴─────────────────────────────────────┴───────────────────┤
+│ Screen: login   [Save] [Open ▾]   Export: [Markdown] [TSX] [JSON]  View ↗ │
+└───────────────────────────────────────────────────────────────────────────┘
+```
+
+**Editor state is the spec.** State is `{ spec, selectedId, past, future }`. Every change is a command
+(`addNode`, `removeNode`, `moveNode`, `setProp`, `setSlotText`, `setLayout`) implemented as a pure function
+in `spec` (`(spec, command) → spec`). That gives undo and redo for free, makes edits testable without a
+browser, and lets the CLI and future MCP writes reuse the same operations.
+
+**The props panel is generated.** A dispatch table maps each `TypeNode` kind to a control:
+
+| Type                      | Control                                                 |
+| ------------------------- | ------------------------------------------------------- |
+| closed `enum`             | Select, or a segmented control for 4 values or fewer    |
+| open `enum`               | Autocomplete: suggested values plus free text           |
+| `boolean`                 | Switch                                                  |
+| `string`, `number`        | Text input, number input                                |
+| `literal`                 | Read-only value                                         |
+| text slot                 | Text input                                              |
+| component slot            | Drop zone on the canvas                                 |
+| `opaque` (callbacks, ...) | Not editable, with the reason ("callback: set in code") |
+
+Prop defaults and Storybook examples fill the starting values of a newly added component.
+
+**Adding and moving.** v1 starts with click-to-add (adds to the selected slot or region) and move up/down
+buttons. Drag and drop with dnd-kit is added in M3 on the same commands, so it changes input, not logic.
+
+**Isolation.** Each canvas node renders inside an error boundary. A component that throws on bad props shows
+an inline error instead of blanking the canvas. The canvas renders in the same document in v1. An iframe is
+the v2 option once a second design system brings conflicting global styles.
+
+**Live view.** `/view/<screen>` renders a saved screen alone, read-only, with real components. It's the
+"render the JSON directly" option, useful for sharing and review.
+
+## 11. Screen storage
+
+Screens are files: `screens/<name>.screen.json`. The builder's Vite dev server gets a small middleware:
+
+| Route                    | Action                                                  |
+| ------------------------ | ------------------------------------------------------- |
+| `GET /api/screens`       | list names, titles, design system, issue count          |
+| `GET /api/screens/:name` | load                                                    |
+| `PUT /api/screens/:name` | validate, then save (issues are returned, not blocking) |
+
+`screens-store` does the file work for both the middleware and the MCP server. Names must match
+`^[a-z0-9][a-z0-9-]{0,63}$`, so paths can't escape the folder. Files are written with stable key order and
+2-space indent, so git diffs stay readable. The builder never runs as a public server: there's no auth in v1.
+
+## 12. Exports
+
+All exports are pure functions in `spec`, available from the builder, the CLI and MCP.
+
+| Format      | What it is                                                                                                      | For                              |
+| ----------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| JSON        | The spec itself                                                                                                 | Tools, storage                   |
+| Markdown    | Layout and regions as headings, the component tree as a nested list with props, issues at the end               | People reviewing, agents reading |
+| TSX         | A React component using the real imports from the component map. Layout regions become a plain CSS grid wrapper | A starting file a developer owns |
+| JSON Schema | Per component, from the catalog                                                                                 | Other tools                      |
+
+The TSX export is deterministic: the same spec always gives the same file. It doesn't connect data, events or
+routing. That's the job of the developer or the agent, which is why MCP exists alongside it. A test compiles
+every exported fixture with `tsc` against Mantine.
+
+## 13. MCP server
+
+stdio transport: `screen-builder-mcp --catalog catalogs/mantine@9.9.0 --screens screens/`.
+
+| Tool              | Input                                              | Output                                                                       |
+| ----------------- | -------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `list_screens`    | none                                               | name, title, layout and issue count for every saved screen                   |
+| `get_screen`      | `{ name, format?: 'json' \| 'markdown' \| 'tsx' }` | the screen in that format (default JSON), plus its current issues            |
+| `list_components` | none                                               | name, category, one-line description and slot names (short, to save context) |
+| `get_component`   | `{ name }`                                         | props with types, allowed values and defaults; slots; containment; examples  |
+| `validate_spec`   | `{ spec }`                                         | `{ valid, issues: SpecIssue[] }`                                             |
+
+The intended agent flow, stated in the tool descriptions: `list_screens` → `get_screen` → `get_component` for
+anything unfamiliar → write the code → `validate_spec` on anything changed. Screens are read-only through MCP in
+v1. Contract tests run the server with an in-memory MCP client against fixture screens.
+
+## 14. Storybook
+
+`apps/storybook` holds stories for the catalog's Mantine components. It stands in for "our design system is
+documented in Storybook" from the brief. Titles give categories (`Inputs/Button`), story names and `args` give
+examples, and component docs give descriptions.
+
+`storybook-source` reads the build output's index and the story files listed in it. It doesn't depend on
+Mantine or on Storybook's runtime. The exact files, and the Storybook version to pin, are confirmed against
+current Storybook documentation in M2 (see §17).
+
+## 15. Testing
+
+| Layer              | Approach                                                                                                                                                                                                               |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `extract-ts`       | One tiny fixture file per TypeScript construct (open union, closed union, generic with default, callback, `ReactNode`, template literal, intersection, nested object, inherited interface), each with a golden IR file |
+| `storybook-source` | Fixture story files and index: categories, examples, skipped non-literal args                                                                                                                                          |
+| Adapter            | Golden snapshot of real output (e.g. Mantine `Button`) to catch upstream changes. Updating a snapshot is a reviewed change                                                                                             |
+| `catalog`          | Golden tests for enrichment, normalization, curation (including unused-override errors) and each emitter                                                                                                               |
+| `spec`             | Table-driven validator tests. Command tests (`spec + command → spec`). Golden Markdown and TSX exports; exported TSX compiles. Differential test against Ajv                                                           |
+| `screens-store`    | Round trip, name rules, stable formatting                                                                                                                                                                              |
+| `mcp-server`       | Contract tests through an in-memory client                                                                                                                                                                             |
+| `apps/builder`     | Vitest + Testing Library: props panel generates the right controls; add, edit, save, reload gives the same spec. One Playwright smoke test of the full flow in M3                                                      |
+
+Tools: Vitest, Biome, `tsc --noEmit` per package. CI (GitHub Actions) once the repository is on GitHub.
+
+## 16. Design patterns
+
+| Pattern                                 | Where                                               | Why                                                                                                     |
+| --------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Adapter                                 | `DesignSystemAdapter` per design system             | One interface for very different sources                                                                |
+| Pipeline of pure stages                 | enrich → normalize → curate → emit                  | Each stage can be tested from fixtures alone. No hidden state                                           |
+| Recursive descent with a dispatch table | `extract-ts` type walker; props panel control table | One small function per type kind instead of long `if` chains. Unknown kinds go to one place (`opaque`)  |
+| Intermediate representation + emitters  | `catalog`, exports                                  | One type algebra and many outputs (schema, docs, controls, Markdown, TSX). Nothing re-parses TypeScript |
+| Command + immutable state               | builder edits                                       | Undo/redo for free, edits testable without a browser, shared with the CLI and later MCP writes          |
+| Declarative configuration               | curation files, layouts, component maps             | Decisions become reviewable data, and unused overrides are detected                                     |
+| Errors as values                        | validator, curation                                 | `SpecIssue[]` and `CurationReport` instead of exceptions. Every problem at once                         |
+| Registry                                | adapters, component maps, layouts                   | Adding a design system or layout means registering, not editing a `switch`                              |
+| Repository                              | `screens-store`                                     | One place for file access, shared by the builder API and MCP                                            |
+
+```ts
+interface DesignSystemAdapter {
+  id: string; // "mantine"
+  identify(): Promise<DesignSystemId>;
+  load(): Promise<LoadedProgram>; // acquire
+  discover(program: LoadedProgram, stories?: StoryIndex): ComponentEntry[];
+  curation: Curation;
+}
+```
+
+## 17. Milestones
+
+|                         | Scope                                                                                                                                                                                                                                                              | Done when                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| **M0**                  | Workspace skeleton: pnpm, TypeScript 6, Vitest, Biome, package boundaries. The v0 spike moves to `spike/v0/` and is deleted once M1 covers what it found                                                                                                           | `pnpm test` and `pnpm lint` run on empty packages                                           |
+| **M1** vertical slice   | Mantine `Card`, `Title`, `Button` through every layer: extract, curate, catalog, validator, `single-column` layout, builder with click-to-add and generated props panel, save to `screens/`, MCP `list_screens` + `get_screen` + `get_component` + `validate_spec` | You build a login screen in the builder, save it, and Claude Code implements it through MCP |
+| **M2** catalog          | 10 components plus compounds (`Table.*`, `Card.Section`) and containment. `apps/storybook` and `storybook-source`: categories, descriptions, examples. All 3 layouts                                                                                               | Golden tests, clean curation report, the builder's component list comes from Storybook      |
+| **M3** builder          | Drag and drop (dnd-kit), undo/redo, issues shown on nodes, live view page, Markdown + TSX + JSON Schema exports, Playwright smoke test                                                                                                                             | Exported TSX compiles; the full flow passes the smoke test                                  |
+| **M4** handoff and docs | `diff` demo for scenario 5, README with architecture diagram and demo GIF, recorded Claude Code session implementing two saved screens                                                                                                                             | README published with the demo                                                              |
+| **v2**                  | shadcn/ui adapter (pluggability proof), accuracy harness, iframe canvas, MCP App preview, `save_screen` over MCP                                                                                                                                                   |                                                                                             |
+
+## 18. Risks and open questions
+
+**Risks**
+
+- **TypeScript 7.** The native compiler has a different API. v1 pins TypeScript 6. If 6 stops working with
+  new design system types, the walker needs porting.
+- **Storybook's formats change.** The static index and story file format move between majors. The version is
+  pinned and `storybook-source` is isolated behind fixtures, so a change touches one package.
+- **Rendering arbitrary props.** Some prop combinations throw at runtime. Error boundaries per node contain it,
+  and closed enums from curation reduce it.
+- **The canvas and the TSX export drift apart.** Both read the same spec and component map, and the TSX
+  fixtures are compiled in tests. A visual comparison is a v2 idea.
+- **Scope.** v1 is a builder and a pipeline. The vertical slice in M1 is the guard: if M1 is slow, M3 polish is
+  cut before anything in the brief.
+
+**Open questions, with the default I'll use unless you say otherwise**
+
+1. Package scope and names: `@screen-builder/*`.
+2. One catalog per MCP server process. Several design systems means several server entries.
+3. License for this project: MIT, matching Mantine.
+4. The v0 spike: moved to `spike/v0/` in M0, never published, deleted after M1.
+5. Hosted demo: the builder needs its dev API to save. A public demo would be the live view pages built as a
+   static site, plus the GIF. Decide in M4.
+6. Storybook version and the exact files to read: confirmed from Storybook's documentation at the start of M2.

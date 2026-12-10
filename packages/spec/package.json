@@ -1,0 +1,17 @@
+{
+  "name": "@screen-builder/spec",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Screen spec format, layouts, validator, edit commands, Markdown and TSX export",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@screen-builder/catalog": "workspace:*"
+  }
+}

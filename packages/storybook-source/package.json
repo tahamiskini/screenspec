@@ -1,0 +1,17 @@
+{
+  "name": "@screen-builder/storybook-source",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Reads a built Storybook statically: components, categories, descriptions, example args",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@screen-builder/catalog": "workspace:*"
+  }
+}

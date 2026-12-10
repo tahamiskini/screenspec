@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mantine/Badge.props",
+  "title": "Badge props",
+  "description": "Props accepted by Mantine's Badge. Generated from @mantine/core 9.9.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "size": {
+      "description": "Controls `font-size`, `height` and horizontal `padding`",
+      "default": "md",
+      "enum": [
+        "xs",
+        "sm",
+        "md",
+        "lg",
+        "xl"
+      ]
+    },
+    "circle": {
+      "description": "If set, badge `min-width` becomes equal to its `height` and horizontal padding is removed",
+      "type": "boolean"
+    },
+    "radius": {
+      "description": "Key of `theme.radius` or any valid CSS value to set `border-radius`",
+      "default": "xl",
+      "anyOf": [
+        {
+          "enum": [
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ]
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ]
+    },
+    "color": {
+      "description": "Key of `theme.colors` or any valid CSS color",
+      "x-default": "theme.primaryColor",
+      "anyOf": [
+        {
+          "enum": [
+            "dark",
+            "gray",
+            "red",
+            "pink",
+            "grape",
+            "violet",
+            "indigo",
+            "blue",
+            "cyan",
+            "green",
+            "lime",
+            "yellow",
+            "orange",
+            "teal"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "gradient": {
+      "description": "Gradient configuration used when `variant=\\\"gradient\\\"`",
+      "x-default": "theme.defaultGradient",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "to"
+      ],
+      "properties": {
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        },
+        "deg": {
+          "type": "number"
+        }
+      }
+    },
+    "leftSection": {
+      "description": "Content displayed on the left side of the badge label",
+      "$ref": "#/$defs/Node"
+    },
+    "rightSection": {
+      "description": "Content displayed on the right side of the badge label",
+      "$ref": "#/$defs/Node"
+    },
+    "fullWidth": {
+      "description": "Determines whether Badge should take 100% of its parent width",
+      "default": false,
+      "type": "boolean"
+    },
+    "children": {
+      "description": "Main badge content",
+      "$ref": "#/$defs/Node"
+    },
+    "autoContrast": {
+      "description": "If set, adjusts text color based on background color for `filled` variant",
+      "type": "boolean"
+    },
+    "variant": {
+      "enum": [
+        "gradient",
+        "filled",
+        "light",
+        "outline",
+        "dot",
+        "transparent",
+        "white",
+        "default"
+      ]
+    }
+  },
+  "$defs": {
+    "Node": {
+      "description": "Renderable content: text, a number, a component spec, or a list of them",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "#/$defs/ComponentSpec"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          }
+        }
+      ]
+    },
+    "ComponentSpec": {
+      "type": "object",
+      "required": [
+        "component"
+      ],
+      "properties": {
+        "component": {
+          "type": "string"
+        },
+        "props": {
+          "type": "object"
+        },
+        "children": {
+          "$ref": "#/$defs/Node"
+        }
+      }
+    }
+  }
+}

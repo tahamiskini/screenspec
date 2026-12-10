@@ -1,0 +1,62 @@
+# Screen Builder
+
+A visual screen builder on top of a real design system, with an MCP handoff to AI coding agents.
+
+PMs and designers build screens from the design system's real components, in predefined layouts, with
+property controls generated from the components' TypeScript types and Storybook stories. Screens are saved as
+JSON specs. AI coding agents read those specs through an MCP server and implement them with the right
+components and props.
+
+> **Status: M0, the workspace skeleton.** Nothing works end to end yet. See the
+> [milestones](docs/DESIGN.md#17-milestones).
+
+## Docs
+
+- [Design](docs/DESIGN.md): what v1 is, architecture, formats, milestones
+- [Architecture decisions](docs/adr/README.md): one record per decision
+
+## Repository layout
+
+```
+packages/
+  catalog            catalog IR, curation, catalog emitters
+  spec               screen spec, layouts, validator, edit commands, exports
+  extract-ts         TypeScript types → IR
+  storybook-source   reads a built Storybook
+  adapter-mantine    the Mantine adapter, curation file and component map
+  screens-store      saved screens in screens/
+  cli                extract, validate, export, diff
+  mcp-server         tools for AI coding agents
+apps/
+  builder            the visual builder
+  storybook          stories for the catalog's components
+tooling/             repository-wide tests (package boundaries, pinned versions)
+docs/                design and ADRs
+spike/v0/            throwaway first spike, deleted after M1
+```
+
+Allowed dependencies between packages are listed in [DESIGN.md §4](docs/DESIGN.md#4-architecture) and
+enforced by `tooling/boundaries.test.ts`.
+
+## Development
+
+Requires Node 24 and pnpm 11.
+
+```bash
+pnpm install
+pnpm check        # lint + typecheck + test
+```
+
+| Script           | What it does                                  |
+| ---------------- | --------------------------------------------- |
+| `pnpm test`      | Vitest, all packages                          |
+| `pnpm lint`      | Biome lint and format check                   |
+| `pnpm format`    | Biome fixes                                   |
+| `pnpm typecheck` | `tsc --noEmit` for the repo and every package |
+
+Internal packages have no build step: they export TypeScript sources, which Node 24, Vite and Vitest run
+directly ([ADR 15](docs/adr/0015-toolchain.md)).
+
+## License
+
+MIT. Mantine is MIT licensed, © 2021 Vitaly Rtishchev; see [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES/).

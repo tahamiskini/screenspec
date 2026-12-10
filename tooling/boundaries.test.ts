@@ -1,0 +1,97 @@
+/**
+ * Package boundaries (docs/DESIGN.md §4). Each workspace package may depend only on the packages listed here.
+ * pnpm's strict node_modules already stops imports of undeclared packages; this test stops undeclared
+ * *declarations*, so a boundary can't be crossed by adding a line to a package.json.
+ */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+const ALLOWED: Record<string, string[]> = {
+  catalog: [],
+  spec: ['catalog'],
+  'extract-ts': ['catalog'],
+  'storybook-source': ['catalog'],
+  'adapter-mantine': ['catalog', 'extract-ts'],
+  'screens-store': ['catalog', 'spec'],
+  cli: ['catalog', 'spec', 'extract-ts', 'storybook-source', 'adapter-mantine', 'screens-store'],
+  'mcp-server': ['catalog', 'spec', 'screens-store'],
+  builder: ['catalog', 'spec', 'screens-store', 'adapter-mantine'],
+  storybook: [],
+};
+
+/** External packages that must never appear in a package's dependencies. */
+const FORBIDDEN_EXTERNAL: Record<string, string[]> = {
+  'mcp-server': ['typescript'], // loads committed JSON; stays small and fast to start
+};
+
+const SCOPE = '@screen-builder/';
+const root = join(import.meta.dirname, '..');
+
+interface PackageJson {
+  name: string;
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+}
+
+function workspacePackages(): { dir: string; pkg: PackageJson }[] {
+  return ['packages', 'apps'].flatMap((group) =>
+    readdirSync(join(root, group), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => {
+        const dir = join(group, entry.name);
+        const pkg = JSON.parse(readFileSync(join(root, dir, 'package.json'), 'utf8')) as PackageJson;
+        return { dir, pkg };
+      }),
+  );
+}
+
+function allDependencies(pkg: PackageJson): string[] {
+  return Object.keys({ ...pkg.dependencies, ...pkg.devDependencies, ...pkg.peerDependencies });
+}
+
+const packages = workspacePackages();
+
+describe('package boundaries', () => {
+  it('every workspace package has a boundary rule, and every rule has a package', () => {
+    const names = packages.map(({ pkg }) => pkg.name.replace(SCOPE, '')).sort();
+    expect(names).toEqual(Object.keys(ALLOWED).sort());
+  });
+
+  it.each(packages)('$dir depends only on allowed workspace packages', ({ pkg }) => {
+    const self = pkg.name.replace(SCOPE, '');
+    const internal = allDependencies(pkg)
+      .filter((dep) => dep.startsWith(SCOPE))
+      .map((dep) => dep.replace(SCOPE, ''));
+    const notAllowed = internal.filter((dep) => !ALLOWED[self]?.includes(dep));
+    expect(notAllowed, `${pkg.name} may not depend on these packages`).toEqual([]);
+  });
+
+  it.each(packages)('$dir uses workspace:* for internal packages', ({ pkg }) => {
+    const ranges = Object.entries({ ...pkg.dependencies, ...pkg.devDependencies })
+      .filter(([dep]) => dep.startsWith(SCOPE))
+      .filter(([, range]) => range !== 'workspace:*');
+    expect(ranges).toEqual([]);
+  });
+
+  it.each(packages)('$dir avoids forbidden external packages', ({ pkg }) => {
+    const self = pkg.name.replace(SCOPE, '');
+    const forbidden = FORBIDDEN_EXTERNAL[self] ?? [];
+    expect(allDependencies(pkg).filter((dep) => forbidden.includes(dep))).toEqual([]);
+  });
+});
+
+describe('pinned versions', () => {
+  const manifests = [
+    { dir: '.', pkg: JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as PackageJson },
+    ...packages,
+  ];
+
+  it.each(manifests)('$dir pins exact external versions', ({ pkg }) => {
+    const loose = Object.entries({ ...pkg.dependencies, ...pkg.devDependencies })
+      .filter(([dep]) => !dep.startsWith(SCOPE))
+      .filter(([, range]) => !/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(range));
+    expect(loose).toEqual([]);
+  });
+});

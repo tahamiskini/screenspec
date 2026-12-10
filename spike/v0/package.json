@@ -1,0 +1,29 @@
+{
+  "name": "screen-builder",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Mantine component catalog -> JSON Schema -> validated screen specs -> MCP server",
+  "scripts": {
+    "extract": "tsx src/extract/run.ts",
+    "compare": "tsx src/extract/compare.ts",
+    "check": "tsx src/extract/check.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@mantine/core": "9.9.0",
+    "@mantine/hooks": "9.9.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "ajv": "8.20.0",
+    "react-docgen-typescript": "2.4.0",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "vite": "8.4.2"
+  }
+}

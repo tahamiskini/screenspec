@@ -1,0 +1,17 @@
+{
+  "name": "@screen-builder/extract-ts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Walks TypeScript types and produces catalog IR types",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@screen-builder/catalog": "workspace:*"
+  }
+}

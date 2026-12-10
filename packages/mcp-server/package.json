@@ -1,0 +1,19 @@
+{
+  "name": "@screen-builder/mcp-server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MCP server: saved screens, the catalog and validation for AI coding agents",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@screen-builder/catalog": "workspace:*",
+    "@screen-builder/spec": "workspace:*",
+    "@screen-builder/screens-store": "workspace:*"
+  }
+}

@@ -1,0 +1,308 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mantine/Table.props",
+  "title": "Table props",
+  "description": "Props accepted by Mantine's Table. Generated from @mantine/core 9.9.0.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "layout": {
+      "description": "Value of `table-layout` style",
+      "x-default": "auto",
+      "enum": [
+        "-moz-initial",
+        "inherit",
+        "initial",
+        "revert",
+        "revert-layer",
+        "unset",
+        "auto",
+        "fixed"
+      ]
+    },
+    "captionSide": {
+      "description": "Side of the `Table.Caption`",
+      "x-default": "bottom",
+      "enum": [
+        "top",
+        "bottom"
+      ]
+    },
+    "borderColor": {
+      "description": "Color of table borders, key of `theme.colors` or any valid CSS color",
+      "anyOf": [
+        {
+          "enum": [
+            "dark",
+            "gray",
+            "red",
+            "pink",
+            "grape",
+            "violet",
+            "indigo",
+            "blue",
+            "cyan",
+            "green",
+            "lime",
+            "yellow",
+            "orange",
+            "teal"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "withTableBorder": {
+      "description": "If set, the table has the outer border",
+      "default": false,
+      "type": "boolean"
+    },
+    "withColumnBorders": {
+      "description": "If set, the table has borders between columns",
+      "default": false,
+      "type": "boolean"
+    },
+    "withRowBorders": {
+      "description": "If set, the table has borders between rows",
+      "default": true,
+      "type": "boolean"
+    },
+    "horizontalSpacing": {
+      "description": "Horizontal cells spacing, key of `theme.spacing` or any valid CSS value for padding, numbers are converted to rem",
+      "x-default": "xs",
+      "anyOf": [
+        {
+          "enum": [
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ]
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ]
+    },
+    "verticalSpacing": {
+      "description": "Vertical cells spacing, key of `theme.spacing` or any valid CSS value for padding, numbers are converted to rem",
+      "x-default": "xs",
+      "anyOf": [
+        {
+          "enum": [
+            "xs",
+            "sm",
+            "md",
+            "lg",
+            "xl"
+          ]
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ]
+    },
+    "striped": {
+      "description": "If set, every odd/even row background changes to `stripedColor`, if set to `true`, then `odd` value will be used",
+      "default": false,
+      "anyOf": [
+        {
+          "enum": [
+            "odd",
+            "even"
+          ]
+        },
+        {
+          "type": "boolean"
+        }
+      ]
+    },
+    "stripedColor": {
+      "description": "Background color of striped rows, key of `theme.colors` or any valid CSS color",
+      "anyOf": [
+        {
+          "enum": [
+            "dark",
+            "gray",
+            "red",
+            "pink",
+            "grape",
+            "violet",
+            "indigo",
+            "blue",
+            "cyan",
+            "green",
+            "lime",
+            "yellow",
+            "orange",
+            "teal"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "highlightOnHover": {
+      "description": "If set, table rows background changes to `highlightOnHoverColor` when hovered",
+      "default": false,
+      "type": "boolean"
+    },
+    "highlightOnHoverColor": {
+      "description": "Background color of table rows when hovered, key of `theme.colors` or any valid CSS color",
+      "anyOf": [
+        {
+          "enum": [
+            "dark",
+            "gray",
+            "red",
+            "pink",
+            "grape",
+            "violet",
+            "indigo",
+            "blue",
+            "cyan",
+            "green",
+            "lime",
+            "yellow",
+            "orange",
+            "teal"
+          ]
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "data": {
+      "description": "Data used to generate table, ignored if `children` prop is set",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "head": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          }
+        },
+        "body": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Node"
+            }
+          }
+        },
+        "foot": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          }
+        },
+        "caption": {
+          "type": "string"
+        }
+      }
+    },
+    "stickyHeader": {
+      "description": "If set, `Table.Thead` is sticky",
+      "default": false,
+      "type": "boolean"
+    },
+    "stickyHeaderOffset": {
+      "description": "Offset from top at which `Table.Thead` should become sticky",
+      "default": 0,
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        }
+      ]
+    },
+    "tabularNums": {
+      "description": "If set, `font-variant-numeric: tabular-nums` style is applied",
+      "default": false,
+      "type": "boolean"
+    },
+    "variant": {
+      "enum": [
+        "vertical",
+        "default"
+      ]
+    },
+    "defaultValue": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "children": {
+      "description": "Content rendered inside the component",
+      "$ref": "#/$defs/Node"
+    }
+  },
+  "$defs": {
+    "Node": {
+      "description": "Renderable content: text, a number, a component spec, or a list of them",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "$ref": "#/$defs/ComponentSpec"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          }
+        }
+      ]
+    },
+    "ComponentSpec": {
+      "type": "object",
+      "required": [
+        "component"
+      ],
+      "properties": {
+        "component": {
+          "type": "string"
+        },
+        "props": {
+          "type": "object"
+        },
+        "children": {
+          "$ref": "#/$defs/Node"
+        }
+      }
+    }
+  }
+}

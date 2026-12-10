@@ -1,0 +1,22 @@
+{
+  "name": "@screen-builder/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Command line: extract, validate, export, diff",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@screen-builder/catalog": "workspace:*",
+    "@screen-builder/spec": "workspace:*",
+    "@screen-builder/extract-ts": "workspace:*",
+    "@screen-builder/storybook-source": "workspace:*",
+    "@screen-builder/adapter-mantine": "workspace:*",
+    "@screen-builder/screens-store": "workspace:*"
+  }
+}

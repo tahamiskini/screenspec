@@ -1,0 +1,223 @@
+[
+  {
+    "component": "Button",
+    "prop": "loaderProps",
+    "kind": "opaque-object",
+    "type": "LoaderProps",
+    "note": "555 properties"
+  },
+  {
+    "component": "TextInput",
+    "prop": "wrapperProps",
+    "kind": "opaque-object",
+    "type": "WrapperProps",
+    "note": "280 properties"
+  },
+  {
+    "component": "TextInput",
+    "prop": "labelProps",
+    "kind": "opaque-object",
+    "type": "InputLabelProps & DataAttributes & PlaceholderPolymorphicProps",
+    "note": "355 properties"
+  },
+  {
+    "component": "TextInput",
+    "prop": "descriptionProps",
+    "kind": "opaque-object",
+    "type": "InputDescriptionProps & DataAttributes & PlaceholderPolymorphicProps",
+    "note": "352 properties"
+  },
+  {
+    "component": "TextInput",
+    "prop": "errorProps",
+    "kind": "opaque-object",
+    "type": "InputErrorProps & DataAttributes & PlaceholderPolymorphicProps",
+    "note": "352 properties"
+  },
+  {
+    "component": "TextInput",
+    "prop": "successProps",
+    "kind": "opaque-object",
+    "type": "InputSuccessProps & DataAttributes & PlaceholderPolymorphicProps",
+    "note": "352 properties"
+  },
+  {
+    "component": "TextInput",
+    "prop": "inputContainer",
+    "kind": "callback",
+    "type": "((children: ReactNode) => ReactNode) | undefined"
+  },
+  {
+    "component": "TextInput",
+    "prop": "leftSectionProps",
+    "kind": "opaque-object",
+    "type": "DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>",
+    "note": "280 properties"
+  },
+  {
+    "component": "TextInput",
+    "prop": "rightSectionProps",
+    "kind": "opaque-object",
+    "type": "DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>",
+    "note": "280 properties"
+  },
+  {
+    "component": "TextInput",
+    "prop": "loaderProps",
+    "kind": "opaque-object",
+    "type": "LoaderProps",
+    "note": "555 properties"
+  },
+  {
+    "component": "TextInput",
+    "prop": "autoComplete",
+    "kind": "template-literal",
+    "type": "HTMLInputAutoCompleteAttribute | undefined",
+    "note": "treated as an open string"
+  },
+  {
+    "component": "Select",
+    "prop": "onChange",
+    "kind": "callback",
+    "type": "((value: string | null, option: ComboboxItem<string> | null) => void) | undefined"
+  },
+  {
+    "component": "Select",
+    "prop": "onClear",
+    "kind": "callback",
+    "type": "(() => void) | undefined"
+  },
+  {
+    "component": "Select",
+    "prop": "onSearchChange",
+    "kind": "callback",
+    "type": "((value: string) => void) | undefined"
+  },
+  {
+    "component": "Select",
+    "prop": "clearButtonProps",
+    "kind": "opaque-object",
+    "type": "InputClearButtonProps",
+    "note": "358 properties"
+  },
+  {
+    "component": "Select",
+    "prop": "hiddenInputProps",
+    "kind": "opaque-object",
+    "type": "Omit<DetailedHTMLProps<InputHTMLAttributes<HTMLInputElement>, HTMLInputElement>, \"value\">",
+    "note": "310 properties"
+  },
+  {
+    "component": "Select",
+    "prop": "renderOption",
+    "kind": "callback",
+    "type": "((item: ComboboxLikeRenderOptionInput<ComboboxItem<string>>) => ReactNode) | undefined"
+  },
+  {
+    "component": "Select",
+    "prop": "scrollAreaProps",
+    "kind": "opaque-object",
+    "type": "ScrollAreaProps",
+    "note": "364 properties"
+  },
+  {
+    "component": "Select",
+    "prop": "wrapperProps",
+    "kind": "opaque-object",
+    "type": "WrapperProps",
+    "note": "280 properties"
+  },
+  {
+    "component": "Select",
+    "prop": "labelProps",
+    "kind": "opaque-object",
+    "type": "InputLabelProps & DataAttributes & PlaceholderPolymorphicProps",
+    "note": "355 properties"
+  },
+  {
+    "component": "Select",
+    "prop": "descriptionProps",
+    "kind": "opaque-object",
+    "type": "InputDescriptionProps & DataAttributes & PlaceholderPolymorphicProps",
+    "note": "352 properties"
+  },
+  {
+    "component": "Select",
+    "prop": "errorProps",
+    "kind": "opaque-object",
+    "type": "InputErrorProps & DataAttributes & PlaceholderPolymorphicProps",
+    "note": "352 properties"
+  },
+  {
+    "component": "Select",
+    "prop": "successProps",
+    "kind": "opaque-object",
+    "type": "InputSuccessProps & DataAttributes & PlaceholderPolymorphicProps",
+    "note": "352 properties"
+  },
+  {
+    "component": "Select",
+    "prop": "inputContainer",
+    "kind": "callback",
+    "type": "((children: ReactNode) => ReactNode) | undefined"
+  },
+  {
+    "component": "Select",
+    "prop": "leftSectionProps",
+    "kind": "opaque-object",
+    "type": "DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>",
+    "note": "280 properties"
+  },
+  {
+    "component": "Select",
+    "prop": "rightSectionProps",
+    "kind": "opaque-object",
+    "type": "DetailedHTMLProps<HTMLAttributes<HTMLDivElement>, HTMLDivElement>",
+    "note": "280 properties"
+  },
+  {
+    "component": "Select",
+    "prop": "loaderProps",
+    "kind": "opaque-object",
+    "type": "LoaderProps",
+    "note": "555 properties"
+  },
+  {
+    "component": "Select",
+    "prop": "onDropdownOpen",
+    "kind": "callback",
+    "type": "(() => void) | undefined"
+  },
+  {
+    "component": "Select",
+    "prop": "onDropdownClose",
+    "kind": "callback",
+    "type": "(() => void) | undefined"
+  },
+  {
+    "component": "Select",
+    "prop": "onOptionSubmit",
+    "kind": "callback",
+    "type": "((value: string) => void) | undefined"
+  },
+  {
+    "component": "Select",
+    "prop": "comboboxProps",
+    "kind": "opaque-object",
+    "type": "ComboboxProps",
+    "note": "46 properties"
+  },
+  {
+    "component": "Select",
+    "prop": "filter",
+    "kind": "callback",
+    "type": "OptionsFilter<string> | undefined"
+  },
+  {
+    "component": "Select",
+    "prop": "autoComplete",
+    "kind": "template-literal",
+    "type": "HTMLInputAutoCompleteAttribute | undefined",
+    "note": "treated as an open string"
+  }
+]

@@ -1,0 +1,20 @@
+{
+  "name": "@screen-builder/builder",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The visual screen builder (Vite + React)",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@screen-builder/catalog": "workspace:*",
+    "@screen-builder/spec": "workspace:*",
+    "@screen-builder/screens-store": "workspace:*",
+    "@screen-builder/adapter-mantine": "workspace:*"
+  }
+}
