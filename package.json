@@ -10,6 +10,7 @@
     "node": ">=24.0.0"
   },
   "scripts": {
+    "dev": "pnpm --filter @screen-builder/builder dev",
     "test": "vitest run",
     "test:watch": "vitest",
     "extract": "node packages/cli/src/main.ts extract --ds mantine",

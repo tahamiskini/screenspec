@@ -5,16 +5,27 @@
   "type": "module",
   "description": "The visual screen builder (Vite + React)",
   "license": "MIT",
-  "exports": {
-    ".": "./src/index.ts"
-  },
   "scripts": {
+    "dev": "vite",
+    "build": "vite build",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
+    "@mantine/core": "9.9.0",
+    "@mantine/hooks": "9.9.0",
+    "@screen-builder/adapter-mantine": "workspace:*",
     "@screen-builder/catalog": "workspace:*",
-    "@screen-builder/spec": "workspace:*",
     "@screen-builder/screens-store": "workspace:*",
-    "@screen-builder/adapter-mantine": "workspace:*"
+    "@screen-builder/spec": "workspace:*",
+    "@tabler/icons-react": "3.56.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "vite": "8.4.2"
   }
 }

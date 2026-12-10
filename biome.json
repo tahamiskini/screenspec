@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!spike", "!catalogs", "!**/__golden__"]
+    "includes": ["**", "!spike", "!catalogs", "!screens", "!**/__golden__"]
   },
   "formatter": {
     "enabled": true,

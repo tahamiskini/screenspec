@@ -1,0 +1,155 @@
+{
+  "title": "Choose the builder's visual world",
+  "question": "The roll assigned Job Case. Keep it, take an alternate, or re-roll.",
+  "options": [
+    {
+      "id": "assigned",
+      "kind": "assigned",
+      "label": "Job Case",
+      "kicker": "THE ROLL",
+      "lineage": "the letterpress composing room: type cases, galleys, the locked-up forme",
+      "thesis": "The catalog is a type case, the canvas is the forme, and the selected component is locked up for editing.",
+      "palette": ["#1d2329", "#e4e7ea", "#ffffff", "#d2401f", "#2f6f8f"],
+      "materials": ["galley steel panels", "job-case compartments", "quoin lock-up brackets"],
+      "viewport": "Ink-black toolbar; left, the components as a grid of case compartments with live miniatures; centre, a white forme with each layout region as a chase; right, the generated props; the selected node held by vermilion corner quoins with a name tab.",
+      "risk": "The letterpress story can slide into nostalgia; it has to stay at type, palette, density and the one lock-up move.",
+      "raised": [
+        {
+          "from": "challenger-ticket-wallet",
+          "raise": "Issues stamp onto the node itself as a small vermilion count tab, never only in a side list."
+        },
+        {
+          "from": "challenger-emission-rail",
+          "raise": "State reads by line form, not colour alone: solid selected, dashed hover, dotted unknown."
+        },
+        {
+          "from": "challenger-acetate-manual",
+          "raise": "Every state change is a fast 120ms step, no ornamental easing."
+        },
+        {
+          "from": "challenger-title-wall",
+          "raise": "Selecting a node quiets the other regions one step, so focus is unmistakable."
+        }
+      ],
+      "html": ".impeccable/mocks/decision/assigned.html"
+    },
+    {
+      "id": "model-pick",
+      "kind": "pick",
+      "label": "Press Proof",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "print preflight: proof sheets, crop and registration marks, colour bars",
+      "thesis": "Every screen is a proof on its way to press, and the validator is preflight.",
+      "palette": ["#111418", "#f4f6f8", "#ffffff", "#0094d4", "#d4006f", "#f2c200"],
+      "materials": ["proof sheet", "crop marks", "preflight strip"],
+      "viewport": "A toolbar ending in a preflight strip (OK or N issues); the canvas as a proof sheet with crop marks at region corners; the selected node framed by cyan registration marks; issues as the preflight report.",
+      "risk": "Crop marks are a familiar designer trope, and process colours get loud if they leak beyond state.",
+      "html": ".impeccable/mocks/decision/model-pick.html"
+    },
+    {
+      "id": "challenger-warm-app",
+      "kind": "challenger",
+      "catalogId": "digital-design-canon-warm-consumer-app-surface",
+      "label": "Warm Studio",
+      "verdict": "competitive",
+      "lineage": "friendly consumer app surfaces",
+      "thesis": "A builder that talks like a person: soft panels, plain labels, and colour only where you can act.",
+      "palette": ["#f3eee7", "#ffffff", "#2b2622", "#5b4cf0"],
+      "materials": ["soft white cards", "generous radii", "one action colour"],
+      "viewport": "Tinted ground with soft white panel cards; plain-language section titles; violet only on Add, Save and the selected node.",
+      "case": "PMs and designers identify with the friendly voice; it loses on clarity when the props panel gets dense.",
+      "risk": "Generous spacing costs density in the props panel, and it can read generic.",
+      "hero": "https://impeccable.style/worlds/cards/digital-design-canon-warm-consumer-app-surface-hero.webp",
+      "html": ".impeccable/mocks/decision/challenger-warm-app.html"
+    },
+    {
+      "id": "challenger-ticket-wallet",
+      "kind": "challenger",
+      "catalogId": "vernacular-ephemera-jet-age-ticket-wallet",
+      "label": "Ticket Wallet",
+      "verdict": "declined",
+      "lineage": "jet-age airline coupons",
+      "thesis": "Each screen as a coupon book of states.",
+      "palette": ["#1b2a52", "#c8102e", "#ffffff", "#5b3f8c"],
+      "materials": ["coupon stock", "carbon numerals"],
+      "viewport": "Coupons per screen with stamped states.",
+      "case": "Designers don't identify with travel ephemera, and coupons obscure the canvas.",
+      "risk": "Costume of a paper artifact on a working tool.",
+      "kept": "States stamp onto the item instead of vanishing into a list."
+    },
+    {
+      "id": "challenger-star-atlas",
+      "kind": "challenger",
+      "catalogId": "notation-diagram-systems-star-atlas",
+      "label": "Star Atlas",
+      "verdict": "declined",
+      "lineage": "celestial charts",
+      "thesis": "Components as plotted stars.",
+      "palette": ["#0d1b2e", "#f2f2ea", "#d9822b"],
+      "materials": ["chart ground", "magnitude dots"],
+      "viewport": "A night chart of the screen tree.",
+      "case": "Night-sky ground fights a canvas that must show real light-theme components.",
+      "risk": "Dark chrome makes the canvas look wrong.",
+      "kept": "One fixed ramp for importance, used everywhere."
+    },
+    {
+      "id": "challenger-acetate-manual",
+      "kind": "challenger",
+      "catalogId": "rw-manual-acetate-tab-board",
+      "label": "Acetate Manual",
+      "verdict": "declined",
+      "lineage": "boxed-software reference manuals",
+      "thesis": "Panels as acetate leaves over coloured boards.",
+      "palette": ["#e8a317", "#f4f1ea", "#1f3fbf"],
+      "materials": ["acetate leaves", "tab rail"],
+      "viewport": "Tab rail of sections beside layered leaves.",
+      "case": "Section-hued boards compete with the design system's own colours on the canvas.",
+      "risk": "Colour fields tint the user's screen.",
+      "kept": "Fast stepped state changes, no ornamental easing."
+    },
+    {
+      "id": "challenger-title-wall",
+      "kind": "challenger",
+      "catalogId": "pop-culture-shelf-streaming-title-card-wall",
+      "label": "Title Wall",
+      "verdict": "declined",
+      "lineage": "streaming catalog walls",
+      "thesis": "Components as poster tiles in rows.",
+      "palette": ["#121212", "#ffffff", "#e50914"],
+      "materials": ["poster tiles", "focus lift"],
+      "viewport": "Rows of component tiles above the canvas.",
+      "case": "A browsing wall suits watching, not building; dark ground fights the canvas.",
+      "risk": "Entertainment mood on a work tool.",
+      "kept": "Focus quiets everything else one step."
+    },
+    {
+      "id": "challenger-emission-rail",
+      "kind": "challenger",
+      "catalogId": "operate-c-emission-line-rail",
+      "label": "Emission Rail",
+      "verdict": "declined",
+      "lineage": "spectrogram plates",
+      "thesis": "Everything registers to one rail; state is line form.",
+      "palette": ["#2a2a2a", "#e8e4da", "#f2c14e"],
+      "materials": ["charcoal continuum", "hairlines"],
+      "viewport": "A rail of ticks with one open plate.",
+      "case": "Too abstract for PMs; the rail replaces familiar panels.",
+      "risk": "Unfamiliar navigation for a first-time user.",
+      "kept": "State carried by line form, not by hue alone."
+    }
+  ],
+  "reroll": { "registers": ["safer", "bolder"] },
+  "buildPath": { "value": "code", "toggle": false },
+  "canon": true,
+  "canonCard": {
+    "kind": "canon",
+    "label": "The category standard",
+    "thesis": "What design-tool editors ship (Figma, Framer, Webflow), executed carefully.",
+    "palette": ["#f5f5f5", "#ffffff", "#1e1e1e", "#0d99ff"],
+    "materials": ["light grey panels", "thin dividers", "blue selection"],
+    "viewport": "Thin top bar, layers and components left, canvas centre, properties right, blue selection box.",
+    "risk": "Indistinguishable from every other editor by design.",
+    "html": ".impeccable/mocks/decision/canon.html"
+  },
+  "steer": true
+}

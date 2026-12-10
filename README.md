@@ -7,7 +7,8 @@ property controls generated from the components' TypeScript types and Storybook 
 JSON specs. AI coding agents read those specs through an MCP server and implement them with the right
 components and props.
 
-> **Status: M0, the workspace skeleton.** Nothing works end to end yet. See the
+> **Status: M1 in progress.** The builder works for Mantine's Card, Title and Button: run `pnpm dev`
+> and open http://localhost:5180. The MCP server is next. See the
 > [milestones](docs/DESIGN.md#17-milestones).
 
 ## Docs

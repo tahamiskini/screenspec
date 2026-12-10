@@ -1,0 +1,280 @@
+import {
+  Autocomplete,
+  NumberInput,
+  SegmentedControl,
+  Select,
+  Switch,
+  Text,
+  Textarea,
+  TextInput,
+} from '@mantine/core';
+import { matchType, type TypeHandlers, type TypeNode } from '@screen-builder/catalog';
+import type { PropValue } from '@screen-builder/spec';
+import { type ComponentType, useEffect, useState } from 'react';
+
+/** What every prop control receives. `onChange(undefined)` removes the prop. */
+export interface ControlProps {
+  readonly label: string;
+  readonly type: TypeNode;
+  readonly value: PropValue | undefined;
+  readonly onChange: (value: PropValue | undefined) => void;
+  /** Shown when the prop is unset, e.g. the default `"sm"`. */
+  readonly placeholder?: string;
+  readonly description?: string;
+  readonly error?: string;
+}
+
+type Control = ComponentType<ControlProps>;
+
+/** The control for a type (DESIGN.md §10). */
+export function controlFor(type: TypeNode): Control {
+  return matchType(type, CONTROLS);
+}
+
+const CONTROLS: TypeHandlers<Control> = {
+  string: () => TextControl,
+  number: () => NumberControl,
+  boolean: () => SwitchControl,
+  null: () => ReadOnlyControl,
+  literal: () => ReadOnlyControl,
+  enum: (node) => {
+    if (node.open) {
+      return SuggestControl;
+    }
+    const short =
+      node.values.length <= 4 && node.values.every((value) => typeof value === 'string');
+    return short ? SegmentedControlField : SelectControl;
+  },
+  union: (node) => {
+    if (node.members.some((member) => member.kind === 'enum' || member.kind === 'literal')) {
+      return SuggestControl;
+    }
+    if (node.members.some((member) => member.kind === 'string')) {
+      return TextControl;
+    }
+    if (node.members.some((member) => member.kind === 'number')) {
+      return NumberControl;
+    }
+    return JsonControl;
+  },
+  array: () => JsonControl,
+  object: () => JsonControl,
+  record: () => JsonControl,
+  ref: () => JsonControl,
+  node: () => ReadOnlyControl,
+  opaque: () => OpaqueControl,
+};
+
+function TextControl({ label, value, onChange, placeholder, description, error }: ControlProps) {
+  return (
+    <TextInput
+      size="xs"
+      label={label}
+      description={description}
+      placeholder={placeholder}
+      error={error}
+      value={typeof value === 'string' ? value : ''}
+      onChange={(event) => onChange(event.currentTarget.value || undefined)}
+    />
+  );
+}
+
+function NumberControl({ label, value, onChange, placeholder, description, error }: ControlProps) {
+  return (
+    <NumberInput
+      size="xs"
+      label={label}
+      description={description}
+      placeholder={placeholder}
+      error={error}
+      value={typeof value === 'number' ? value : ''}
+      onChange={(next) => onChange(typeof next === 'number' ? next : undefined)}
+    />
+  );
+}
+
+function SwitchControl({ label, value, onChange, description, error }: ControlProps) {
+  return (
+    <Switch
+      size="xs"
+      label={label}
+      description={description}
+      error={error}
+      checked={value === true}
+      onChange={(event) => onChange(event.currentTarget.checked || undefined)}
+    />
+  );
+}
+
+/** Closed list of up to 4 words. Clicking the active option again clears it. */
+function SegmentedControlField({ label, type, value, onChange, description, error }: ControlProps) {
+  const values = listValues(type).map(String);
+  return (
+    <div>
+      <Text size="xs" fw={500}>
+        {label}
+      </Text>
+      {description && (
+        <Text size="xs" c="dimmed">
+          {description}
+        </Text>
+      )}
+      <SegmentedControl
+        size="xs"
+        fullWidth
+        data={values}
+        value={typeof value === 'string' ? value : ''}
+        onChange={(next) => onChange(next === value ? undefined : next)}
+      />
+      {error && (
+        <Text size="xs" c="vermilion.8">
+          {error}
+        </Text>
+      )}
+    </div>
+  );
+}
+
+/** Closed list. Numbers (e.g. Title order 1-6) are shown as text and stored as numbers. */
+function SelectControl({
+  label,
+  type,
+  value,
+  onChange,
+  placeholder,
+  description,
+  error,
+}: ControlProps) {
+  const values = listValues(type);
+  return (
+    <Select
+      size="xs"
+      clearable
+      label={label}
+      description={description}
+      placeholder={placeholder}
+      error={error}
+      data={values.map(String)}
+      value={value === undefined ? null : String(value)}
+      onChange={(next) => onChange(values.find((option) => String(option) === next))}
+    />
+  );
+}
+
+/** Suggested values plus free text: open lists and mixed unions like `'sm' | 'md' | number`. */
+function SuggestControl({
+  label,
+  type,
+  value,
+  onChange,
+  placeholder,
+  description,
+  error,
+}: ControlProps) {
+  const values = listValues(type);
+  const acceptsNumber = hasKind(type, 'number');
+  return (
+    <Autocomplete
+      size="xs"
+      label={label}
+      description={description}
+      placeholder={placeholder}
+      error={error}
+      data={values.map(String)}
+      value={value === undefined ? '' : String(value)}
+      onChange={(next) => {
+        if (next === '') {
+          onChange(undefined);
+          return;
+        }
+        const listed = values.find((option) => String(option) === next);
+        if (listed !== undefined) {
+          onChange(listed);
+        } else {
+          onChange(acceptsNumber && /^-?\d+(\.\d+)?$/.test(next) ? Number(next) : next);
+        }
+      }}
+    />
+  );
+}
+
+/** Objects and arrays, edited as JSON. Applied when the text is valid JSON and the field loses focus. */
+function JsonControl({ label, value, onChange, description, error }: ControlProps) {
+  const text = value === undefined ? '' : JSON.stringify(value, null, 2);
+  const [draft, setDraft] = useState(text);
+  const [parseError, setParseError] = useState<string>();
+  useEffect(() => setDraft(text), [text]);
+  return (
+    <Textarea
+      size="xs"
+      autosize
+      minRows={1}
+      label={label}
+      description={description ?? 'JSON'}
+      error={parseError ?? error}
+      styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
+      value={draft}
+      onChange={(event) => setDraft(event.currentTarget.value)}
+      onBlur={() => {
+        if (draft.trim() === '') {
+          setParseError(undefined);
+          onChange(undefined);
+          return;
+        }
+        try {
+          onChange(JSON.parse(draft) as PropValue);
+          setParseError(undefined);
+        } catch {
+          setParseError('Not valid JSON');
+        }
+      }}
+    />
+  );
+}
+
+function ReadOnlyControl({ label, type }: ControlProps) {
+  return (
+    <TextInput
+      size="xs"
+      label={label}
+      readOnly
+      value={type.kind === 'literal' ? String(type.value) : type.kind}
+    />
+  );
+}
+
+/** Props that can't be set in a spec: callbacks, generics, very large types. */
+function OpaqueControl({ label, type }: ControlProps) {
+  const reason = type.kind === 'opaque' ? type.reason : 'unknown';
+  return (
+    <div>
+      <Text size="xs" fw={500}>
+        {label}
+      </Text>
+      <Text size="xs" c="dimmed">
+        {reason === 'callback' ? 'Callback: set it in code' : `Not editable here (${reason})`}
+      </Text>
+    </div>
+  );
+}
+
+/** Values listed by enums and literals, also inside unions. */
+function listValues(type: TypeNode): (string | number | boolean)[] {
+  if (type.kind === 'enum') {
+    return [...type.values];
+  }
+  if (type.kind === 'literal' && type.value !== null) {
+    return [type.value];
+  }
+  if (type.kind === 'union') {
+    return [...new Set(type.members.flatMap(listValues))];
+  }
+  return [];
+}
+
+function hasKind(type: TypeNode, kind: TypeNode['kind']): boolean {
+  return (
+    type.kind === kind ||
+    (type.kind === 'union' && type.members.some((member) => hasKind(member, kind)))
+  );
+}

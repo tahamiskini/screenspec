@@ -144,7 +144,9 @@ export const mantineMap: ComponentMap = {
 ```
 
 `render` is used by the canvas and the live view. `import` is used by the TSX export. A test checks that every
-catalog component has an entry and every entry is in the catalog.
+catalog component has an entry and every entry is in the catalog. The map is a separate, browser-safe entry
+(`@screen-builder/adapter-mantine/components`), because the adapter's main entry loads the TypeScript
+compiler. `screens-store` has a `/browser` entry for the same reason (names and types, no file access).
 
 ### Generated files (committed)
 
@@ -394,8 +396,9 @@ A Vite + React app. Its own interface uses Mantine; the canvas renders through t
 └───────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Editor state is the spec.** State is `{ spec, selectedId, past, future }`. Every change is a command
-(`addNode`, `removeNode`, `moveNode`, `setProp`, `setSlotText`, `setLayout`) implemented as a pure function
+**Editor state is the spec.** State is `{ spec, selection, past, future }`, where the selection is a node,
+a region (for click-to-add) or nothing. Every change is a command
+(`addNode`, `removeNode`, `moveNode`, `shiftNode`, `setProp`, `setSlotText`, `setLayout`, `setName`) implemented as a pure function
 in `spec` (`(spec, command) → spec`). That gives undo and redo for free, makes edits testable without a
 browser, and lets the CLI and future MCP writes reuse the same operations.
 

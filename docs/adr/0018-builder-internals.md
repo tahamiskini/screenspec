@@ -8,7 +8,7 @@ The builder edits a component tree, needs undo, must generate a props panel for 
 
 ## Decision
 
-- **State** is `{ spec, selectedId, past, future }`. The spec is the single source of truth. No parallel UI tree.
+- **State** is `{ spec, selection, past, future }` (the selection is a node, a region or nothing). The spec is the single source of truth. No parallel UI tree.
 - **Edits are commands** (`addNode`, `removeNode`, `moveNode`, `setProp`, `setSlotText`, `setLayout`), implemented as pure functions `(spec, command) → spec` in the `spec` package. Undo and redo keep previous specs.
 - **The props panel is generated** by a dispatch table from `TypeNode` kind to control. Opaque props (callbacks, ...) are shown as not editable, with the reason.
 - **Click first, drag later.** v1 adds components by clicking and moves them with up/down buttons. dnd-kit is added in M3 and issues the same commands.
