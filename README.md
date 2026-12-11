@@ -13,6 +13,56 @@ components and props.
 > [`apps/demo`](apps/demo) has two screens implemented through MCP: a login screen and a team members screen
 > with a form and a table. See the [milestones](docs/DESIGN.md#17-milestones).
 
+## How it works
+
+```mermaid
+flowchart TB
+  subgraph pipeline["1. Catalog pipeline"]
+    direction LR
+    ts["Design system types<br/>adapter-mantine + extract-ts"]
+    sb["Built Storybook<br/>storybook-source"]
+    extract["pnpm extract<br/>+ curation"]
+    cat["catalogs/ds@version/<br/>catalog.json, raw.json"]
+    ts --> extract
+    sb -->|"categories, descriptions, examples"| extract
+    extract --> cat
+  end
+
+  subgraph design["2. Design"]
+    direction LR
+    builder["apps/builder<br/>canvas, props panel, Export menu"]
+    screens["screens/name.screen.json"]
+    view["Live view<br/>/view/name"]
+    builder -->|"save"| screens
+    builder --> view
+  end
+
+  subgraph handoff["3. Handoff"]
+    direction LR
+    mcp["packages/mcp-server<br/>list_screens, get_screen,<br/>get_component, validate_spec"]
+    agent["Coding agent<br/>for example Claude Code"]
+    app["Your app<br/>apps/demo is the example"]
+    mcp -->|"MCP tools"| agent
+    agent -->|"writes code"| app
+  end
+
+  cli["CLI<br/>export, validate, schema, diff, agent-docs"]
+
+  cat -->|"catalog + component map"| builder
+  screens --> mcp
+  cat --> mcp
+  screens --> cli
+  cli -.->|"agent-docs"| app
+```
+
+The catalog pipeline reads the design system's TypeScript types and its built Storybook, and `pnpm extract`
+turns them into a catalog: a JSON list of components, props and examples that does not depend on any one
+design system. The builder uses that catalog to show real components and property controls, and saves each
+screen as a small JSON file in `screens/`. The MCP server hands the catalog and the saved screens to a coding
+agent, which writes the real code in your app. The `spec` package holds the rules (validation, edit commands,
+exports) shared by the builder, the CLI and the MCP server. The CLI covers the side jobs: exports, checks, the
+catalog upgrade check and the agent setup. See [DESIGN.md §4](docs/DESIGN.md#4-architecture) for the details.
+
 ## Try it
 
 Build a screen: run `pnpm dev`, open http://localhost:5180, add components, name the file and save. Screens
