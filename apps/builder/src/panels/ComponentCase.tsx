@@ -1,7 +1,7 @@
 import { Text, UnstyledButton } from '@mantine/core';
 import type { ComponentDef } from '@screen-builder/catalog';
 import { IconArrowDownRight, IconPlus } from '@tabler/icons-react';
-import { createElement, useMemo } from 'react';
+import { createElement } from 'react';
 import { catalog, componentMap } from '../catalog.ts';
 import { describeTarget } from '../editor/describe.ts';
 import { useEditor, useEditorStore } from '../editor/EditorContext.tsx';
@@ -32,15 +32,11 @@ export function ComponentCase() {
 
   const spec = useEditor((state) => state.spec);
   const selection = useEditor((state) => state.selection);
-  const problems = useMemo(
-    () =>
-      new Map(
-        Object.keys(catalog.components).map((name) => [
-          name,
-          whyNotHere(spec, catalog, selection, name),
-        ]),
-      ),
-    [spec, selection],
+  const problems = new Map(
+    Object.keys(catalog.components).map((name) => [
+      name,
+      whyNotHere(spec, catalog, selection, name),
+    ]),
   );
 
   function add(component: string) {

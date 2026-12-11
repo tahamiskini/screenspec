@@ -10,7 +10,7 @@ import {
 } from '@mantine/core';
 import { matchType, type TypeHandlers, type TypeNode } from '@screen-builder/catalog';
 import type { PropValue } from '@screen-builder/spec';
-import { type ComponentType, useEffect, useState } from 'react';
+import { type ComponentType, useState } from 'react';
 
 /** What every prop control receives. `onChange(undefined)` removes the prop. */
 export interface ControlProps {
@@ -199,11 +199,21 @@ function SuggestControl({
 }
 
 /** Objects and arrays, edited as JSON. Applied when the text is valid JSON and the field loses focus. */
-function JsonControl({ label, value, onChange, description, error }: ControlProps) {
-  const text = value === undefined ? '' : JSON.stringify(value, null, 2);
+function JsonControl(props: ControlProps) {
+  const text = props.value === undefined ? '' : JSON.stringify(props.value, null, 2);
+  // The key resets the draft when the value changes from outside (undo, another node), without an effect.
+  return <JsonEditor key={text} text={text} {...props} />;
+}
+
+function JsonEditor({
+  text,
+  label,
+  onChange,
+  description,
+  error,
+}: ControlProps & { readonly text: string }) {
   const [draft, setDraft] = useState(text);
   const [parseError, setParseError] = useState<string>();
-  useEffect(() => setDraft(text), [text]);
   return (
     <Textarea
       size="xs"

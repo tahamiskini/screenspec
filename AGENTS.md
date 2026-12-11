@@ -55,6 +55,24 @@ Read test failures in full. Don't pipe test output through `tail` or `grep` to d
   A changed golden file is a reviewed change: say what changed and why.
 - Don't touch `spike/v0/`. It's throwaway and will be deleted.
 
+## React (apps/builder)
+
+- **Derive, don't sync.** Compute values from props and store state during render. No `useEffect` that
+  copies props or state into other state; to reset local state when an input changes, give the component a
+  `key`. Effects are for talking to things outside React (network, DOM, subscriptions).
+- **`useMemo` and `useCallback` are not the default.** Use them when a measurement shows a slow render, or
+  when a stable identity is needed (an effect dependency, a memoized child). Say why in a short comment.
+- **Read current state in handlers** with `store.getState()`, not values captured at render, so timers and
+  async handlers never see stale state.
+- **Editor state and server data are separate.** The edited screen lives in the Zustand store and changes
+  only through commands. Data from the dev API (saved screens) is loaded where it's used. If those calls
+  grow, use TanStack Query rather than hand-written effects.
+- **Keys come from data** (node ids, names), never the array index, unless the list never reorders.
+- **Composition over configuration.** Prefer small components and children over one component with many
+  props. Some repetition is better than the wrong abstraction.
+- **Tests:** test behaviour through the store, commands and rendered output, mostly integration; don't
+  chase coverage.
+
 ## Tests
 
 - Tests sit next to the code: `validate.ts` and `validate.test.ts`.
