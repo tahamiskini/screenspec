@@ -1,0 +1,60 @@
+import { SCREEN_NAME } from '@screen-builder/screens-store/browser';
+import { type Spec, type SpecIssue, toMarkdown, toTsx } from '@screen-builder/spec';
+import { componentMap } from '../catalog.ts';
+
+/** The export formats offered in the toolbar. */
+export type ExportFormat = 'markdown' | 'tsx' | 'json';
+
+/** What an export needs from the editor. */
+export interface ExportInput {
+  readonly spec: Spec;
+  readonly issues: readonly SpecIssue[];
+  /** The screen's file name, empty until it is named. */
+  readonly screenName: string;
+}
+
+/** An export ready to download. */
+export interface ExportedFile {
+  readonly filename: string;
+  readonly text: string;
+  readonly mimeType: string;
+}
+
+/** The file name without extension: the screen's file name, else a slug of the spec's name, else "screen". */
+function baseName({ spec, screenName }: ExportInput): string {
+  if (SCREEN_NAME.test(screenName)) {
+    return screenName;
+  }
+  const slug = spec.name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64)
+    .replace(/-+$/, '');
+  return slug || 'screen';
+}
+
+/** Renders the screen as a file in one format. Pure: the caller decides how to save it. */
+export function exportFile(format: ExportFormat, input: ExportInput): ExportedFile {
+  const base = baseName(input);
+  switch (format) {
+    case 'markdown':
+      return {
+        filename: `${base}.md`,
+        text: toMarkdown(input.spec, input.issues),
+        mimeType: 'text/markdown',
+      };
+    case 'tsx':
+      return {
+        filename: `${base}.tsx`,
+        text: toTsx(input.spec, componentMap.components),
+        mimeType: 'text/plain',
+      };
+    case 'json':
+      return {
+        filename: `${base}.screen.json`,
+        text: `${JSON.stringify(input.spec, null, 2)}\n`,
+        mimeType: 'application/json',
+      };
+  }
+}

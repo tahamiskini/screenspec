@@ -3,6 +3,7 @@ import { IR_VERSION } from '@screen-builder/catalog';
 /** The catalog IR version this spec package was written against. */
 export const SUPPORTED_IR_VERSION = IR_VERSION;
 
+export { catalogImports, componentImport } from './catalog-imports.ts';
 export { checkShape, isSpecShape } from './check-shape.ts';
 export { acceptsValue, allowedValues } from './check-value.ts';
 export type { Command } from './commands.ts';

@@ -29,6 +29,16 @@ claude mcp add screen-builder -- node packages/mcp-server/src/main.ts --catalog 
 The server offers five read-only tools: `list_screens`, `get_screen`, `list_components`, `get_component` and
 `validate_spec`.
 
+Export it: the builder's Export menu downloads Markdown, TSX or JSON. The same exports run from the
+repository root:
+
+```bash
+pnpm cli export login --format tsx        # a React component, printed to stdout
+pnpm cli export login --format markdown   # a readable outline, with any issues
+pnpm cli validate login                   # one line per issue, exit code 1 if there are any
+pnpm cli schema --catalog mantine@9.9.0 --out spec.schema.json
+```
+
 ## Docs
 
 - [Design](docs/DESIGN.md): what v1 is, architecture, formats, milestones

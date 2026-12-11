@@ -2,10 +2,9 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { Catalog, Result } from '@screen-builder/catalog';
 import type { ScreensStore } from '@screen-builder/screens-store';
-import { toMarkdown, toTsx } from '@screen-builder/spec';
+import { catalogImports, toMarkdown, toTsx } from '@screen-builder/spec';
 import { z } from 'zod';
 import {
-  catalogImports,
   getComponent,
   getScreen,
   listComponents,

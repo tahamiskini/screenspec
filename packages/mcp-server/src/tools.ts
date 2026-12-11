@@ -2,7 +2,6 @@ import {
   type Catalog,
   type ComponentDef,
   err,
-  type ImportRef,
   ok,
   type PropDef,
   type Result,
@@ -17,7 +16,7 @@ import type {
 import {
   allowedValues,
   closest,
-  type ImportTable,
+  componentImport,
   type SpecIssue,
   validate,
 } from '@screen-builder/spec';
@@ -141,28 +140,8 @@ function propDetails(def: PropDef): PropDetails {
 
 /** `import { Button } from '@mantine/core';`, from the catalog's npm source and the component's symbol. */
 function importLine(catalog: Catalog, component: ComponentDef): string {
-  const { from, name } = importRef(catalog, component);
+  const { from, name } = componentImport(catalog, component);
   return `import { ${name} } from '${from}';`;
-}
-
-/**
- * Imports for the TSX export, from the catalog's npm source and each component's symbol ("Table.Tr" is
- * `Table` with member `Tr`). The server has no component map; for npm design systems this gives the same
- * imports.
- */
-export function catalogImports(catalog: Catalog): ImportTable {
-  return Object.fromEntries(
-    Object.values(catalog.components).map((component) => [
-      component.name,
-      { import: importRef(catalog, component) },
-    ]),
-  );
-}
-
-function importRef(catalog: Catalog, component: ComponentDef): ImportRef {
-  const from = catalog.designSystem.source.replace(/^npm:/, '');
-  const [name = component.name, member] = component.origin.symbol.split('.');
-  return { from, name, ...(member ? { member } : {}) };
 }
 
 function firstSentence(text: string): string {

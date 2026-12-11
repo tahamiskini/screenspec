@@ -2,6 +2,7 @@ import {
   ActionIcon,
   Anchor,
   Button,
+  Menu,
   SegmentedControl,
   Select,
   TextInput,
@@ -13,6 +14,7 @@ import {
   IconArrowBackUp,
   IconArrowForwardUp,
   IconDeviceFloppy,
+  IconDownload,
   IconExternalLink,
   IconFilePlus,
   IconFolderOpen,
@@ -24,7 +26,15 @@ import { useEditor, useEditorStore } from '../editor/EditorContext.tsx';
 import { isDirty } from '../editor/editor-store.ts';
 import { MOD_KEY } from '../editor/keys.ts';
 import { loadScreen, useSaveScreen, useScreenList } from '../screens-queries.ts';
+import { downloadText } from './download-text.ts';
+import { type ExportFormat, exportFile } from './export-file.ts';
 import { type ActionStatus, statusLabel } from './status.ts';
+
+const EXPORT_FORMATS: readonly { format: ExportFormat; label: string }[] = [
+  { format: 'markdown', label: 'Markdown (.md)' },
+  { format: 'tsx', label: 'TSX (.tsx)' },
+  { format: 'json', label: 'JSON (.screen.json)' },
+];
 
 const LAYOUT_OPTIONS = Object.values(LAYOUTS).map((layout) => ({
   value: layout.id,
@@ -97,6 +107,11 @@ export function Toolbar() {
     setStatus(undefined);
   }
 
+  function download(format: ExportFormat) {
+    const { spec, issues, screenName } = store.getState();
+    downloadText(exportFile(format, { spec, issues, screenName }));
+  }
+
   const label = statusLabel(status, spec, dirty, screenName);
 
   return (
@@ -150,6 +165,25 @@ export function Toolbar() {
             <IconFilePlus size={16} stroke={1.75} />
           </ActionIcon>
         </Tooltip>
+        <Menu position="bottom-start" withinPortal>
+          <Menu.Target>
+            <Button
+              size="xs"
+              variant="default"
+              leftSection={<IconDownload size={14} stroke={1.75} />}
+              classNames={{ root: 'tb-export' }}
+            >
+              Export
+            </Button>
+          </Menu.Target>
+          <Menu.Dropdown>
+            {EXPORT_FORMATS.map(({ format, label }) => (
+              <Menu.Item key={format} onClick={() => download(format)}>
+                {label}
+              </Menu.Item>
+            ))}
+          </Menu.Dropdown>
+        </Menu>
       </div>
       <div className="toolbar-group">
         <Tooltip label={`Undo (${MOD_KEY}+Z)`} openDelay={300}>

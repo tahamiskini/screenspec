@@ -137,3 +137,42 @@ describe('placement', () => {
     expect(tr.getAttribute('aria-description')).toMatch(/TableTr must be placed directly inside/);
   });
 });
+
+describe('export', () => {
+  it('downloads the screen as TSX with the component in it, even with unsaved changes', async () => {
+    const downloads: { filename: string; blob: Blob }[] = [];
+    let current: Blob | undefined;
+    const createObjectURL = vi.fn((blob: Blob) => {
+      current = blob;
+      return 'blob:export';
+    });
+    const revokeObjectURL = vi.fn();
+    const original = { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL };
+    Object.assign(URL, { createObjectURL, revokeObjectURL });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      downloads.push({ filename: this.download, blob: current as Blob });
+    });
+
+    try {
+      const builder = renderBuilder();
+      await addToMain(builder, 'Button');
+      await typeInto(builder, 'Text', 'Go');
+
+      await builder.user.click(screen.getByRole('button', { name: 'Export' }));
+      await builder.user.click(await screen.findByRole('menuitem', { name: 'TSX (.tsx)' }));
+
+      expect(click).toHaveBeenCalledOnce();
+      expect(downloads[0]?.filename).toBe('untitled.tsx');
+      const text = await downloads[0]?.blob.text();
+      expect(text).toContain("import { Button } from '@mantine/core';");
+      expect(text).toContain('<Button');
+      expect(text).toContain('Go');
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:export');
+    } finally {
+      click.mockRestore();
+      Object.assign(URL, original);
+    }
+  });
+});

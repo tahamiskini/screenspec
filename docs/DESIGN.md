@@ -490,6 +490,11 @@ All exports are pure functions in `spec`, available from the builder, the CLI an
 | TSX         | A React component using the real imports from the component map. Layout regions become a plain CSS grid wrapper | A starting file a developer owns |
 | JSON Schema | One schema for specs, with a definition per component, from the catalog                                         | Other tools                      |
 
+Where each is available: the builder's Export menu (Markdown, TSX, JSON), the CLI (`pnpm cli export`,
+`validate` and `schema`) and the MCP `get_screen` formats (JSON, Markdown, TSX). TSX imports come from the
+component map in the builder and from the catalog (`catalogImports`) in the CLI and MCP; a test checks that
+the two give the same file.
+
 The TSX export is deterministic: the same spec always gives the same file. It doesn't connect data, events or
 routing. That's the job of the developer or the agent, which is why MCP exists alongside it. Every saved screen
 in `screens/` has a golden TSX file in `apps/builder/src/__golden__/tsx/`, inside the builder's TypeScript

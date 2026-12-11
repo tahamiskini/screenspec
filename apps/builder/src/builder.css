@@ -132,6 +132,17 @@ body,
   color: #8c97a3;
 }
 
+.tb-export {
+  background: var(--sb-ink-2);
+  border-color: var(--sb-ink-rule);
+  color: #f2f4f6;
+}
+
+.tb-export:hover {
+  background: var(--sb-ink-rule);
+  color: #fff;
+}
+
 .tb-icon {
   background: transparent;
   border: 0;
