@@ -10,7 +10,11 @@ import { handleScreens } from './src/dev-api.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 
-/** Serves `/api/screens` from `<repo>/screens` during development (DESIGN.md §11). */
+/**
+ * Serves `/api/screens` from `<repo>/screens` during development (DESIGN.md §11). The `SCREENS_DIR`
+ * environment variable points it at another folder (the end-to-end tests use a temporary one); a
+ * relative path is resolved from the repository root.
+ */
 function screensApi(): Plugin {
   return {
     name: 'screen-builder:screens-api',
@@ -19,7 +23,7 @@ function screensApi(): Plugin {
         readFileSync(path.join(ROOT, 'catalogs/mantine@9.9.0/catalog.json'), 'utf8'),
       ) as Catalog;
       const store = createFileStore({
-        dir: path.join(ROOT, 'screens'),
+        dir: path.resolve(ROOT, process.env.SCREENS_DIR || 'screens'),
         validate: (spec) => validate(spec, catalog),
       });
       server.middlewares.use('/api/screens', (req, res) => {

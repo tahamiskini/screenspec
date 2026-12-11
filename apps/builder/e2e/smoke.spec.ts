@@ -1,0 +1,133 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+
+const SCREEN = 'smoke';
+const TITLE = 'Welcome back';
+/** The text a new Button gets from its catalog sample. */
+const BUTTON = 'Continue';
+
+/** The folder the test server saves to; playwright.config.ts creates it. */
+const screensDir = () => {
+  const dir = process.env.E2E_SCREENS_DIR;
+  if (!dir) throw new Error('E2E_SCREENS_DIR is not set; run the test with `pnpm e2e`.');
+  return dir;
+};
+
+const canvas = (page: Page) => page.getByRole('main', { name: 'Canvas' });
+const mainRegion = (page: Page) => page.getByRole('region', { name: 'Region main' });
+const status = (page: Page) => page.locator('.status');
+
+/** The draggable box in the component list for one component. */
+const listItem = (page: Page, component: string) =>
+  page
+    .locator('.compartment')
+    .filter({ has: page.getByRole('button', { name: `Add ${component}`, exact: true }) });
+
+/**
+ * Drags with real mouse events. dnd-kit starts a drag after the pointer moves a few pixels and needs
+ * several move events to track it, so the pointer moves in steps. `at` picks the point inside the
+ * target: `center` or just above its `bottom` edge (clear of the content in a region).
+ */
+async function dragTo(
+  page: Page,
+  source: Locator,
+  target: Locator,
+  at: 'center' | 'bottom' = 'center',
+) {
+  const from = await centerOf(source);
+  const box = await boxOf(target);
+  const to = {
+    x: box.x + box.width / 2,
+    y: at === 'center' ? box.y + box.height / 2 : box.y + box.height - 8,
+  };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 10, from.y + 10, { steps: 5 });
+  await page.mouse.move(to.x, to.y, { steps: 20 });
+  await page.mouse.up();
+}
+
+async function boxOf(locator: Locator) {
+  await locator.scrollIntoViewIfNeeded();
+  const box = await locator.boundingBox();
+  if (!box) throw new Error('The element has no box on the page.');
+  return box;
+}
+
+async function centerOf(locator: Locator) {
+  const box = await boxOf(locator);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+test('builds, saves, reopens, views and exports a screen', async ({ page }) => {
+  const problems: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+  });
+  page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
+
+  await page.goto('/');
+
+  // Add a Title by clicking, then edit its text.
+  await mainRegion(page).click();
+  await page.getByRole('button', { name: 'Add Title' }).click();
+  await page.getByRole('textbox', { name: 'Text' }).fill(TITLE);
+  await expect(canvas(page).getByRole('heading', { name: TITLE })).toBeVisible();
+
+  // Drag a Button from the list into the main region.
+  await dragTo(page, listItem(page, 'Button'), mainRegion(page), 'bottom');
+  await expect(canvas(page).getByRole('button', { name: BUTTON })).toBeVisible();
+
+  // Drag a Card into the main region, then the Button into the Card.
+  await dragTo(page, listItem(page, 'Card'), mainRegion(page), 'bottom');
+  const card = canvas(page).locator('.mantine-Card-root');
+  await expect(card).toBeVisible();
+  await canvas(page).getByRole('button', { name: BUTTON }).click();
+  await dragTo(page, page.getByRole('button', { name: /^Move Button/ }), card);
+  await expect(card.getByRole('button', { name: BUTTON })).toBeVisible();
+
+  // Undo the move, then redo it. The drop announces itself once the move has run.
+  await expect(page.getByRole('status')).toContainText('Moved Button into Card');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(card.getByRole('button', { name: BUTTON })).toBeHidden();
+  await page.getByRole('button', { name: 'Redo' }).click();
+  await expect(card.getByRole('button', { name: BUTTON })).toBeVisible();
+
+  // Name the file and save.
+  await page.getByRole('textbox', { name: 'Screen file name' }).fill(SCREEN);
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(status(page)).toHaveText('Saved');
+
+  const saved = readFileSync(path.join(screensDir(), `${SCREEN}.screen.json`), 'utf8');
+  const spec = JSON.parse(saved);
+  const nodes: { component: string; slots?: { children?: unknown[] } }[] = spec.regions.main;
+  const savedCard = nodes.find((node) => node.component === 'Card');
+  expect(nodes.find((node) => node.component === 'Title')?.slots?.children).toEqual([TITLE]);
+  expect(savedCard?.slots?.children).toEqual([expect.objectContaining({ component: 'Button' })]);
+
+  // Reload and open the saved screen.
+  await page.reload();
+  await page.getByRole('combobox', { name: 'Open a saved screen' }).click();
+  await page.getByRole('option', { name: SCREEN }).click();
+  await expect(canvas(page).getByRole('heading', { name: TITLE })).toBeVisible();
+  await expect(
+    canvas(page).locator('.mantine-Card-root').getByRole('button', { name: BUTTON }),
+  ).toBeVisible();
+  await expect(status(page)).not.toHaveText('Unsaved changes');
+
+  // Export TSX while the screen is open.
+  await page.getByRole('button', { name: 'Export' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: 'TSX (.tsx)' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/\.tsx$/);
+  expect(readFileSync(await file.path(), 'utf8')).toContain('<Button');
+
+  // The live view shows the content and none of the editing UI.
+  await page.goto(`/view/${SCREEN}`);
+  await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Region main' })).toHaveCount(0);
+
+  expect(problems).toEqual([]);
+});

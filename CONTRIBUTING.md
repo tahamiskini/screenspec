@@ -7,6 +7,17 @@ pnpm check        # lint + typecheck + test
 pnpm format       # apply Biome fixes
 ```
 
+## End-to-end test
+
+```bash
+pnpm e2e          # one Playwright smoke test of the builder, in headless Chromium
+```
+
+It is not part of `pnpm check` because it needs a browser. The first time, install one with
+`pnpm --filter @screen-builder/builder exec playwright install chromium`. The test starts its own Vite dev
+server on port 5181 and saves to a temporary screens folder (set through `SCREENS_DIR`), so it needs no
+setup and never touches `screens/` or a dev server you already have running.
+
 ## Code style
 
 Biome formats and lints everything (`biome.json`). It enforces:
