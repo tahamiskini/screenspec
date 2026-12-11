@@ -17,12 +17,14 @@ import {
   IconFilePlus,
   IconFolderOpen,
 } from '@tabler/icons-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from '../api.ts';
+import { useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import { emptySpec } from '../catalog.ts';
 import { useEditor, useEditorStore } from '../editor/EditorContext.tsx';
 import { isDirty } from '../editor/editor-store.ts';
 import { MOD_KEY } from '../editor/keys.ts';
+import { loadScreen, useSaveScreen, useScreenList } from '../screens-queries.ts';
+import { type ActionStatus, statusLabel } from './status.ts';
 
 const LAYOUT_OPTIONS = Object.values(LAYOUTS).map((layout) => ({
   value: layout.id,
@@ -37,18 +39,16 @@ export function Toolbar() {
   const dirty = useEditor(isDirty);
   const canUndo = useEditor((state) => state.past.length > 0);
   const canRedo = useEditor((state) => state.future.length > 0);
-  const [screens, setScreens] = useState<string[]>([]);
-  const [status, setStatus] = useState<{ text: string; error?: boolean }>();
+  const spec = useEditor((state) => state.spec);
+  const queryClient = useQueryClient();
+  const screenList = useScreenList();
+  const saveScreen = useSaveScreen();
+  const openRequest = useRef(0);
+  const [status, setStatus] = useState<ActionStatus>();
 
-  const refresh = useCallback(async () => {
-    const listed = await api.list();
-    if (listed.ok) {
-      setScreens(listed.value.map((screen) => screen.name));
-    }
-  }, []);
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  function report(text: string, error?: boolean) {
+    setStatus({ text, ...(error ? { error } : {}), spec: store.getState().spec });
+  }
 
   const nameValid = SCREEN_NAME.test(screenName);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -56,46 +56,48 @@ export function Toolbar() {
   async function save() {
     if (!nameValid) {
       nameRef.current?.focus();
-      setStatus({
-        text: 'Name the file first: lowercase letters, digits and dashes, e.g. login',
-        error: true,
-      });
+      report('Name the file first: lowercase letters, digits and dashes, e.g. login', true);
       return;
     }
-    const { spec } = store.getState();
-    const saved = await api.save(screenName, spec);
-    if (!saved.ok) {
-      setStatus({ text: saved.message, error: true });
-      return;
+    try {
+      const saved = await saveScreen.mutateAsync({ name: screenName, spec: store.getState().spec });
+      store.getState().markSaved(screenName);
+      const count = saved.issues.length;
+      report(count === 0 ? 'Saved' : `Saved with ${count} issue${count === 1 ? '' : 's'}`);
+    } catch (error) {
+      report(error instanceof Error ? error.message : String(error), true);
     }
-    store.getState().markSaved(screenName);
-    const count = saved.value.issues.length;
-    setStatus({
-      text: count === 0 ? 'Saved' : `Saved with ${count} issue${count === 1 ? '' : 's'}`,
-    });
-    void refresh();
   }
 
   async function open(name: string | null) {
     if (!name || (isDirty(store.getState()) && !window.confirm('Discard unsaved changes?'))) {
       return;
     }
-    const loaded = await api.load(name);
-    if (!loaded.ok) {
-      setStatus({ text: loaded.message, error: true });
-      return;
+    const request = ++openRequest.current;
+    try {
+      const loaded = await loadScreen(queryClient, name);
+      if (request !== openRequest.current) {
+        return;
+      }
+      store.getState().open(name, loaded.spec);
+      report(`Opened ${name}`);
+    } catch (error) {
+      if (request === openRequest.current) {
+        report(error instanceof Error ? error.message : String(error), true);
+      }
     }
-    store.getState().open(name, loaded.value.spec);
-    setStatus({ text: `Opened ${name}` });
   }
 
   function create() {
     if (isDirty(store.getState()) && !window.confirm('Discard unsaved changes?')) {
       return;
     }
+    openRequest.current++;
     store.getState().open('', emptySpec());
     setStatus(undefined);
   }
+
+  const label = statusLabel(status, spec, dirty, screenName);
 
   return (
     <header className="toolbar">
@@ -123,7 +125,7 @@ export function Toolbar() {
           size="xs"
           color="vermilion"
           leftSection={<IconDeviceFloppy size={14} stroke={2} />}
-          disabled={!dirty}
+          disabled={!dirty || saveScreen.isPending}
           onClick={() => void save()}
           title={nameValid ? `Save to screens/${screenName}.screen.json` : undefined}
           classNames={{ root: 'tb-save' }}
@@ -137,11 +139,11 @@ export function Toolbar() {
           leftSection={<IconFolderOpen size={14} stroke={1.75} />}
           placeholder="Open"
           aria-label="Open a saved screen"
-          data={screens}
+          data={screenList.data?.map((screen) => screen.name) ?? []}
           value={null}
-          nothingFoundMessage="No saved screens yet"
+          nothingFoundMessage={screenList.error?.message ?? 'No saved screens yet'}
           onChange={(name) => void open(name)}
-          onDropdownOpen={() => void refresh()}
+          onDropdownOpen={() => void screenList.refetch()}
         />
         <Tooltip label="New screen" openDelay={300}>
           <ActionIcon size={30} className="tb-icon" aria-label="New screen" onClick={create}>
@@ -189,11 +191,10 @@ export function Toolbar() {
       <div className="toolbar-group toolbar-status">
         <span
           className="status"
-          data-error={status?.error || undefined}
+          data-error={label.error || undefined}
           data-dirty={dirty || undefined}
         >
-          {status?.text ??
-            (dirty ? 'Unsaved changes' : screenName ? 'All changes saved' : 'Not saved yet')}
+          {label.text}
         </span>
         {nameValid && !dirty && (
           <Anchor className="tb-link" href={`/view/${screenName}`} target="_blank">

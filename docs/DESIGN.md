@@ -431,6 +431,10 @@ props panel redraws only the edited node. Quick edits to the same prop merge int
 use small immutable helpers (`updateNode`, `insertNode`, `removeNode`, `moveNode`) that copy only the changed
 path, and spec types are `readonly`.
 
+**Server data goes through TanStack Query.** Saved screens (the list, a screen to open or view, saving) come
+from the dev API through TanStack Query: loading and error states, refetching, and no out-of-order results.
+The edited screen itself stays in the Zustand store; only commands change it.
+
 **The props panel is generated.** A dispatch table maps each `TypeNode` kind to a control:
 
 | Type                      | Control                                                 |

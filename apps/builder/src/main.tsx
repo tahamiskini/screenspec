@@ -1,10 +1,12 @@
 import '@mantine/core/styles.css';
 import './builder.css';
 import { MantineProvider } from '@mantine/core';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Editor } from './editor/Editor.tsx';
 import { EditorProvider } from './editor/EditorContext.tsx';
+import { createQueryClient } from './screens-queries.ts';
 import { builderTheme } from './theme.ts';
 import { ViewPage } from './view/ViewPage.tsx';
 
@@ -13,18 +15,22 @@ if (!root) {
   throw new Error('index.html has no #root element');
 }
 
+const queryClient = createQueryClient();
+
 const viewMatch = window.location.pathname.match(/^\/view\/([^/]+)\/?$/);
 
 createRoot(root).render(
   <StrictMode>
     <MantineProvider theme={builderTheme}>
-      {viewMatch?.[1] ? (
-        <ViewPage name={decodeURIComponent(viewMatch[1])} />
-      ) : (
-        <EditorProvider>
-          <Editor />
-        </EditorProvider>
-      )}
+      <QueryClientProvider client={queryClient}>
+        {viewMatch?.[1] ? (
+          <ViewPage name={decodeURIComponent(viewMatch[1])} />
+        ) : (
+          <EditorProvider>
+            <Editor />
+          </EditorProvider>
+        )}
+      </QueryClientProvider>
     </MantineProvider>
   </StrictMode>,
 );

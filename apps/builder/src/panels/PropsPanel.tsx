@@ -244,6 +244,7 @@ function UnknownNodePanel({
   );
 }
 
+// Typing in one field changes only that field's props, so the other fields skip re-rendering.
 const PropField = memo(function PropField({
   nodeId,
   name,

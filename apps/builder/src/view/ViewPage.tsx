@@ -1,38 +1,24 @@
 import { Alert, Loader } from '@mantine/core';
-import type { Spec } from '@screen-builder/spec';
-import { useEffect, useState } from 'react';
-import { api } from '../api.ts';
 import { Canvas } from '../canvas/Canvas.tsx';
+import { useScreen } from '../screens-queries.ts';
 
 /** `/view/<name>`: a saved screen alone, read-only, with real components (DESIGN.md §10). */
 export function ViewPage({ name }: { name: string }) {
-  const [state, setState] = useState<{ spec?: Spec; error?: string }>({});
+  const screen = useScreen(name);
 
-  useEffect(() => {
-    let current = true;
-    void api.load(name).then((loaded) => {
-      if (current) {
-        setState(loaded.ok ? { spec: loaded.value.spec } : { error: loaded.message });
-      }
-    });
-    return () => {
-      current = false;
-    };
-  }, [name]);
-
-  if (state.error) {
+  if (screen.isError) {
     return (
       <Alert color="red" m="xl" title={`Can't show "${name}"`}>
-        {state.error}
+        {screen.error.message}
       </Alert>
     );
   }
-  if (!state.spec) {
+  if (!screen.data) {
     return <Loader m="xl" />;
   }
   return (
     <div className="view-page">
-      <Canvas spec={state.spec} />
+      <Canvas spec={screen.data.spec} />
     </div>
   );
 }

@@ -65,8 +65,8 @@ Read test failures in full. Don't pipe test output through `tail` or `grep` to d
 - **Read current state in handlers** with `store.getState()`, not values captured at render, so timers and
   async handlers never see stale state.
 - **Editor state and server data are separate.** The edited screen lives in the Zustand store and changes
-  only through commands. Data from the dev API (saved screens) is loaded where it's used. If those calls
-  grow, use TanStack Query rather than hand-written effects.
+  only through commands. Data from the dev API (saved screens) goes through TanStack Query
+  (`src/screens-queries.ts`); don't load it with hand-written effects.
 - **Keys come from data** (node ids, names), never the array index, unless the list never reorders.
 - **Composition over configuration.** Prefer small components and children over one component with many
   props. Some repetition is better than the wrong abstraction.
