@@ -229,6 +229,14 @@ body,
   gap: 8px;
 }
 
+.case-group + .case-group {
+  margin-top: 16px;
+}
+
+.case-group-head {
+  padding: 0 16px 8px;
+}
+
 .case-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

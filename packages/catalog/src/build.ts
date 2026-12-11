@@ -43,6 +43,23 @@ export function stableStringify(value: unknown): string {
   return `${JSON.stringify(value, sortedReplacer, 2)}\n`;
 }
 
+/**
+ * `stableStringify` that also sorts the values of every enum. TypeScript orders union members by load
+ * order, so adding an unrelated component can reorder them; golden files sort them to keep diffs to real
+ * changes. Drop the sorting here to see TypeScript's own order.
+ */
+export function goldenStringify(value: unknown): string {
+  return `${JSON.stringify(value, (key, item) => sortedReplacer(key, sortEnum(item)), 2)}\n`;
+}
+
+function sortEnum(value: unknown): unknown {
+  if (value && typeof value === 'object' && 'kind' in value && value.kind === 'enum') {
+    const values = (value as { values?: unknown }).values;
+    if (Array.isArray(values)) return { ...value, values: [...values].sort() };
+  }
+  return value;
+}
+
 function sortedReplacer(_key: string, value: unknown): unknown {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
     return Object.fromEntries(

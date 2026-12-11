@@ -1,5 +1,5 @@
 export type { BuildResult } from './build.ts';
-export { buildCatalog, stableStringify } from './build.ts';
+export { buildCatalog, goldenStringify, stableStringify } from './build.ts';
 export type {
   ComponentMap,
   ComponentMapEntry,

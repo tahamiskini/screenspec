@@ -1,0 +1,186 @@
+[
+  {
+    "category": "Buttons",
+    "description": "Starts an action.",
+    "examples": [],
+    "name": "Button",
+    "origin": {
+      "file": "Button.d.ts",
+      "story": "buttons-button--filled",
+      "symbol": "Button"
+    },
+    "props": {
+      "data-disabled": {
+        "origin": {
+          "declaredIn": "ButtonProps",
+          "inherited": false
+        },
+        "required": false,
+        "type": {
+          "kind": "boolean"
+        }
+      },
+      "loading": {
+        "origin": {
+          "declaredIn": "ButtonProps",
+          "inherited": false
+        },
+        "required": false,
+        "type": {
+          "kind": "boolean"
+        }
+      },
+      "m": {
+        "origin": {
+          "declaredIn": "MantineStyleProps",
+          "inherited": true
+        },
+        "required": false,
+        "type": {
+          "kind": "string"
+        }
+      },
+      "onClick": {
+        "origin": {
+          "declaredIn": "ButtonProps",
+          "inherited": false
+        },
+        "required": false,
+        "type": {
+          "kind": "opaque",
+          "reason": "callback",
+          "tsType": "(event: MouseEvent) => void"
+        }
+      },
+      "radius": {
+        "origin": {
+          "declaredIn": "ButtonProps",
+          "inherited": false
+        },
+        "required": false,
+        "type": {
+          "kind": "union",
+          "members": [
+            {
+              "kind": "enum",
+              "open": true,
+              "values": [
+                "lg",
+                "md",
+                "sm",
+                "xl",
+                "xs"
+              ]
+            },
+            {
+              "kind": "number"
+            }
+          ]
+        }
+      },
+      "size": {
+        "origin": {
+          "declaredIn": "ButtonProps",
+          "inherited": false
+        },
+        "required": false,
+        "type": {
+          "kind": "enum",
+          "open": true,
+          "values": [
+            "lg",
+            "md",
+            "sm",
+            "xl",
+            "xs"
+          ]
+        }
+      },
+      "variant": {
+        "origin": {
+          "declaredIn": "StylesApiProps",
+          "inherited": true
+        },
+        "required": false,
+        "type": {
+          "kind": "enum",
+          "open": true,
+          "values": [
+            "filled",
+            "light"
+          ]
+        }
+      }
+    },
+    "slots": {
+      "children": {
+        "accepts": "any",
+        "multiple": true,
+        "required": false
+      },
+      "leftSection": {
+        "accepts": "any",
+        "multiple": false,
+        "required": false
+      }
+    }
+  },
+  {
+    "category": "Containers",
+    "description": "Groups related content.",
+    "examples": [],
+    "name": "Card",
+    "origin": {
+      "file": "Card.d.ts",
+      "story": "containers-card--basic",
+      "symbol": "Card"
+    },
+    "props": {
+      "p": {
+        "origin": {
+          "declaredIn": "MantineStyleProps",
+          "inherited": true
+        },
+        "required": false,
+        "type": {
+          "kind": "string"
+        }
+      },
+      "withBorder": {
+        "origin": {
+          "declaredIn": "CardProps",
+          "inherited": false
+        },
+        "required": false,
+        "type": {
+          "kind": "boolean"
+        }
+      }
+    },
+    "slots": {
+      "children": {
+        "accepts": "any",
+        "multiple": true,
+        "required": false
+      }
+    }
+  },
+  {
+    "category": "Containers",
+    "examples": [],
+    "name": "CardSection",
+    "origin": {
+      "file": "CardSection.d.ts",
+      "story": "containers-card--basic",
+      "symbol": "Card.Section"
+    },
+    "props": {},
+    "slots": {
+      "children": {
+        "accepts": "any",
+        "multiple": true,
+        "required": false
+      }
+    }
+  }
+]

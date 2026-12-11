@@ -1,0 +1,347 @@
+{
+  "designSystem": {
+    "name": "mantine",
+    "version": "9.9.0"
+  },
+  "layout": "sidebar",
+  "name": "Team members",
+  "regions": {
+    "header": [
+      {
+        "component": "Title",
+        "id": "n1",
+        "props": {
+          "order": 2
+        },
+        "slots": {
+          "children": [
+            "Team members"
+          ]
+        }
+      },
+      {
+        "component": "Text",
+        "id": "n2",
+        "props": {
+          "size": "sm"
+        },
+        "slots": {
+          "children": [
+            "Invite people and choose what they can change."
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Card",
+        "id": "n32",
+        "props": {
+          "withBorder": true
+        },
+        "slots": {
+          "children": [
+            {
+              "component": "Table",
+              "id": "n31",
+              "props": {
+                "highlightOnHover": true,
+                "striped": true
+              },
+              "slots": {
+                "children": [
+                  {
+                    "component": "TableThead",
+                    "id": "n29",
+                    "slots": {
+                      "children": [
+                        {
+                          "component": "TableTr",
+                          "id": "n28",
+                          "slots": {
+                            "children": [
+                              {
+                                "component": "TableTh",
+                                "id": "n25",
+                                "slots": {
+                                  "children": [
+                                    "Name"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "TableTh",
+                                "id": "n26",
+                                "slots": {
+                                  "children": [
+                                    "Role"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "TableTh",
+                                "id": "n27",
+                                "slots": {
+                                  "children": [
+                                    "Status"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "component": "TableTbody",
+                    "id": "n30",
+                    "slots": {
+                      "children": [
+                        {
+                          "component": "TableTr",
+                          "id": "n14",
+                          "slots": {
+                            "children": [
+                              {
+                                "component": "TableTd",
+                                "id": "n10",
+                                "slots": {
+                                  "children": [
+                                    "Ada Lovelace"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "TableTd",
+                                "id": "n11",
+                                "slots": {
+                                  "children": [
+                                    "Admin"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "TableTd",
+                                "id": "n13",
+                                "slots": {
+                                  "children": [
+                                    {
+                                      "component": "Badge",
+                                      "id": "n12",
+                                      "props": {
+                                        "color": "green",
+                                        "variant": "light"
+                                      },
+                                      "slots": {
+                                        "children": [
+                                          "Active"
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "component": "TableTr",
+                          "id": "n19",
+                          "slots": {
+                            "children": [
+                              {
+                                "component": "TableTd",
+                                "id": "n15",
+                                "slots": {
+                                  "children": [
+                                    "Grace Hopper"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "TableTd",
+                                "id": "n16",
+                                "slots": {
+                                  "children": [
+                                    "Editor"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "TableTd",
+                                "id": "n18",
+                                "slots": {
+                                  "children": [
+                                    {
+                                      "component": "Badge",
+                                      "id": "n17",
+                                      "props": {
+                                        "color": "green",
+                                        "variant": "light"
+                                      },
+                                      "slots": {
+                                        "children": [
+                                          "Active"
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "component": "TableTr",
+                          "id": "n24",
+                          "slots": {
+                            "children": [
+                              {
+                                "component": "TableTd",
+                                "id": "n20",
+                                "slots": {
+                                  "children": [
+                                    "Alan Turing"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "TableTd",
+                                "id": "n21",
+                                "slots": {
+                                  "children": [
+                                    "Viewer"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "TableTd",
+                                "id": "n23",
+                                "slots": {
+                                  "children": [
+                                    {
+                                      "component": "Badge",
+                                      "id": "n22",
+                                      "props": {
+                                        "color": "yellow",
+                                        "variant": "light"
+                                      },
+                                      "slots": {
+                                        "children": [
+                                          "Invited"
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "sidebar": [
+      {
+        "component": "Card",
+        "id": "n9",
+        "props": {
+          "padding": "lg",
+          "withBorder": true
+        },
+        "slots": {
+          "children": [
+            {
+              "component": "Title",
+              "id": "n3",
+              "props": {
+                "order": 4
+              },
+              "slots": {
+                "children": [
+                  "Invite someone"
+                ]
+              }
+            },
+            {
+              "component": "TextInput",
+              "id": "n4",
+              "props": {
+                "placeholder": "Ada Lovelace",
+                "required": true
+              },
+              "slots": {
+                "label": [
+                  "Full name"
+                ]
+              }
+            },
+            {
+              "component": "TextInput",
+              "id": "n5",
+              "props": {
+                "placeholder": "ada@example.com",
+                "required": true
+              },
+              "slots": {
+                "description": [
+                  "We send the invite here."
+                ],
+                "label": [
+                  "Email"
+                ]
+              }
+            },
+            {
+              "component": "Select",
+              "id": "n6",
+              "props": {
+                "data": [
+                  "Viewer",
+                  "Editor",
+                  "Admin"
+                ],
+                "defaultValue": "Viewer"
+              },
+              "slots": {
+                "label": [
+                  "Role"
+                ]
+              }
+            },
+            {
+              "component": "Checkbox",
+              "id": "n7",
+              "slots": {
+                "label": [
+                  "Send a welcome email"
+                ]
+              }
+            },
+            {
+              "component": "Button",
+              "id": "n8",
+              "props": {
+                "fullWidth": true
+              },
+              "slots": {
+                "children": [
+                  "Send invite"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "specVersion": 1
+}

@@ -1,6 +1,7 @@
-import type { ComponentDef } from '@screen-builder/catalog';
+import { type ComponentDef, curate, goldenStringify, normalize } from '@screen-builder/catalog';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { entriesFor, extract, identify } from './adapter.ts';
+import { curation } from './curation.ts';
 
 let byName: Record<string, ComponentDef>;
 
@@ -98,5 +99,17 @@ describe('extract (Mantine 9.9.0)', () => {
       file: '@mantine/core/lib/components/Button/Button.d.ts',
       symbol: 'Button',
     });
+  });
+});
+
+describe('Button golden (Mantine 9.9.0)', () => {
+  // Catches upstream changes to Button's types. After a Mantine upgrade, update with
+  // `pnpm vitest run packages/adapter-mantine -u` and review the diff.
+  it('normalizes and curates to the committed Button', async () => {
+    const { components } = curate([normalize(byName.Button as ComponentDef)], {
+      ...curation,
+      components: ['Button'],
+    });
+    await expect(goldenStringify(components[0])).toMatchFileSnapshot('./__golden__/Button.json');
   });
 });

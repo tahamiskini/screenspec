@@ -1,0 +1,190 @@
+{
+  "components": [
+    {
+      "category": "Containers",
+      "containment": {
+        "children": [
+          "CardSection",
+          "Button"
+        ]
+      },
+      "description": "Groups related content.",
+      "examples": [],
+      "name": "Card",
+      "origin": {
+        "file": "Card.d.ts",
+        "story": "containers-card--basic",
+        "symbol": "Card"
+      },
+      "props": {
+        "withBorder": {
+          "origin": {
+            "declaredIn": "CardProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    {
+      "category": "Containers",
+      "containment": {
+        "parents": [
+          "Card"
+        ]
+      },
+      "examples": [],
+      "name": "CardSection",
+      "origin": {
+        "file": "CardSection.d.ts",
+        "story": "containers-card--basic",
+        "symbol": "Card.Section"
+      },
+      "props": {},
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "multiple": true,
+          "required": false
+        },
+        "footer": {
+          "accepts": "any",
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    {
+      "category": "Buttons",
+      "description": "Starts an action.",
+      "examples": [],
+      "name": "Button",
+      "origin": {
+        "file": "Button.d.ts",
+        "story": "buttons-button--filled",
+        "symbol": "Button"
+      },
+      "props": {
+        "loading": {
+          "origin": {
+            "declaredIn": "ButtonProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "radius": {
+          "origin": {
+            "declaredIn": "ButtonProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "enum",
+                "open": false,
+                "values": [
+                  "lg",
+                  "md",
+                  "sm",
+                  "xl",
+                  "xs"
+                ]
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "size": {
+          "origin": {
+            "declaredIn": "ButtonProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": true,
+            "values": [
+              "lg",
+              "md",
+              "sm",
+              "xl",
+              "xs"
+            ]
+          }
+        },
+        "variant": {
+          "origin": {
+            "declaredIn": "StylesApiProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "filled",
+              "light"
+            ]
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "text",
+          "multiple": true,
+          "required": false
+        },
+        "leftSection": {
+          "accepts": "any",
+          "multiple": false,
+          "required": false
+        }
+      }
+    }
+  ],
+  "report": {
+    "dropped": {
+      "inherited from MantineStyleProps": 2,
+      "matching /^data-/": 1
+    },
+    "unused": [
+      {
+        "message": "Tooltip is not documented in Storybook",
+        "path": "components.exclude.Tooltip"
+      },
+      {
+        "message": "Button.loading is not an open list",
+        "path": "overrides.Button.closeEnums.loading"
+      },
+      {
+        "message": "Badge is not in components",
+        "path": "overrides.Badge"
+      },
+      {
+        "message": "No prop is declared in BoxProps",
+        "path": "props.dropInheritedFrom.BoxProps"
+      },
+      {
+        "message": "/^__/ matched no prop",
+        "path": "props.dropMatching./^__/"
+      }
+    ]
+  }
+}

@@ -539,6 +539,12 @@ Confirmed at the start of M2, with Storybook 11.0.3 (`@storybook/react-vite`):
 | `mcp-server`       | Contract tests through an in-memory client                                                                                                                                                                             |
 | `apps/builder`     | Vitest + Testing Library: props panel generates the right controls; add, edit, save, reload gives the same spec. One Playwright smoke test of the full flow in M3                                                      |
 
+Golden files sit in `__golden__/` next to their test and are written with Vitest's `toMatchFileSnapshot`.
+Update them with `pnpm vitest run <package> -u` and review the diff. They are written with `goldenStringify`
+(`catalog`), which sorts object keys and enum values: TypeScript orders union members by load order, so
+adding an unrelated component can reorder them. To see TypeScript's own order, drop the sort in
+`goldenStringify`.
+
 Tools: Vitest, Biome, `tsc --noEmit` per package. CI (GitHub Actions) once the repository is on GitHub.
 
 ## 16. Design patterns
@@ -587,10 +593,17 @@ they arrive.
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | **M0**                  | Workspace skeleton: pnpm, TypeScript 6, Vitest, Biome, package boundaries. The v0 spike moves to `spike/v0/` and is deleted once M1 covers what it found                                                                                                               | `pnpm test` and `pnpm lint` run on empty packages                                           |
 | **M1** vertical slice   | Mantine `Card`, `Title`, `Button` through every layer: extract, curate, catalog, validator, `single-column` layout, builder with click-to-add and generated props panel, save to `screens/`, MCP `list_screens` + `get_screen` + `get_component` + `validate_spec`     | You build a login screen in the builder, save it, and Claude Code implements it through MCP |
-| **M2** catalog          | 10 components plus compounds (`Table.*`, `Card.Section`) and containment. `apps/storybook` and `storybook-source`: categories, descriptions, examples. All 3 layouts                                                                                                   | Golden tests, clean curation report, the builder's component list comes from Storybook      |
+| **M2** catalog (done)   | 10 components plus compounds (`Table.*`, `Card.Section`) and containment. `apps/storybook` and `storybook-source`: categories, descriptions, examples. All 3 layouts                                                                                                   | Golden tests, clean curation report, the builder's component list comes from Storybook      |
 | **M3** builder          | Drag and drop (dnd-kit), undo/redo, issues shown on nodes, live view page, Markdown + TSX + JSON Schema exports, Playwright smoke test                                                                                                                                 | Exported TSX compiles; the full flow passes the smoke test                                  |
 | **M4** handoff and docs | `agent-docs` CLI command (writes a marked block into a project's `AGENTS.md` or `CLAUDE.md` with the MCP setup and agent flow), `diff` demo for scenario 5, README with architecture diagram and demo GIF, recorded Claude Code session implementing two saved screens | README published with the demo                                                              |
 | **v2**                  | shadcn/ui adapter (pluggability proof), accuracy harness, iframe canvas, MCP App preview, `save_screen` over MCP                                                                                                                                                       |                                                                                             |
+
+Gaps found in M2, to pick up in M3:
+
+- Array props such as Select's `data` have no control in the props panel; they can only be set in the JSON.
+- Table parts render bare, so they have no tab to select them by and no issue marker on the canvas.
+- Adding a cell to a body row doesn't add a matching header column.
+- Props like Button's `fullWidth` don't show on the canvas, likely because each node sits in an editor wrapper.
 
 ## 18. Risks and open questions
 

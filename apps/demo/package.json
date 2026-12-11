@@ -6,7 +6,8 @@
   "description": "Screens implemented from saved specs, as an AI coding agent would write them",
   "license": "MIT",
   "exports": {
-    "./LoginScreen": "./src/LoginScreen.tsx"
+    "./LoginScreen": "./src/LoginScreen.tsx",
+    "./TeamMembersScreen": "./src/TeamMembersScreen.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."
