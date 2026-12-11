@@ -64,6 +64,19 @@ describe('curate', () => {
     });
   });
 
+  it('drops slots whose names match a dropMatching pattern', () => {
+    const withInternal: ComponentDef = {
+      ...button,
+      props: { ...button.props, __inner: prop({ kind: 'node' }) },
+    };
+    const curation: ResolvedCuration = {
+      ...base,
+      props: { ...base.props, dropMatching: [/^data-/, /^__/] },
+    };
+    const [result] = curate([normalize(withInternal)], curation).components;
+    expect(Object.keys(result?.slots ?? {})).toEqual(['children', 'leftSection']);
+  });
+
   it('closes open enums, also inside unions', () => {
     const curation: ResolvedCuration = {
       ...base,

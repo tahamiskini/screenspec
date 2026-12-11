@@ -68,8 +68,8 @@ export function createServer({ catalog, store, version = '0.0.0' }: ServerOption
     'get_component',
     {
       title: 'Get a component',
-      description: `Returns one ${ds} component: its import, props with types, allowed values and defaults, slots, where it may be placed, and examples. Use it before writing code for a component you are unsure about.`,
-      inputSchema: { name: z.string().describe('Component name, e.g. "Button"') },
+      description: `Returns one ${ds} component: its import, the element to write in JSX (a part like "TableTr" is written "Table.Tr"), props with types, allowed values and defaults, slots, where it may be placed, and examples. Use it before writing code for a component you are unsure about.`,
+      inputSchema: { name: z.string().describe('Component name, e.g. "Button" or "TableTr"') },
       annotations: readOnly,
     },
     async ({ name }) => result(getComponent(catalog, name)),

@@ -63,9 +63,8 @@ function isList(components: Curation['components']): components is readonly stri
 }
 
 /**
- * Adds a component's category, description, story and examples from its docs. Runs after normalize, so
- * each example arg can be sorted into props or slots: text for a slot becomes slot content. A curation
- * `description` still wins, because curation runs later.
+ * Adds a component's category, description and story from its docs. Runs before curation, so a
+ * curation `description` still wins.
  */
 export function enrich(component: ComponentDef, docs: ComponentDocs | undefined): ComponentDef {
   if (!docs) return component;
@@ -73,9 +72,20 @@ export function enrich(component: ComponentDef, docs: ComponentDocs | undefined)
     ...component,
     ...(docs.category !== undefined ? { category: docs.category } : {}),
     ...(docs.description !== undefined ? { description: docs.description } : {}),
-    examples: docs.examples.map((example) => toExample(component, example)),
     origin: { ...component.origin, story: docs.story },
   };
+}
+
+/**
+ * Adds a component's examples from its docs. Runs after curation, so each arg is sorted into props or
+ * slots against the final slots (curation can add some): text for a slot becomes slot content.
+ */
+export function addExamples(
+  component: ComponentDef,
+  docs: ComponentDocs | undefined,
+): ComponentDef {
+  if (!docs) return component;
+  return { ...component, examples: docs.examples.map((example) => toExample(component, example)) };
 }
 
 function toExample(component: ComponentDef, example: DocsExample): Example {

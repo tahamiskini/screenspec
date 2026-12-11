@@ -1,6 +1,12 @@
 export type { BuildResult } from './build.ts';
 export { buildCatalog, stableStringify } from './build.ts';
-export type { ComponentMap, ComponentMapEntry, ImportRef } from './component-map.ts';
+export type {
+  ComponentMap,
+  ComponentMapEntry,
+  ImportRef,
+  StarterContent,
+  StarterItem,
+} from './component-map.ts';
 export type { CurationReport, CurationResult, UnusedRule } from './curate.ts';
 export { curate } from './curate.ts';
 export type {
@@ -12,7 +18,7 @@ export type {
 } from './curation.ts';
 export { defineCuration } from './curation.ts';
 export type { ComponentDocs, DocsExample, ResolvedComponents } from './enrich.ts';
-export { enrich, resolveComponents } from './enrich.ts';
+export { addExamples, enrich, resolveComponents } from './enrich.ts';
 export type {
   Catalog,
   ComponentDef,

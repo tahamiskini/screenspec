@@ -34,11 +34,12 @@ describe('editor store', () => {
     expect(store.getState().issueCounts.get(id)).toBeUndefined();
   });
 
-  it('adds a component, selects it, and gives it starting text', () => {
+  it('adds a component, selects it, and starts it from its first example', () => {
     const { store, add, text } = setup();
     const id = add('Button');
     expect(store.getState().selection).toEqual({ kind: 'node', id: 'n1' });
-    expect(text(id)).toEqual(['Button']);
+    expect(text(id)).toEqual(['Continue']);
+    expect(findNode(store.getState().spec, id)?.node.props).toEqual({ variant: 'filled' });
     expect(store.getState().spec.regions.main).toHaveLength(1);
   });
 
@@ -73,7 +74,7 @@ describe('editor store', () => {
     }
     expect(text(id)).toEqual(['Save']);
     store.getState().undo();
-    expect(text(id)).toEqual(['Button']);
+    expect(text(id)).toEqual(['Continue']);
     store.getState().redo();
     expect(text(id)).toEqual(['Save']);
   });

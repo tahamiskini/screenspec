@@ -28,6 +28,7 @@ describe('parseStoryFile', () => {
       symbol: 'Button',
       title: 'Buttons/Button',
       description: 'Starts an action.',
+      subcomponents: [],
       args: { children: 'Continue' },
       stories: { Primary: { variant: 'filled' }, Plain: {} },
       skipped: [],
@@ -41,6 +42,19 @@ describe('parseStoryFile', () => {
     ['parentheses', `export default ({ component: Button });`],
   ])('finds the meta object written as %s', (_case, source) => {
     expect(parseStoryFile(FILE, source, []).component).toBe('Button');
+  });
+
+  it('reads parts from meta.subcomponents', () => {
+    const source = `export default {
+      component: Table,
+      subcomponents: { 'Table.Thead': Table.Thead, Tr: Table.Tr, Bad: parts[0] },
+    };`;
+    const parsed = parseStoryFile(FILE, source, []);
+    expect(parsed.subcomponents).toEqual([
+      { name: 'TableThead', symbol: 'Table.Thead' },
+      { name: 'TableTr', symbol: 'Table.Tr' },
+    ]);
+    expect(parsed.skipped).toEqual([{ file: FILE, arg: 'subcomponents', reason: 'reference' }]);
   });
 
   it('names a compound part without its dot', () => {
@@ -133,6 +147,7 @@ describe('parseStoryFile', () => {
 
   it('reports a file without a meta object', () => {
     expect(parseStoryFile(FILE, `export const S = {};`, ['S'])).toEqual({
+      subcomponents: [],
       args: {},
       stories: {},
       skipped: [{ file: FILE, reason: 'no-meta' }],

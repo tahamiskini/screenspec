@@ -12,6 +12,8 @@ export { checkExamples } from './examples.ts';
 export type { IssueCode, SpecIssue } from './issues.ts';
 export type { Layout } from './layouts.ts';
 export { LAYOUTS } from './layouts.ts';
+export type { Placement, PlacementProblem } from './placement.ts';
+export { placementProblems } from './placement.ts';
 export { closest, editDistance } from './suggest.ts';
 export type { Container, FoundNode } from './tree.ts';
 export {

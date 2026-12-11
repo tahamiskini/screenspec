@@ -7,9 +7,11 @@ property controls generated from the components' TypeScript types and Storybook 
 JSON specs. AI coding agents read those specs through an MCP server and implement them with the right
 components and props.
 
-> **Status: M2 in progress.** M1 is done: a screen built from Mantine's Card, Title and Button is saved in the
-> builder and implemented by Claude Code through MCP ([`apps/demo`](apps/demo)). M2 grows the catalog. See
-> the [milestones](docs/DESIGN.md#17-milestones).
+> **Status: M2 in progress.** M1 is done: a screen built in the builder is saved and implemented by Claude Code
+> through MCP ([`apps/demo`](apps/demo)). The catalog now comes from Storybook and has 10 Mantine components
+> (Card, Title, Text, Button, Badge, TextInput, PasswordInput, Checkbox, Select, Table) plus the parts
+> `Card.Section` and `Table.*`, with containment rules. Golden tests and the builder's grouping by category
+> are next. See the [milestones](docs/DESIGN.md#17-milestones).
 
 ## Try it
 

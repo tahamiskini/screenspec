@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Curation } from './curation.ts';
-import { type ComponentDocs, enrich, resolveComponents } from './enrich.ts';
+import { addExamples, type ComponentDocs, enrich, resolveComponents } from './enrich.ts';
 import type { ComponentDef } from './ir.ts';
 
 const button: ComponentDef = {
@@ -36,15 +36,11 @@ const curation: Curation = {
 };
 
 describe('enrich', () => {
-  it('adds the category, description, story and examples', () => {
+  it('adds the category, description and story', () => {
     expect(enrich(button, docs)).toEqual({
       ...button,
       category: 'Buttons',
       description: 'Starts an action.',
-      examples: [
-        { name: 'Filled', props: { variant: 'filled' }, slots: { children: ['Continue'] } },
-        { name: 'Plain', props: {} },
-      ],
       origin: { file: 'Button.d.ts', symbol: 'Button', story: 'buttons-button--filled' },
     });
   });
@@ -54,15 +50,28 @@ describe('enrich', () => {
     expect(enrich(button, withoutDescription).description).toBe('From the TypeScript types.');
   });
 
+  it('leaves a component without docs unchanged', () => {
+    expect(enrich(button, undefined)).toBe(button);
+  });
+});
+
+describe('addExamples', () => {
+  it('sorts each arg into props, or slot text for a slot', () => {
+    expect(addExamples(button, docs).examples).toEqual([
+      { name: 'Filled', props: { variant: 'filled' }, slots: { children: ['Continue'] } },
+      { name: 'Plain', props: {} },
+    ]);
+  });
+
   it('keeps a non-text value for a slot as a prop, so validation reports it', () => {
     const example = { name: 'Odd', args: { children: 3 } };
-    expect(enrich(button, { ...docs, examples: [example] }).examples).toEqual([
+    expect(addExamples(button, { ...docs, examples: [example] }).examples).toEqual([
       { name: 'Odd', props: { children: 3 } },
     ]);
   });
 
   it('leaves a component without docs unchanged', () => {
-    expect(enrich(button, undefined)).toBe(button);
+    expect(addExamples(button, undefined)).toBe(button);
   });
 });
 

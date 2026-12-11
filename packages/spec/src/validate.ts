@@ -3,6 +3,7 @@ import { checkShape } from './check-shape.ts';
 import { acceptsValue, allowedValues } from './check-value.ts';
 import type { SpecIssue } from './issues.ts';
 import { LAYOUTS } from './layouts.ts';
+import { type Placement, placementProblems } from './placement.ts';
 import { closest } from './suggest.ts';
 import type { Spec, SpecNode } from './types.ts';
 import { type WalkContext, walkSpec } from './walk.ts';
@@ -122,40 +123,11 @@ function checkPlacement(
   issues: SpecIssue[],
   where: Pick<SpecIssue, 'path' | 'nodeId'>,
 ): void {
-  const parents = def.containment?.parents;
-  const parentName = ctx.parent?.component;
-  if (parents && (!parentName || !parents.includes(parentName))) {
-    issues.push({
-      ...where,
-      code: 'invalid_parent',
-      message: `${def.name} must be placed directly inside ${parents.join(' or ')}.`,
-      got: parentName ?? `region "${ctx.container}"`,
-      allowed: parents,
-    });
-  }
-  if (!ctx.parent) {
-    return;
-  }
-  const parentDef = catalog.components[ctx.parent.component];
-  const slot = parentDef?.slots[ctx.container];
-  const accepted = slot && typeof slot.accepts === 'object' ? slot.accepts.components : undefined;
-  const children = parentDef?.containment?.children;
-  const allowed = accepted ?? children;
-  if (slot?.accepts === 'text') {
-    issues.push({
-      ...where,
-      code: 'invalid_child',
-      message: `${ctx.parent.component}.${ctx.container} only accepts text.`,
-      got: def.name,
-    });
-  } else if (allowed && !allowed.includes(def.name)) {
-    issues.push({
-      ...where,
-      code: 'invalid_child',
-      message: `${ctx.parent.component}.${ctx.container} can't contain ${def.name}.`,
-      got: def.name,
-      allowed,
-    });
+  const placement: Placement = ctx.parent
+    ? { parent: ctx.parent.component, slot: ctx.container }
+    : { region: ctx.container };
+  for (const problem of placementProblems(catalog, def, placement)) {
+    issues.push({ ...where, ...problem });
   }
 }
 

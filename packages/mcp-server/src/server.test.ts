@@ -118,13 +118,40 @@ describe('MCP server', () => {
     const { call } = await connect();
     const { data } = await call('list_components');
     expect(data.map((component: { name: string }) => component.name).sort()).toEqual([
+      'Badge',
       'Button',
       'Card',
+      'CardSection',
+      'Checkbox',
+      'PasswordInput',
+      'Select',
+      'Table',
+      'TableTbody',
+      'TableTd',
+      'TableTh',
+      'TableThead',
+      'TableTr',
+      'Text',
+      'TextInput',
       'Title',
     ]);
     expect(data.find((component: { name: string }) => component.name === 'Button')).toEqual(
-      expect.objectContaining({ slots: expect.arrayContaining(['children']) }),
+      expect.objectContaining({
+        category: 'Buttons',
+        slots: expect.arrayContaining(['children']),
+      }),
     );
+  });
+
+  it('describes a compound part with its dotted import and containment', async () => {
+    const { call } = await connect();
+    const { data } = await call('get_component', { name: 'TableTr' });
+    expect(data.import).toBe("import { Table } from '@mantine/core';");
+    expect(data.element).toBe('Table.Tr');
+    expect(data.containment).toEqual({
+      parents: ['TableThead', 'TableTbody'],
+      children: ['TableTh', 'TableTd'],
+    });
   });
 
   it('describes a component: import, allowed values and defaults', async () => {

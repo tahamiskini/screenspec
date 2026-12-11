@@ -1,9 +1,10 @@
-import { Button, Card, Title } from '@mantine/core';
+import { Button, Card, Text, Title } from '@mantine/core';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 const meta = {
   title: 'Containers/Card',
   component: Card,
+  subcomponents: { 'Card.Section': Card.Section },
   parameters: {
     docs: {
       description: {
@@ -31,4 +32,19 @@ export const Bordered: Story = {
 
 export const Raised: Story = {
   args: { shadow: 'sm', padding: 'xl' },
+};
+
+export const WithSection: Story = {
+  args: {
+    withBorder: true,
+    padding: 'lg',
+    children: (
+      <>
+        <Card.Section withBorder inheritPadding py="xs">
+          <Text fw={500}>Invoice #1042</Text>
+        </Card.Section>
+        <Text mt="sm">Due on 1 January. Paid by card.</Text>
+      </>
+    ),
+  },
 };

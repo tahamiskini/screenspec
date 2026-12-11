@@ -106,6 +106,36 @@ describe('readStorybook', () => {
   });
 });
 
+describe('readStorybook with subcomponents', () => {
+  it('gives parts the category and story of their parent, and merges a part with its own stories', () => {
+    const TABLE = './src/Table.stories.tsx';
+    const ROW = './src/TableTr.stories.tsx';
+    const files = {
+      [TABLE]: `export default { component: Table, subcomponents: { Tr: Table.Tr } };
+        export const Basic = {};`,
+      [ROW]: `export default {
+          component: Table.Tr,
+          parameters: { docs: { description: { component: 'A row.' } } },
+        };
+        export const Plain = {};`,
+    };
+    const result = readStorybook(
+      [story(TABLE, 'Data/Table', 'Basic'), story(ROW, 'Data/Table row', 'Plain')],
+      files,
+    );
+    if (!result.ok) throw new Error(result.error);
+    expect(result.value.components.map((c) => [c.name, c.category, c.story, c.files])).toEqual([
+      ['Table', 'Data', 'data-table--basic', [TABLE]],
+      ['TableTr', 'Data', 'data-table--basic', [TABLE, ROW]],
+    ]);
+    expect(result.value.components[1]).toMatchObject({
+      symbol: 'Table.Tr',
+      description: 'A row.',
+      examples: [{ name: 'Plain', story: 'data-table row--plain', args: {} }],
+    });
+  });
+});
+
 describe('categoryOf', () => {
   it.each([
     ['Inputs/Button', 'Inputs'],

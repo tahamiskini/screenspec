@@ -46,6 +46,8 @@ export interface PropDetails {
 export interface ComponentDetails {
   readonly name: string;
   readonly import: string;
+  /** How to write it in JSX, e.g. "Table.Tr" for the part named "TableTr". */
+  readonly element: string;
   readonly category?: string;
   readonly description?: string;
   readonly props: Readonly<Record<string, PropDetails>>;
@@ -96,6 +98,7 @@ export function getComponent(catalog: Catalog, name: string): Result<ComponentDe
   return ok({
     name: component.name,
     import: importLine(catalog, component),
+    element: component.origin.symbol,
     ...(component.category && { category: component.category }),
     ...(component.description && { description: component.description }),
     props: Object.fromEntries(

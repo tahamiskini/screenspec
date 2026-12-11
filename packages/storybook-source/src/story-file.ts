@@ -42,6 +42,8 @@ export interface StoryFile {
   readonly component?: string;
   /** `meta.component` as written, e.g. "Card.Section". */
   readonly symbol?: string;
+  /** Parts documented with the component in `meta.subcomponents`, e.g. `Table.Thead`. */
+  readonly subcomponents: readonly ComponentRef[];
   /** `meta.title`, when set. The index has the final title either way. */
   readonly title?: string;
   /** `meta.parameters.docs.description.component`. */
@@ -51,6 +53,14 @@ export interface StoryFile {
   /** Each exported story's own args, by export name. Stories that couldn't be read are absent. */
   readonly stories: Readonly<Record<string, Readonly<Record<string, Literal>>>>;
   readonly skipped: readonly Skipped[];
+}
+
+/** A component named in a story file. */
+export interface ComponentRef {
+  /** Catalog name, e.g. "TableThead". */
+  readonly name: string;
+  /** As written, e.g. "Table.Thead". */
+  readonly symbol: string;
 }
 
 /**
@@ -74,12 +84,24 @@ export function parseStoryFile(
 
   const meta = findMeta(sourceFile, constants);
   if (!meta) {
-    return { args: {}, stories: {}, skipped: [{ file, reason: 'no-meta' }] };
+    return { subcomponents: [], args: {}, stories: {}, skipped: [{ file, reason: 'no-meta' }] };
   }
 
   const componentNode = property(meta, 'component');
   const symbol = componentNode ? entityName(componentNode) : undefined;
   if (!symbol) skipped.push({ file, reason: 'no-component' });
+
+  const subcomponents: ComponentRef[] = [];
+  const subcomponentsNode = property(meta, 'subcomponents');
+  if (subcomponentsNode && ts.isObjectLiteralExpression(subcomponentsNode)) {
+    for (const element of subcomponentsNode.properties) {
+      const part = ts.isPropertyAssignment(element)
+        ? entityName(unwrap(element.initializer))
+        : undefined;
+      if (part) subcomponents.push({ name: part.replaceAll('.', ''), symbol: part });
+      else skipped.push({ file, arg: 'subcomponents', reason: 'reference' });
+    }
+  }
 
   const title = stringValue(property(meta, 'title'));
   const description = stringValue(path(meta, ['parameters', 'docs', 'description', 'component']));
@@ -107,6 +129,7 @@ export function parseStoryFile(
 
   return {
     ...(symbol ? { component: symbol.replaceAll('.', ''), symbol } : {}),
+    subcomponents,
     ...(title !== undefined ? { title } : {}),
     ...(description !== undefined ? { description } : {}),
     args,

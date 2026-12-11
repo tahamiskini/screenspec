@@ -79,14 +79,15 @@ function filterProps(
     dropped[reason] = (dropped[reason] ?? 0) + 1;
   };
 
-  const keep = (name: string, origin: PropDef['origin']): boolean => {
+  /** Slots made from props by normalize have no origin, so only the name patterns apply to them. */
+  const keep = (name: string, origin: PropDef['origin'] | undefined): boolean => {
     const pattern = dropMatching.find((candidate) => candidate.test(name));
     if (pattern) {
       used.add(`match:${pattern}`);
       count(`matching ${pattern}`);
       return false;
     }
-    if (!origin.inherited) {
+    if (!origin?.inherited) {
       return true;
     }
     if (keepInherited.includes(name)) {
@@ -105,10 +106,7 @@ function filterProps(
     Object.entries(component.props).filter(([name, prop]) => keep(name, prop.origin)),
   );
   const slots = Object.fromEntries(
-    Object.entries(component.slots).filter(([name]) => {
-      const origin = component.props[name]?.origin;
-      return !origin || keep(name, origin);
-    }),
+    Object.entries(component.slots).filter(([name]) => keep(name, component.props[name]?.origin)),
   );
   return { ...component, props, slots };
 }

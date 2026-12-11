@@ -1,5 +1,249 @@
 {
   "components": {
+    "Badge": {
+      "category": "Data display",
+      "description": "A short status or count next to other content, such as \"Active\" or \"3 new\".",
+      "examples": [
+        {
+          "name": "Filled",
+          "props": {
+            "variant": "filled"
+          },
+          "slots": {
+            "children": [
+              "Active"
+            ]
+          }
+        },
+        {
+          "name": "Light",
+          "props": {
+            "color": "gray",
+            "variant": "light"
+          },
+          "slots": {
+            "children": [
+              "Draft"
+            ]
+          }
+        },
+        {
+          "name": "Dot",
+          "props": {
+            "color": "green",
+            "variant": "dot"
+          },
+          "slots": {
+            "children": [
+              "Online"
+            ]
+          }
+        }
+      ],
+      "name": "Badge",
+      "origin": {
+        "file": "@mantine/core/lib/components/Badge/Badge.d.ts",
+        "story": "data-display-badge--filled",
+        "symbol": "Badge"
+      },
+      "props": {
+        "autoContrast": {
+          "description": "If set, adjusts text color based on background color for `filled` variant",
+          "origin": {
+            "declaredIn": "BadgeProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "circle": {
+          "description": "If set, badge `min-width` becomes equal to its `height` and horizontal padding is removed",
+          "origin": {
+            "declaredIn": "BadgeProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "color": {
+          "default": {
+            "expression": "theme.primaryColor"
+          },
+          "description": "Key of `theme.colors` or any valid CSS color",
+          "origin": {
+            "declaredIn": "BadgeProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": true,
+            "values": [
+              "dark",
+              "gray",
+              "red",
+              "pink",
+              "grape",
+              "violet",
+              "indigo",
+              "blue",
+              "cyan",
+              "green",
+              "lime",
+              "yellow",
+              "orange",
+              "teal"
+            ]
+          }
+        },
+        "fullWidth": {
+          "default": {
+            "value": false
+          },
+          "description": "Determines whether Badge should take 100% of its parent width",
+          "origin": {
+            "declaredIn": "BadgeProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "gradient": {
+          "default": {
+            "expression": "theme.defaultGradient"
+          },
+          "description": "Gradient configuration used when `variant=\\\"gradient\\\"`",
+          "origin": {
+            "declaredIn": "BadgeProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "closed": true,
+            "kind": "object",
+            "props": {
+              "deg": {
+                "required": false,
+                "type": {
+                  "kind": "number"
+                }
+              },
+              "from": {
+                "required": true,
+                "type": {
+                  "kind": "string"
+                }
+              },
+              "to": {
+                "required": true,
+                "type": {
+                  "kind": "string"
+                }
+              }
+            }
+          }
+        },
+        "radius": {
+          "default": {
+            "value": "xl"
+          },
+          "description": "Key of `theme.radius` or any valid CSS value to set `border-radius`",
+          "origin": {
+            "declaredIn": "BadgeProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "enum",
+                "open": true,
+                "values": [
+                  "xs",
+                  "sm",
+                  "md",
+                  "lg",
+                  "xl"
+                ]
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "size": {
+          "default": {
+            "value": "md"
+          },
+          "description": "Controls `font-size`, `height` and horizontal `padding`",
+          "origin": {
+            "declaredIn": "BadgeProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          }
+        },
+        "variant": {
+          "origin": {
+            "declaredIn": "StylesApiProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "white",
+              "transparent",
+              "filled",
+              "light",
+              "outline",
+              "dot",
+              "default",
+              "gradient"
+            ]
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "text",
+          "description": "Main badge content",
+          "multiple": true,
+          "required": false
+        },
+        "leftSection": {
+          "accepts": "any",
+          "description": "Content displayed on the left side of the badge label",
+          "multiple": false,
+          "required": false
+        },
+        "rightSection": {
+          "accepts": "any",
+          "description": "Content displayed on the right side of the badge label",
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
     "Button": {
       "category": "Buttons",
       "description": "Starts an action, such as submitting a form or opening a dialog.",
@@ -179,32 +423,19 @@
               "revert",
               "revert-layer",
               "unset",
+              "normal",
+              "center",
+              "end",
+              "left",
+              "right",
+              "start",
               "space-around",
               "space-between",
               "space-evenly",
               "stretch",
-              "center",
-              "end",
               "flex-end",
-              "flex-start",
-              "start",
-              "left",
-              "normal",
-              "right"
+              "flex-start"
             ]
-          }
-        },
-        "loaderProps": {
-          "description": "Props added to the `Loader` component (only visible when `loading` prop is set)",
-          "origin": {
-            "declaredIn": "ButtonProps",
-            "inherited": false
-          },
-          "required": false,
-          "type": {
-            "kind": "opaque",
-            "reason": "too-large",
-            "tsType": "LoaderProps"
           }
         },
         "loading": {
@@ -290,9 +521,9 @@
               "filled",
               "light",
               "outline",
-              "subtle",
               "default",
-              "gradient"
+              "gradient",
+              "subtle"
             ]
           }
         }
@@ -335,6 +566,13 @@
           "props": {
             "padding": "xl",
             "shadow": "sm"
+          }
+        },
+        {
+          "name": "With Section",
+          "props": {
+            "padding": "lg",
+            "withBorder": true
           }
         }
       ],
@@ -460,6 +698,2613 @@
           "accepts": "any",
           "description": "Card content",
           "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "CardSection": {
+      "category": "Containers",
+      "containment": {
+        "parents": [
+          "Card"
+        ]
+      },
+      "examples": [],
+      "name": "CardSection",
+      "origin": {
+        "file": "@mantine/core/lib/components/Card/CardSection/CardSection.d.ts",
+        "story": "containers-card--bordered",
+        "symbol": "Card.Section"
+      },
+      "props": {
+        "inheritPadding": {
+          "description": "If set, the section inherits padding from the parent `Card`",
+          "origin": {
+            "declaredIn": "CardSectionProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "withBorder": {
+          "description": "Adds border to the root element",
+          "origin": {
+            "declaredIn": "CardSectionProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "Checkbox": {
+      "category": "Inputs",
+      "description": "A yes-or-no choice, such as accepting terms or staying signed in.",
+      "examples": [
+        {
+          "name": "Unchecked",
+          "props": {},
+          "slots": {
+            "label": [
+              "Keep me signed in"
+            ]
+          }
+        },
+        {
+          "name": "Disabled",
+          "props": {
+            "disabled": true
+          },
+          "slots": {
+            "label": [
+              "Keep me signed in"
+            ]
+          }
+        },
+        {
+          "name": "With Description",
+          "props": {},
+          "slots": {
+            "description": [
+              "About once a month. Unsubscribe any time."
+            ],
+            "label": [
+              "Email me about product updates"
+            ]
+          }
+        }
+      ],
+      "name": "Checkbox",
+      "origin": {
+        "file": "@mantine/core/lib/components/Checkbox/Checkbox.d.ts",
+        "story": "inputs-checkbox--unchecked",
+        "symbol": "Checkbox"
+      },
+      "props": {
+        "autoContrast": {
+          "description": "If set, adjusts icon color based on background color for `filled` variant",
+          "origin": {
+            "declaredIn": "CheckboxProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "color": {
+          "default": {
+            "expression": "theme.primaryColor"
+          },
+          "description": "Key of `theme.colors` or any valid CSS color to set input background color in checked state",
+          "origin": {
+            "declaredIn": "CheckboxProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": true,
+            "values": [
+              "dark",
+              "gray",
+              "red",
+              "pink",
+              "grape",
+              "violet",
+              "indigo",
+              "blue",
+              "cyan",
+              "green",
+              "lime",
+              "yellow",
+              "orange",
+              "teal"
+            ]
+          }
+        },
+        "disabled": {
+          "origin": {
+            "declaredIn": "InputHTMLAttributes",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "icon": {
+          "description": "Icon for checked or indeterminate state",
+          "origin": {
+            "declaredIn": "CheckboxProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "opaque",
+            "reason": "callback",
+            "tsType": "CheckboxIconComponent"
+          }
+        },
+        "iconColor": {
+          "description": "Key of `theme.colors` or any valid CSS color to set icon color. By default, depends on `theme.autoContrast`.",
+          "origin": {
+            "declaredIn": "CheckboxProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": true,
+            "values": [
+              "dark",
+              "gray",
+              "red",
+              "pink",
+              "grape",
+              "violet",
+              "indigo",
+              "blue",
+              "cyan",
+              "green",
+              "lime",
+              "yellow",
+              "orange",
+              "teal"
+            ]
+          }
+        },
+        "id": {
+          "description": "Unique input id",
+          "origin": {
+            "declaredIn": "CheckboxProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "indeterminate": {
+          "description": "Indeterminate state of the checkbox. If set, `checked` prop is dismissed.",
+          "origin": {
+            "declaredIn": "CheckboxProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "labelPosition": {
+          "default": {
+            "value": "right"
+          },
+          "description": "Position of the label relative to the input",
+          "origin": {
+            "declaredIn": "CheckboxProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "left",
+              "right"
+            ]
+          }
+        },
+        "radius": {
+          "default": {
+            "expression": "theme.defaultRadius"
+          },
+          "description": "Key of `theme.radius` or any valid CSS value to set `border-radius`",
+          "origin": {
+            "declaredIn": "CheckboxProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "enum",
+                "open": true,
+                "values": [
+                  "xs",
+                  "sm",
+                  "md",
+                  "lg",
+                  "xl"
+                ]
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "readOnly": {
+          "origin": {
+            "declaredIn": "InputHTMLAttributes",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "required": {
+          "origin": {
+            "declaredIn": "InputHTMLAttributes",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "size": {
+          "default": {
+            "value": "sm"
+          },
+          "description": "Controls size of the component",
+          "origin": {
+            "declaredIn": "CheckboxProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          }
+        },
+        "variant": {
+          "origin": {
+            "declaredIn": "StylesApiProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "filled",
+              "light",
+              "outline"
+            ]
+          }
+        },
+        "withErrorStyles": {
+          "default": {
+            "value": true
+          },
+          "description": "If set, applies error styles to the checkbox when `error` prop is set",
+          "origin": {
+            "declaredIn": "CheckboxProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      },
+      "slots": {
+        "description": {
+          "accepts": "text",
+          "description": "Description below the label",
+          "multiple": false,
+          "required": false
+        },
+        "error": {
+          "accepts": "text",
+          "description": "Error message below the label",
+          "multiple": false,
+          "required": false
+        },
+        "label": {
+          "accepts": "text",
+          "description": "`label` associated with the checkbox",
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "PasswordInput": {
+      "category": "Inputs",
+      "description": "A password field with a button that shows or hides what was typed.",
+      "examples": [
+        {
+          "name": "Basic",
+          "props": {},
+          "slots": {
+            "label": [
+              "Password"
+            ]
+          }
+        },
+        {
+          "name": "Required",
+          "props": {
+            "required": true
+          },
+          "slots": {
+            "description": [
+              "At least 12 characters."
+            ],
+            "label": [
+              "Password"
+            ]
+          }
+        },
+        {
+          "name": "With Error",
+          "props": {},
+          "slots": {
+            "error": [
+              "The password is incorrect."
+            ],
+            "label": [
+              "Password"
+            ]
+          }
+        }
+      ],
+      "name": "PasswordInput",
+      "origin": {
+        "file": "@mantine/core/lib/components/PasswordInput/PasswordInput.d.ts",
+        "story": "inputs-passwordinput--basic",
+        "symbol": "PasswordInput"
+      },
+      "props": {
+        "defaultVisible": {
+          "description": "If set, the input value is visible by default",
+          "origin": {
+            "declaredIn": "PasswordInputProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "disabled": {
+          "description": "Sets `disabled` attribute on the `input` element",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "leftSectionWidth": {
+          "description": "Left section width, used to set `width` of the section and input `padding-left`, by default equals to the input height",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "loading": {
+          "default": {
+            "value": false
+          },
+          "description": "Displays loading indicator in the left or right section",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "loadingPosition": {
+          "default": {
+            "value": "right"
+          },
+          "description": "Position of the loading indicator",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "left",
+              "right"
+            ]
+          }
+        },
+        "onVisibilityChange": {
+          "description": "Called when visibility changes",
+          "origin": {
+            "declaredIn": "PasswordInputProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "opaque",
+            "reason": "callback",
+            "tsType": "(visible: boolean) => void"
+          }
+        },
+        "placeholder": {
+          "origin": {
+            "declaredIn": "InputHTMLAttributes",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "radius": {
+          "default": {
+            "expression": "theme.defaultRadius"
+          },
+          "description": "Key of `theme.radius` or any valid CSS value to set `border-radius`, numbers are converted to rem",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "enum",
+                "open": true,
+                "values": [
+                  "xs",
+                  "sm",
+                  "md",
+                  "lg",
+                  "xl"
+                ]
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "readOnly": {
+          "origin": {
+            "declaredIn": "InputHTMLAttributes",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "required": {
+          "default": {
+            "value": false
+          },
+          "description": "Adds required attribute to the input and a red asterisk on the right side of label",
+          "origin": {
+            "declaredIn": "__InputWrapperProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "rightSectionWidth": {
+          "description": "Right section width, used to set `width` of the section and input `padding-right`, by default equals to the input height",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "size": {
+          "default": {
+            "value": "sm"
+          },
+          "description": "Controls input `height`, horizontal `padding`, and `font-size`",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          }
+        },
+        "variant": {
+          "origin": {
+            "declaredIn": "StylesApiProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "filled",
+              "default",
+              "unstyled"
+            ]
+          }
+        },
+        "visibilityToggleFocusable": {
+          "default": {
+            "value": "false"
+          },
+          "description": "If set, the visibility toggle button is focusable with keyboard",
+          "origin": {
+            "declaredIn": "PasswordInputProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "visibilityToggleIcon": {
+          "description": "A component to replace the visibility toggle icon",
+          "origin": {
+            "declaredIn": "PasswordInputProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "opaque",
+            "reason": "callback",
+            "tsType": "FC<{ reveal: boolean; }>"
+          }
+        },
+        "visible": {
+          "description": "If set, the input value is visible",
+          "origin": {
+            "declaredIn": "PasswordInputProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "withAsterisk": {
+          "default": {
+            "value": false
+          },
+          "description": "If set, the required asterisk is displayed next to the label. Overrides `required` prop. Does not add required attribute to the input.",
+          "origin": {
+            "declaredIn": "__InputWrapperProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "withErrorStyles": {
+          "default": {
+            "value": true
+          },
+          "description": "Determines whether the input should have red border and red text color when the `error` prop is set",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "withSuccessStyles": {
+          "default": {
+            "value": true
+          },
+          "description": "Determines whether the input should have green border when the `success` prop is set",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      },
+      "slots": {
+        "description": {
+          "accepts": "text",
+          "description": "Contents of `Input.Description` component. If not set, description is not displayed.",
+          "multiple": false,
+          "required": false
+        },
+        "error": {
+          "accepts": "text",
+          "description": "Contents of `Input.Error` component. If not set, error is not displayed.",
+          "multiple": false,
+          "required": false
+        },
+        "label": {
+          "accepts": "text",
+          "description": "Contents of `Input.Label` component. If not set, label is not displayed.",
+          "multiple": false,
+          "required": false
+        },
+        "leftSection": {
+          "accepts": "any",
+          "description": "Content section displayed on the left side of the input",
+          "multiple": false,
+          "required": false
+        },
+        "rightSection": {
+          "accepts": "any",
+          "description": "Content section displayed on the right side of the input",
+          "multiple": false,
+          "required": false
+        },
+        "success": {
+          "accepts": "text",
+          "description": "Contents of `Input.Success` component. If not set, success is not displayed.",
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "Select": {
+      "category": "Inputs",
+      "description": "Picks one option from a list, such as a country or a role.",
+      "examples": [
+        {
+          "name": "Basic",
+          "props": {
+            "placeholder": "Pick a role"
+          },
+          "slots": {
+            "label": [
+              "Role"
+            ]
+          }
+        },
+        {
+          "name": "Searchable",
+          "props": {
+            "placeholder": "Pick a role",
+            "searchable": true
+          },
+          "slots": {
+            "label": [
+              "Role"
+            ],
+            "nothingFoundMessage": [
+              "No matching role"
+            ]
+          }
+        },
+        {
+          "name": "Clearable",
+          "props": {
+            "clearable": true,
+            "defaultValue": "Editor",
+            "placeholder": "Pick a role"
+          },
+          "slots": {
+            "label": [
+              "Role"
+            ]
+          }
+        }
+      ],
+      "name": "Select",
+      "origin": {
+        "file": "__screen_builder_props__.ts",
+        "story": "inputs-select--basic",
+        "symbol": "Select"
+      },
+      "props": {
+        "allowDeselect": {
+          "default": {
+            "value": true
+          },
+          "description": "Allows deselecting the selected option by clicking it",
+          "origin": {
+            "declaredIn": "SelectProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "autoSelectOnBlur": {
+          "default": {
+            "value": false
+          },
+          "description": "Automatically selects the highlighted option when input loses focus",
+          "origin": {
+            "declaredIn": "SelectProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "checkIconPosition": {
+          "default": {
+            "value": "left"
+          },
+          "description": "Position of the check icon relative to the option label",
+          "origin": {
+            "declaredIn": "SelectProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "left",
+              "right"
+            ]
+          }
+        },
+        "chevronColor": {
+          "description": "Controls color of the default chevron, by default depends on the color scheme",
+          "origin": {
+            "declaredIn": "SelectProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": true,
+            "values": [
+              "dark",
+              "gray",
+              "red",
+              "pink",
+              "grape",
+              "violet",
+              "indigo",
+              "blue",
+              "cyan",
+              "green",
+              "lime",
+              "yellow",
+              "orange",
+              "teal"
+            ]
+          }
+        },
+        "clearSectionMode": {
+          "default": {
+            "value": "both"
+          },
+          "description": "Determines how the clear button and rightSection are rendered",
+          "origin": {
+            "declaredIn": "SelectProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "both",
+              "rightSection",
+              "clear"
+            ]
+          }
+        },
+        "clearable": {
+          "default": {
+            "value": false
+          },
+          "description": "Displays clear button in the right section when component has value",
+          "origin": {
+            "declaredIn": "SelectProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "data": {
+          "description": "Data used to generate options. Values must be unique, otherwise an error will be thrown and component will not render.",
+          "origin": {
+            "declaredIn": "ComboboxLikeProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "items": {
+              "kind": "union",
+              "members": [
+                {
+                  "kind": "string"
+                },
+                {
+                  "closed": true,
+                  "kind": "object",
+                  "props": {
+                    "disabled": {
+                      "required": false,
+                      "type": {
+                        "kind": "boolean"
+                      }
+                    },
+                    "label": {
+                      "required": true,
+                      "type": {
+                        "kind": "string"
+                      }
+                    },
+                    "value": {
+                      "required": true,
+                      "type": {
+                        "kind": "string"
+                      }
+                    }
+                  }
+                },
+                {
+                  "closed": true,
+                  "kind": "object",
+                  "props": {
+                    "group": {
+                      "required": true,
+                      "type": {
+                        "kind": "node"
+                      }
+                    },
+                    "items": {
+                      "required": true,
+                      "type": {
+                        "items": {
+                          "kind": "union",
+                          "members": [
+                            {
+                              "kind": "string"
+                            },
+                            {
+                              "closed": true,
+                              "kind": "object",
+                              "props": {
+                                "disabled": {
+                                  "required": false,
+                                  "type": {
+                                    "kind": "boolean"
+                                  }
+                                },
+                                "label": {
+                                  "required": true,
+                                  "type": {
+                                    "kind": "string"
+                                  }
+                                },
+                                "value": {
+                                  "required": true,
+                                  "type": {
+                                    "kind": "string"
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "closed": true,
+                              "kind": "object",
+                              "props": {
+                                "disabled": {
+                                  "required": false,
+                                  "type": {
+                                    "kind": "boolean"
+                                  }
+                                },
+                                "value": {
+                                  "required": true,
+                                  "type": {
+                                    "kind": "string"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        "kind": "array"
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "kind": "array"
+          }
+        },
+        "defaultSearchValue": {
+          "description": "Default search value",
+          "origin": {
+            "declaredIn": "SelectProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "defaultValue": {
+          "description": "Uncontrolled component default value",
+          "origin": {
+            "declaredIn": "SelectProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "null"
+              }
+            ]
+          }
+        },
+        "disabled": {
+          "description": "Sets `disabled` attribute on the `input` element",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "filter": {
+          "description": "Function based on which items are filtered and sorted",
+          "origin": {
+            "declaredIn": "ComboboxLikeProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "opaque",
+            "reason": "callback",
+            "tsType": "OptionsFilter<string>"
+          }
+        },
+        "floatingHeight": {
+          "description": "If set to `'viewport'`, the dropdown grows to fill the available vertical space in the viewport. Disables the `flip` middleware.",
+          "origin": {
+            "declaredIn": "ComboboxLikeProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "literal",
+            "value": "viewport"
+          }
+        },
+        "leftSectionWidth": {
+          "description": "Left section width, used to set `width` of the section and input `padding-left`, by default equals to the input height",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "limit": {
+          "description": "Maximum number of options displayed at a time, `Infinity` by default",
+          "origin": {
+            "declaredIn": "ComboboxLikeProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "number"
+          }
+        },
+        "loading": {
+          "default": {
+            "value": false
+          },
+          "description": "Displays loading indicator in the left or right section",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "loadingPosition": {
+          "default": {
+            "value": "right"
+          },
+          "description": "Position of the loading indicator",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "left",
+              "right"
+            ]
+          }
+        },
+        "maxDropdownHeight": {
+          "description": "`max-height` of the dropdown, only applicable when `withScrollArea` prop is `true`, `220` by default",
+          "origin": {
+            "declaredIn": "ComboboxLikeProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "onChange": {
+          "description": "Called when value changes",
+          "origin": {
+            "declaredIn": "SelectProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "opaque",
+            "reason": "callback",
+            "tsType": "(value: string | null, option: ComboboxItem<string> | null) => void"
+          }
+        },
+        "onClear": {
+          "description": "Called when the clear button is clicked",
+          "origin": {
+            "declaredIn": "SelectProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "opaque",
+            "reason": "callback",
+            "tsType": "() => void"
+          }
+        },
+        "onDropdownClose": {
+          "description": "Called when dropdown closes",
+          "origin": {
+            "declaredIn": "ComboboxLikeProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "opaque",
+            "reason": "callback",
+            "tsType": "() => void"
+          }
+        },
+        "onDropdownOpen": {
+          "description": "Called when dropdown opens",
+          "origin": {
+            "declaredIn": "ComboboxLikeProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "opaque",
+            "reason": "callback",
+            "tsType": "() => void"
+          }
+        },
+        "onOptionSubmit": {
+          "description": "Called when option is submitted from dropdown with mouse click or `Enter` key",
+          "origin": {
+            "declaredIn": "ComboboxLikeProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "opaque",
+            "reason": "callback",
+            "tsType": "(value: string) => void"
+          }
+        },
+        "onSearchChange": {
+          "description": "Called when search changes",
+          "origin": {
+            "declaredIn": "SelectProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "opaque",
+            "reason": "callback",
+            "tsType": "(value: string) => void"
+          }
+        },
+        "openOnFocus": {
+          "default": {
+            "value": true
+          },
+          "description": "Opens dropdown when input receives focus (requires searchable={true})",
+          "origin": {
+            "declaredIn": "SelectProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "placeholder": {
+          "origin": {
+            "declaredIn": "InputHTMLAttributes",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "radius": {
+          "default": {
+            "expression": "theme.defaultRadius"
+          },
+          "description": "Key of `theme.radius` or any valid CSS value to set `border-radius`, numbers are converted to rem",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "enum",
+                "open": true,
+                "values": [
+                  "xs",
+                  "sm",
+                  "md",
+                  "lg",
+                  "xl"
+                ]
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "readOnly": {
+          "origin": {
+            "declaredIn": "InputHTMLAttributes",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "renderOption": {
+          "description": "A function to render content of the option, replaces the default content of the option",
+          "origin": {
+            "declaredIn": "SelectProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "opaque",
+            "reason": "callback",
+            "tsType": "(item: ComboboxLikeRenderOptionInput<ComboboxItem<string>>) => ReactNode"
+          }
+        },
+        "required": {
+          "default": {
+            "value": false
+          },
+          "description": "Adds required attribute to the input and a red asterisk on the right side of label",
+          "origin": {
+            "declaredIn": "__InputWrapperProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "rightSectionWidth": {
+          "description": "Right section width, used to set `width` of the section and input `padding-right`, by default equals to the input height",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "searchable": {
+          "default": {
+            "value": false
+          },
+          "description": "Determines whether the select should be searchable",
+          "origin": {
+            "declaredIn": "SelectProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "selectFirstOptionOnChange": {
+          "description": "If set, the first option is selected when value changes, `false` by default",
+          "origin": {
+            "declaredIn": "ComboboxLikeProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "selectFirstOptionOnDropdownOpen": {
+          "description": "If set, the first option is selected when dropdown opens, `false` by default",
+          "origin": {
+            "declaredIn": "ComboboxLikeProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "size": {
+          "default": {
+            "value": "sm"
+          },
+          "description": "Controls input `height`, horizontal `padding`, and `font-size`",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          }
+        },
+        "variant": {
+          "origin": {
+            "declaredIn": "StylesApiProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "filled",
+              "default",
+              "unstyled"
+            ]
+          }
+        },
+        "withAlignedLabels": {
+          "default": {
+            "value": false
+          },
+          "description": "Aligns unchecked labels with the checked one",
+          "origin": {
+            "declaredIn": "SelectProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "withAsterisk": {
+          "default": {
+            "value": false
+          },
+          "description": "If set, the required asterisk is displayed next to the label. Overrides `required` prop. Does not add required attribute to the input.",
+          "origin": {
+            "declaredIn": "__InputWrapperProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "withCheckIcon": {
+          "default": {
+            "value": true
+          },
+          "description": "Displays check icon near the selected option label",
+          "origin": {
+            "declaredIn": "SelectProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "withErrorStyles": {
+          "default": {
+            "value": true
+          },
+          "description": "Determines whether the input should have red border and red text color when the `error` prop is set",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "withScrollArea": {
+          "description": "Determines whether the options should be wrapped with `ScrollArea.AutoSize`, `true` by default",
+          "origin": {
+            "declaredIn": "ComboboxLikeProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "withSuccessStyles": {
+          "default": {
+            "value": true
+          },
+          "description": "Determines whether the input should have green border when the `success` prop is set",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      },
+      "slots": {
+        "description": {
+          "accepts": "text",
+          "description": "Contents of `Input.Description` component. If not set, description is not displayed.",
+          "multiple": false,
+          "required": false
+        },
+        "error": {
+          "accepts": "text",
+          "description": "Contents of `Input.Error` component. If not set, error is not displayed.",
+          "multiple": false,
+          "required": false
+        },
+        "label": {
+          "accepts": "text",
+          "description": "Contents of `Input.Label` component. If not set, label is not displayed.",
+          "multiple": false,
+          "required": false
+        },
+        "leftSection": {
+          "accepts": "any",
+          "description": "Content section displayed on the left side of the input",
+          "multiple": false,
+          "required": false
+        },
+        "nothingFoundMessage": {
+          "accepts": "text",
+          "description": "Message displayed when no options match the search query or when there is no data",
+          "multiple": false,
+          "required": false
+        },
+        "rightSection": {
+          "accepts": "any",
+          "description": "Content section displayed on the right side of the input",
+          "multiple": false,
+          "required": false
+        },
+        "success": {
+          "accepts": "text",
+          "description": "Contents of `Input.Success` component. If not set, success is not displayed.",
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "Table": {
+      "category": "Data display",
+      "containment": {
+        "children": [
+          "TableThead",
+          "TableTbody"
+        ]
+      },
+      "description": "Rows of records with the same columns, such as users or invoices. Build it from a head and a body, each holding rows of cells.",
+      "examples": [
+        {
+          "name": "Basic",
+          "props": {}
+        },
+        {
+          "name": "Striped",
+          "props": {
+            "highlightOnHover": true,
+            "striped": true
+          }
+        },
+        {
+          "name": "Bordered",
+          "props": {
+            "withColumnBorders": true,
+            "withTableBorder": true
+          }
+        }
+      ],
+      "name": "Table",
+      "origin": {
+        "file": "@mantine/core/lib/components/Table/Table.d.ts",
+        "story": "data-display-table--basic",
+        "symbol": "Table"
+      },
+      "props": {
+        "borderColor": {
+          "description": "Color of table borders, key of `theme.colors` or any valid CSS color",
+          "origin": {
+            "declaredIn": "TableProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": true,
+            "values": [
+              "dark",
+              "gray",
+              "red",
+              "pink",
+              "grape",
+              "violet",
+              "indigo",
+              "blue",
+              "cyan",
+              "green",
+              "lime",
+              "yellow",
+              "orange",
+              "teal"
+            ]
+          }
+        },
+        "captionSide": {
+          "default": {
+            "expression": "bottom"
+          },
+          "description": "Side of the `Table.Caption`",
+          "origin": {
+            "declaredIn": "TableProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "bottom",
+              "top"
+            ]
+          }
+        },
+        "highlightOnHover": {
+          "default": {
+            "value": false
+          },
+          "description": "If set, table rows background changes to `highlightOnHoverColor` when hovered",
+          "origin": {
+            "declaredIn": "TableProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "highlightOnHoverColor": {
+          "description": "Background color of table rows when hovered, key of `theme.colors` or any valid CSS color",
+          "origin": {
+            "declaredIn": "TableProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": true,
+            "values": [
+              "dark",
+              "gray",
+              "red",
+              "pink",
+              "grape",
+              "violet",
+              "indigo",
+              "blue",
+              "cyan",
+              "green",
+              "lime",
+              "yellow",
+              "orange",
+              "teal"
+            ]
+          }
+        },
+        "horizontalSpacing": {
+          "default": {
+            "expression": "xs"
+          },
+          "description": "Horizontal cells spacing, key of `theme.spacing` or any valid CSS value for padding, numbers are converted to rem",
+          "origin": {
+            "declaredIn": "TableProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "enum",
+                "open": true,
+                "values": [
+                  "xs",
+                  "sm",
+                  "md",
+                  "lg",
+                  "xl"
+                ]
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "layout": {
+          "default": {
+            "expression": "auto"
+          },
+          "description": "Value of `table-layout` style",
+          "origin": {
+            "declaredIn": "TableProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "-moz-initial",
+              "inherit",
+              "initial",
+              "revert",
+              "revert-layer",
+              "unset",
+              "auto",
+              "fixed"
+            ]
+          }
+        },
+        "stickyHeader": {
+          "default": {
+            "value": false
+          },
+          "description": "If set, `Table.Thead` is sticky",
+          "origin": {
+            "declaredIn": "TableProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "stickyHeaderOffset": {
+          "default": {
+            "value": 0
+          },
+          "description": "Offset from top at which `Table.Thead` should become sticky",
+          "origin": {
+            "declaredIn": "TableProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "striped": {
+          "default": {
+            "value": false
+          },
+          "description": "If set, every odd/even row background changes to `stripedColor`, if set to `true`, then `odd` value will be used",
+          "origin": {
+            "declaredIn": "TableProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "enum",
+                "open": false,
+                "values": [
+                  "odd",
+                  "even"
+                ]
+              },
+              {
+                "kind": "boolean"
+              }
+            ]
+          }
+        },
+        "stripedColor": {
+          "description": "Background color of striped rows, key of `theme.colors` or any valid CSS color",
+          "origin": {
+            "declaredIn": "TableProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": true,
+            "values": [
+              "dark",
+              "gray",
+              "red",
+              "pink",
+              "grape",
+              "violet",
+              "indigo",
+              "blue",
+              "cyan",
+              "green",
+              "lime",
+              "yellow",
+              "orange",
+              "teal"
+            ]
+          }
+        },
+        "tabularNums": {
+          "default": {
+            "value": false
+          },
+          "description": "If set, `font-variant-numeric: tabular-nums` style is applied",
+          "origin": {
+            "declaredIn": "TableProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "variant": {
+          "origin": {
+            "declaredIn": "StylesApiProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "default",
+              "vertical"
+            ]
+          }
+        },
+        "verticalSpacing": {
+          "default": {
+            "expression": "xs"
+          },
+          "description": "Vertical cells spacing, key of `theme.spacing` or any valid CSS value for padding, numbers are converted to rem",
+          "origin": {
+            "declaredIn": "TableProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "enum",
+                "open": true,
+                "values": [
+                  "xs",
+                  "sm",
+                  "md",
+                  "lg",
+                  "xl"
+                ]
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "withColumnBorders": {
+          "default": {
+            "value": false
+          },
+          "description": "If set, the table has borders between columns",
+          "origin": {
+            "declaredIn": "TableProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "withRowBorders": {
+          "default": {
+            "value": true
+          },
+          "description": "If set, the table has borders between rows",
+          "origin": {
+            "declaredIn": "TableProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "withTableBorder": {
+          "default": {
+            "value": false
+          },
+          "description": "If set, the table has the outer border",
+          "origin": {
+            "declaredIn": "TableProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "TableTbody": {
+      "category": "Data display",
+      "containment": {
+        "children": [
+          "TableTr"
+        ],
+        "parents": [
+          "Table"
+        ]
+      },
+      "examples": [],
+      "name": "TableTbody",
+      "origin": {
+        "file": "@mantine/core/lib/components/Table/Table.components.d.ts",
+        "story": "data-display-table--basic",
+        "symbol": "Table.Tbody"
+      },
+      "props": {},
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "TableTd": {
+      "category": "Data display",
+      "containment": {
+        "parents": [
+          "TableTr"
+        ]
+      },
+      "examples": [],
+      "name": "TableTd",
+      "origin": {
+        "file": "@mantine/core/lib/components/Table/Table.components.d.ts",
+        "story": "data-display-table--basic",
+        "symbol": "Table.Td"
+      },
+      "props": {
+        "colSpan": {
+          "origin": {
+            "declaredIn": "TdHTMLAttributes",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "number"
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "TableTh": {
+      "category": "Data display",
+      "containment": {
+        "parents": [
+          "TableTr"
+        ]
+      },
+      "examples": [],
+      "name": "TableTh",
+      "origin": {
+        "file": "@mantine/core/lib/components/Table/Table.components.d.ts",
+        "story": "data-display-table--basic",
+        "symbol": "Table.Th"
+      },
+      "props": {
+        "colSpan": {
+          "origin": {
+            "declaredIn": "ThHTMLAttributes",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "number"
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "TableThead": {
+      "category": "Data display",
+      "containment": {
+        "children": [
+          "TableTr"
+        ],
+        "parents": [
+          "Table"
+        ]
+      },
+      "examples": [],
+      "name": "TableThead",
+      "origin": {
+        "file": "@mantine/core/lib/components/Table/Table.components.d.ts",
+        "story": "data-display-table--basic",
+        "symbol": "Table.Thead"
+      },
+      "props": {},
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "TableTr": {
+      "category": "Data display",
+      "containment": {
+        "children": [
+          "TableTh",
+          "TableTd"
+        ],
+        "parents": [
+          "TableThead",
+          "TableTbody"
+        ]
+      },
+      "examples": [],
+      "name": "TableTr",
+      "origin": {
+        "file": "@mantine/core/lib/components/Table/Table.components.d.ts",
+        "story": "data-display-table--basic",
+        "symbol": "Table.Tr"
+      },
+      "props": {},
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "Text": {
+      "category": "Typography",
+      "description": "Body text: paragraphs, hints and short labels.",
+      "examples": [
+        {
+          "name": "Paragraph",
+          "props": {},
+          "slots": {
+            "children": [
+              "Enter the email address you signed up with."
+            ]
+          }
+        },
+        {
+          "name": "Small",
+          "props": {
+            "size": "sm"
+          },
+          "slots": {
+            "children": [
+              "We never share your email."
+            ]
+          }
+        },
+        {
+          "name": "Truncated",
+          "props": {
+            "lineClamp": 1
+          },
+          "slots": {
+            "children": [
+              "A long description that is cut off after one line, so the layout stays tidy."
+            ]
+          }
+        }
+      ],
+      "name": "Text",
+      "origin": {
+        "file": "@mantine/core/lib/components/Text/Text.d.ts",
+        "story": "typography-text--paragraph",
+        "symbol": "Text"
+      },
+      "props": {
+        "gradient": {
+          "default": {
+            "expression": "theme.defaultGradient"
+          },
+          "description": "Gradient configuration, ignored when `variant` is not `gradient`",
+          "origin": {
+            "declaredIn": "TextProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "closed": true,
+            "kind": "object",
+            "props": {
+              "deg": {
+                "required": false,
+                "type": {
+                  "kind": "number"
+                }
+              },
+              "from": {
+                "required": true,
+                "type": {
+                  "kind": "string"
+                }
+              },
+              "to": {
+                "required": true,
+                "type": {
+                  "kind": "string"
+                }
+              }
+            }
+          }
+        },
+        "inherit": {
+          "default": {
+            "value": false
+          },
+          "description": "Determines whether font properties should be inherited from the parent",
+          "origin": {
+            "declaredIn": "TextProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "inline": {
+          "default": {
+            "value": false
+          },
+          "description": "Sets `line-height` to 1 for centering",
+          "origin": {
+            "declaredIn": "TextProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "lineClamp": {
+          "description": "Number of lines after which Text will be truncated",
+          "origin": {
+            "declaredIn": "TextProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "number"
+          }
+        },
+        "size": {
+          "default": {
+            "value": "md"
+          },
+          "description": "Controls `font-size` and `line-height`",
+          "origin": {
+            "declaredIn": "TextProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          }
+        },
+        "span": {
+          "description": "Shorthand for `component=\"span\"`",
+          "origin": {
+            "declaredIn": "TextProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "textWrap": {
+          "description": "Controls `text-wrap` CSS property",
+          "origin": {
+            "declaredIn": "TextProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "wrap",
+              "nowrap",
+              "balance",
+              "pretty",
+              "stable"
+            ]
+          }
+        },
+        "truncate": {
+          "description": "Side on which Text must be truncated, if `true`, text is truncated from the start",
+          "origin": {
+            "declaredIn": "TextProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "enum",
+                "open": false,
+                "values": [
+                  "end",
+                  "start"
+                ]
+              },
+              {
+                "kind": "boolean"
+              }
+            ]
+          }
+        },
+        "variant": {
+          "origin": {
+            "declaredIn": "StylesApiProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "text",
+              "gradient"
+            ]
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "text",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "TextInput": {
+      "category": "Inputs",
+      "description": "A single-line text field with a label, for names, emails and other short text.",
+      "examples": [
+        {
+          "name": "Basic",
+          "props": {
+            "placeholder": "you@example.com"
+          },
+          "slots": {
+            "label": [
+              "Email"
+            ]
+          }
+        },
+        {
+          "name": "Required",
+          "props": {
+            "placeholder": "you@example.com",
+            "required": true
+          },
+          "slots": {
+            "description": [
+              "We send the sign-in link here."
+            ],
+            "label": [
+              "Email"
+            ]
+          }
+        },
+        {
+          "name": "With Error",
+          "props": {
+            "placeholder": "you@example.com"
+          },
+          "slots": {
+            "error": [
+              "Enter a complete email address."
+            ],
+            "label": [
+              "Email"
+            ]
+          }
+        },
+        {
+          "name": "Disabled",
+          "props": {
+            "disabled": true,
+            "placeholder": "you@example.com"
+          },
+          "slots": {
+            "label": [
+              "Email"
+            ]
+          }
+        }
+      ],
+      "name": "TextInput",
+      "origin": {
+        "file": "@mantine/core/lib/components/TextInput/TextInput.d.ts",
+        "story": "inputs-textinput--basic",
+        "symbol": "TextInput"
+      },
+      "props": {
+        "disabled": {
+          "description": "Sets `disabled` attribute on the `input` element",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "leftSectionWidth": {
+          "description": "Left section width, used to set `width` of the section and input `padding-left`, by default equals to the input height",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "loading": {
+          "default": {
+            "value": false
+          },
+          "description": "Displays loading indicator in the left or right section",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "loadingPosition": {
+          "default": {
+            "value": "right"
+          },
+          "description": "Position of the loading indicator",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "left",
+              "right"
+            ]
+          }
+        },
+        "placeholder": {
+          "origin": {
+            "declaredIn": "InputHTMLAttributes",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "radius": {
+          "default": {
+            "expression": "theme.defaultRadius"
+          },
+          "description": "Key of `theme.radius` or any valid CSS value to set `border-radius`, numbers are converted to rem",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "enum",
+                "open": true,
+                "values": [
+                  "xs",
+                  "sm",
+                  "md",
+                  "lg",
+                  "xl"
+                ]
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "readOnly": {
+          "origin": {
+            "declaredIn": "InputHTMLAttributes",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "required": {
+          "default": {
+            "value": false
+          },
+          "description": "Adds required attribute to the input and a red asterisk on the right side of label",
+          "origin": {
+            "declaredIn": "__InputWrapperProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "rightSectionWidth": {
+          "description": "Right section width, used to set `width` of the section and input `padding-right`, by default equals to the input height",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "size": {
+          "default": {
+            "value": "sm"
+          },
+          "description": "Controls input `height`, horizontal `padding`, and `font-size`",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "xs",
+              "sm",
+              "md",
+              "lg",
+              "xl"
+            ]
+          }
+        },
+        "variant": {
+          "origin": {
+            "declaredIn": "StylesApiProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "filled",
+              "default",
+              "unstyled"
+            ]
+          }
+        },
+        "withAsterisk": {
+          "default": {
+            "value": false
+          },
+          "description": "If set, the required asterisk is displayed next to the label. Overrides `required` prop. Does not add required attribute to the input.",
+          "origin": {
+            "declaredIn": "__InputWrapperProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "withErrorStyles": {
+          "default": {
+            "value": true
+          },
+          "description": "Determines whether the input should have red border and red text color when the `error` prop is set",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "withSuccessStyles": {
+          "default": {
+            "value": true
+          },
+          "description": "Determines whether the input should have green border when the `success` prop is set",
+          "origin": {
+            "declaredIn": "__InputProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      },
+      "slots": {
+        "description": {
+          "accepts": "text",
+          "description": "Contents of `Input.Description` component. If not set, description is not displayed.",
+          "multiple": false,
+          "required": false
+        },
+        "error": {
+          "accepts": "text",
+          "description": "Contents of `Input.Error` component. If not set, error is not displayed.",
+          "multiple": false,
+          "required": false
+        },
+        "label": {
+          "accepts": "text",
+          "description": "Contents of `Input.Label` component. If not set, label is not displayed.",
+          "multiple": false,
+          "required": false
+        },
+        "leftSection": {
+          "accepts": "any",
+          "description": "Content section displayed on the left side of the input",
+          "multiple": false,
+          "required": false
+        },
+        "rightSection": {
+          "accepts": "any",
+          "description": "Content section displayed on the right side of the input",
+          "multiple": false,
+          "required": false
+        },
+        "success": {
+          "accepts": "text",
+          "description": "Contents of `Input.Success` component. If not set, success is not displayed.",
+          "multiple": false,
           "required": false
         }
       }

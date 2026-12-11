@@ -1,6 +1,6 @@
 import { type CurationReport, curate } from './curate.ts';
 import type { ResolvedCuration } from './curation.ts';
-import { type ComponentDocs, enrich } from './enrich.ts';
+import { addExamples, type ComponentDocs, enrich } from './enrich.ts';
 import { type Catalog, type ComponentDef, type DesignSystemId, IR_VERSION } from './ir.ts';
 import { normalize } from './normalize.ts';
 
@@ -9,7 +9,10 @@ export interface BuildResult {
   readonly report: CurationReport;
 }
 
-/** Normalizes, enriches from docs (usually Storybook) and curates extracted components into a catalog. */
+/**
+ * Normalizes, enriches from docs (usually Storybook) and curates extracted components into a catalog.
+ * Examples are added last, against the curated slots.
+ */
 export function buildCatalog(
   designSystem: DesignSystemId,
   extracted: readonly ComponentDef[],
@@ -21,11 +24,14 @@ export function buildCatalog(
     enrich(normalize(component), byName.get(component.name)),
   );
   const { components, report } = curate(enriched, curation);
+  const withExamples = components.map((component) =>
+    addExamples(component, byName.get(component.name)),
+  );
   return {
     catalog: {
       irVersion: IR_VERSION,
       designSystem,
-      components: Object.fromEntries(components.map((component) => [component.name, component])),
+      components: Object.fromEntries(withExamples.map((component) => [component.name, component])),
       types: {},
     },
     report,

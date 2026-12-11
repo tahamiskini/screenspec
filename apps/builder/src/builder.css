@@ -433,6 +433,27 @@ body,
   outline-color: transparent;
 }
 
+/* Table parts have no wrapper (see BareNode), so they are marked with outlines on themselves. */
+.node-bare {
+  cursor: pointer;
+  outline: 1px dashed transparent;
+  outline-offset: -1px;
+}
+
+.node-bare:hover {
+  outline-color: #8c97a3;
+}
+
+.node-bare[data-issues] {
+  box-shadow: inset 3px 0 0 var(--sb-vermilion);
+}
+
+.node-bare[data-selected],
+.node-bare[data-selected]:hover {
+  outline: 2px solid var(--sb-vermilion);
+  outline-offset: -2px;
+}
+
 .node[data-unknown] {
   outline: 1px dotted var(--sb-vermilion);
 }
@@ -734,4 +755,21 @@ body,
   .tb-seg-label {
     padding-inline: 6px;
   }
+}
+
+/* A part's name in code, in the component list where it can't render on its own. */
+.compartment-symbol {
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 12px;
+  color: var(--sb-ink);
+}
+
+/* A component that can't go where a click would add it: dimmed, with the reason in its title. */
+.compartment[data-unavailable] .compartment-sample,
+.compartment[data-unavailable] .compartment-add {
+  opacity: 0.4;
+}
+
+.compartment[data-unavailable] .compartment-add {
+  cursor: not-allowed;
 }

@@ -146,7 +146,11 @@ export const mantineMap: ComponentMap = {
 };
 ```
 
-`render` is used by the canvas and the live view. `import` is used by the TSX export. A test checks that every
+`render` is used by the canvas and the live view. `import` is used by the TSX export. Optional builder hints:
+`preview` (props and text for the sample in the component list, or `false` for parts that only render inside
+their parent), `inline`, `starter` (what a new node starts with, e.g. a table's head and body rows) and `bare`
+(rendered without the canvas wrapper element, because a table only allows rows and cells inside it). A test
+checks that every
 catalog component has an entry and every entry is in the catalog. The map is a separate, browser-safe entry
 (`@screen-builder/adapter-mantine/components`), because the adapter's main entry loads the TypeScript
 compiler. `screens-store` has a `/browser` entry for the same reason (names and types, no file access).
@@ -250,8 +254,9 @@ realistic example props.
 | discover     | program + story list → component entry points                            | yes  | adapter                              |
 | extract      | entry points → raw catalog                                               | yes  | `extract-ts`, called by the adapter  |
 | normalize    | `node` props become slots, repeated types become `ref`s                  | yes  | `catalog`                            |
-| enrich       | normalized + stories → categories, descriptions, examples merged in      | yes  | `catalog`                            |
+| enrich       | normalized + stories → categories, descriptions merged in                | yes  | `catalog`                            |
 | curate       | enriched + overrides → curated catalog, plus a list of unused overrides  | yes  | `catalog`                            |
+| examples     | curated + stories → example args sorted into props and slots             | yes  | `catalog`                            |
 | check        | curated → story examples the catalog doesn't allow                       | yes  | `spec` (`checkExamples`)             |
 | emit         | curated → files                                                          | yes  | `catalog`                            |
 
@@ -260,8 +265,9 @@ Story `args` that aren't plain literals (functions, JSX, imported values) are sk
 report. Example args are validated against the catalog too, so a story that uses a prop that no longer exists
 fails the extract.
 
-Enrich runs after normalize so each example arg can be sorted into a prop or a slot, and before curate so a
-curation `description` still wins over Storybook's. Examples are checked with the spec validator, limited to
+Enrich runs before curate, so a curation `description` still wins over Storybook's. Examples are added after
+curate, so each arg is sorted into a prop or a slot against the final slots: curation can add slots (Mantine's
+`Text` declares no `children`). Examples are checked with the spec validator, limited to
 what an example sets (unknown props and slots, wrong values); what it leaves out, like JSX children that were
 skipped, isn't checked. The adapter loads components in name order, because TypeScript orders union members
 by when it first sees them, and the story order must not reorder allowed values in the committed catalog.
@@ -434,10 +440,13 @@ path, and spec types are `readonly`.
 | component slot            | Drop zone on the canvas                                 |
 | `opaque` (callbacks, ...) | Not editable, with the reason ("callback: set in code") |
 
-Prop defaults and Storybook examples fill the starting values of a newly added component.
+A newly added component starts from its first Storybook example, plus the component map's `starter` content.
 
 **Adding and moving.** v1 starts with click-to-add (adds to the selected slot or region) and move up/down
-buttons. Drag and drop with dnd-kit is added in M3 on the same commands, so it changes input, not logic.
+buttons. The component list dims components that don't fit where a click would add them, with the reason
+(`TableTr must be placed directly inside TableThead or TableTbody.`); the check is the validator's own
+(`placementProblems`). With a node selected, a click tries inside it first, then right after it, so with a
+table cell selected, a cell goes after it and a badge inside it. Drag and drop with dnd-kit is added in M3 on the same commands, so it changes input, not logic.
 
 **Isolation.** Each canvas node renders inside an error boundary. A component that throws on bad props shows
 an inline error instead of blanking the canvas. The canvas renders in the same document in v1. An iframe is
@@ -479,13 +488,13 @@ every exported fixture with `tsc` against Mantine.
 
 stdio transport: `screen-builder-mcp --catalog catalogs/mantine@9.9.0 --screens screens/`.
 
-| Tool              | Input                                              | Output                                                                       |
-| ----------------- | -------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `list_screens`    | none                                               | name, title, layout and issue count for every saved screen                   |
-| `get_screen`      | `{ name, format?: 'json' \| 'markdown' \| 'tsx' }` | the screen in that format (default JSON), plus its current issues            |
-| `list_components` | none                                               | name, category, one-line description and slot names (short, to save context) |
-| `get_component`   | `{ name }`                                         | props with types, allowed values and defaults; slots; containment; examples  |
-| `validate_spec`   | `{ spec }`                                         | `{ valid, issues: SpecIssue[] }`                                             |
+| Tool              | Input                                              | Output                                                                                              |
+| ----------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `list_screens`    | none                                               | name, title, layout and issue count for every saved screen                                          |
+| `get_screen`      | `{ name, format?: 'json' \| 'markdown' \| 'tsx' }` | the screen in that format (default JSON), plus its current issues                                   |
+| `list_components` | none                                               | name, category, one-line description and slot names (short, to save context)                        |
+| `get_component`   | `{ name }`                                         | import and JSX element; props with types, allowed values and defaults; slots; containment; examples |
+| `validate_spec`   | `{ spec }`                                         | `{ valid, issues: SpecIssue[] }`                                                                    |
 
 The intended agent flow, stated in the tool descriptions: `list_screens` → `get_screen` → `get_component` for
 anything unfamiliar → write the code → `validate_spec` on anything changed. Screens are read-only through MCP in

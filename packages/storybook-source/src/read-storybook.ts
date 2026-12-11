@@ -2,7 +2,7 @@ import { err, type Literal, ok, type Result } from '@screen-builder/catalog';
 import type { IndexStory } from './index-json.ts';
 import { parseStoryFile, type Skipped } from './story-file.ts';
 
-/** One component as documented in Storybook. */
+/** One component as documented in Storybook, with its own stories or as a subcomponent. */
 export interface StorybookComponent {
   /** Catalog name: "Button", or "CardSection" for `Card.Section`. */
   readonly name: string;
@@ -70,14 +70,20 @@ export function readStorybook(
       return own ? [{ name: story.name, story: story.id, args: { ...parsed.args, ...own } }] : [];
     });
 
-    const existing = components.get(parsed.component);
-    if (existing) {
-      existing.files = [...existing.files, file];
-      existing.examples = [...existing.examples, ...examples];
-      continue;
-    }
     const category = categoryOf(first.title);
-    components.set(parsed.component, {
+    const add = (entry: Mutable<StorybookComponent>) => {
+      const existing = components.get(entry.name);
+      if (!existing) {
+        components.set(entry.name, entry);
+        return;
+      }
+      existing.files = [...existing.files, ...entry.files];
+      existing.examples = [...existing.examples, ...entry.examples];
+      if (existing.description === undefined && entry.description !== undefined) {
+        existing.description = entry.description;
+      }
+    };
+    add({
       name: parsed.component,
       symbol: parsed.symbol,
       ...(category !== undefined ? { category } : {}),
@@ -86,6 +92,16 @@ export function readStorybook(
       files: [file],
       examples,
     });
+    // Parts are documented on their parent's page: same category and story, no examples of their own
+    for (const part of parsed.subcomponents) {
+      add({
+        ...part,
+        ...(category !== undefined ? { category } : {}),
+        story: first.id,
+        files: [file],
+        examples: [],
+      });
+    }
   }
 
   return ok({ components: [...components.values()], skipped });

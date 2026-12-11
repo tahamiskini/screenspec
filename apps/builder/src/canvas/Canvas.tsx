@@ -1,6 +1,13 @@
 import type { SlotDef } from '@screen-builder/catalog';
 import { isNode, LAYOUTS, type SlotItem, type Spec, type SpecNode } from '@screen-builder/spec';
-import { createContext, createElement, memo, type ReactNode, useContext } from 'react';
+import {
+  createContext,
+  createElement,
+  type MouseEvent,
+  memo,
+  type ReactNode,
+  useContext,
+} from 'react';
 import { catalog, componentMap } from '../catalog.ts';
 import { NodeErrorBoundary } from './NodeErrorBoundary.tsx';
 
@@ -97,12 +104,38 @@ function useEditing(): CanvasEditing {
 /** Memoized on the node object: thanks to structural sharing, only edited nodes re-render. */
 const CanvasNode = memo(function CanvasNode({ node }: { node: SpecNode }) {
   const editing = useContext(EditingContext);
+  if (editing && node.id && componentMap.components[node.component]?.bare) {
+    return <BareNode node={node} id={node.id} />;
+  }
   const content = renderComponent(node, editing !== null);
   if (!editing || !node.id) {
     return content;
   }
   return <EditableNode node={node} id={node.id} content={content} />;
 });
+
+/**
+ * A node whose parent only allows certain elements inside it (a table row in a table body), so it can't
+ * have the wrapper. The selection handlers and markers go on the component itself.
+ */
+function BareNode({ node, id }: { node: SpecNode; id: string }) {
+  const editing = useEditing();
+  const selected = editing.useNodeSelected(id);
+  const issues = editing.useIssueCount(id);
+  return renderComponent(node, true, {
+    className: 'node-bare',
+    'data-selected': selected || undefined,
+    'data-issues': issues > 0 || undefined,
+    title:
+      issues > 0
+        ? `${node.component} · ${id} · ${issues} issue${issues === 1 ? '' : 's'}`
+        : undefined,
+    onClick: (event: MouseEvent) => {
+      event.stopPropagation();
+      editing.onSelectNode(id);
+    },
+  });
+}
 
 function EditableNode({ node, id, content }: { node: SpecNode; id: string; content: ReactNode }) {
   const editing = useEditing();
@@ -148,16 +181,22 @@ function EditableNode({ node, id, content }: { node: SpecNode; id: string; conte
   );
 }
 
-function renderComponent(node: SpecNode, editing: boolean): ReactNode {
+function renderComponent(
+  node: SpecNode,
+  editing: boolean,
+  extra: Record<string, unknown> = {},
+): ReactNode {
   const entry = componentMap.components[node.component];
   const def = catalog.components[node.component];
   if (!entry || !def) {
     return <div className="node-error">Unknown component “{node.component}”</div>;
   }
-  const props: Record<string, unknown> = { ...node.props };
+  const props: Record<string, unknown> = { ...node.props, ...extra };
+  // A hint paragraph can't go inside a table or its parts
+  const hint = editing && !entry.bare && !def.containment?.children;
   let children: ReactNode;
   for (const [name, slot] of Object.entries(def.slots)) {
-    const rendered = renderSlot(node, name, slot, editing);
+    const rendered = renderSlot(node, name, slot, hint);
     if (name === 'children') {
       children = rendered;
     } else if (rendered !== undefined) {
@@ -171,11 +210,11 @@ function renderComponent(node: SpecNode, editing: boolean): ReactNode {
   );
 }
 
-function renderSlot(node: SpecNode, name: string, slot: SlotDef, editing: boolean): ReactNode {
+function renderSlot(node: SpecNode, name: string, slot: SlotDef, hint: boolean): ReactNode {
   const items = node.slots?.[name] ?? [];
   if (items.length === 0) {
     const holdsComponents = slot.accepts !== 'text' && slot.multiple && name === 'children';
-    return editing && holdsComponents ? (
+    return hint && holdsComponents ? (
       <p className="empty-hint">Empty {node.component}. Select it, then pick a component.</p>
     ) : undefined;
   }
