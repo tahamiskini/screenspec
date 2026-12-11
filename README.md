@@ -2,6 +2,8 @@
 
 A visual screen builder on top of a real design system, with an MCP handoff to AI coding agents.
 
+![Building a sign-in screen in the builder: drag in a title, a card with email and password fields and a full-width button, then save](docs/demo.gif)
+
 PMs and designers build screens from the design system's real components, in predefined layouts, with
 property controls generated from the components' TypeScript types and Storybook stories. Screens are saved as
 JSON specs. AI coding agents read those specs through an MCP server and implement them with the right

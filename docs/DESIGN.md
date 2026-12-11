@@ -659,8 +659,8 @@ issue marker from an overlay, a body cell that widens its row adds a header cell
 removed with body cells), and `inline` can depend on props so a full-width Button fills the row.
 
 `agent-docs` and `diff` are done in M4 (ADR 26). `diff` is the scenario 5 demo: `packages/cli/fixtures/upgrade/`
-holds two tiny catalogs and two screens, one of which an upgrade breaks. The README architecture diagram (Mermaid, consistent with §4) is done. The
-demo GIF and the recorded Claude Code session are still open.
+holds two tiny catalogs and two screens, one of which an upgrade breaks. The README architecture diagram (Mermaid, consistent with §4) is done, and
+so is the demo GIF (`docs/demo.gif`, at the top of the README). The recorded Claude Code session is still open.
 
 Drag and drop (§10) is done in M3: from the list, moving nodes, table parts, keyboard and announcements.
 
