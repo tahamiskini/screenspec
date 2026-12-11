@@ -393,9 +393,13 @@ interface SpecIssue {
 The builder runs it on every edit and shows issues on the nodes. Screens with issues can still be saved, as
 drafts, and `get_screen` returns their issues alongside them.
 
-JSON Schema is still emitted, for other tools. A **differential test** runs the same fixture specs through
-the validator and through Ajv on the emitted schema. They must accept and reject the same ones, except for
-containment rules, which JSON Schema doesn't express.
+JSON Schema is still emitted, for other tools: `toJsonSchema(catalog)` in `spec` (draft 2020-12), next to the
+other exports because it describes the spec format, not only the catalog. A **differential test** runs the
+same fixture specs through the validator and through Ajv on the emitted schema. They must accept and reject the
+same ones, except for containment rules (allowed parents, a parent's allowed children) and duplicate ids, which
+JSON Schema doesn't express; a test pins those two gaps. Each node is checked only against its own component's
+schema, picked by its `component` name with `if`/`then`, so checking stays fast on deep trees (a plain `anyOf`
+of every component took seconds with Ajv's `allErrors`).
 
 ## 10. Builder
 
@@ -478,7 +482,7 @@ All exports are pure functions in `spec`, available from the builder, the CLI an
 | JSON        | The spec itself                                                                                                 | Tools, storage                   |
 | Markdown    | Layout and regions as headings, the component tree as a nested list with props, issues at the end               | People reviewing, agents reading |
 | TSX         | A React component using the real imports from the component map. Layout regions become a plain CSS grid wrapper | A starting file a developer owns |
-| JSON Schema | Per component, from the catalog                                                                                 | Other tools                      |
+| JSON Schema | One schema for specs, with a definition per component, from the catalog                                         | Other tools                      |
 
 The TSX export is deterministic: the same spec always gives the same file. It doesn't connect data, events or
 routing. That's the job of the developer or the agent, which is why MCP exists alongside it. Every saved screen

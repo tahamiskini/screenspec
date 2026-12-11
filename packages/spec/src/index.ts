@@ -10,6 +10,8 @@ export { applyCommand, createSpec } from './commands.ts';
 export type { ExampleIssue } from './examples.ts';
 export { checkExamples } from './examples.ts';
 export { toMarkdown } from './export-markdown.ts';
+export type { JsonSchema } from './export-schema.ts';
+export { toJsonSchema } from './export-schema.ts';
 export type { ImportTable } from './export-tsx.ts';
 export { toTsx } from './export-tsx.ts';
 export type { IssueCode, SpecIssue } from './issues.ts';

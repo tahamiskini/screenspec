@@ -214,6 +214,10 @@ importers:
       '@screen-builder/catalog':
         specifier: workspace:*
         version: link:../catalog
+    devDependencies:
+      ajv:
+        specifier: 8.20.0
+        version: 8.20.0
 
   packages/storybook-source:
     dependencies:

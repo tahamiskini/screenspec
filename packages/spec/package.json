@@ -13,5 +13,8 @@
   },
   "dependencies": {
     "@screen-builder/catalog": "workspace:*"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0"
   }
 }

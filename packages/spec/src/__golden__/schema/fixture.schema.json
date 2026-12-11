@@ -1,0 +1,468 @@
+{
+  "$defs": {
+    "component:Button": {
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "const": "Button"
+        },
+        "id": {
+          "type": "string"
+        },
+        "props": {
+          "additionalProperties": false,
+          "properties": {
+            "color": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "blue",
+                    "red"
+                  ]
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "fullWidth": {
+              "type": "boolean"
+            },
+            "gradient": {
+              "additionalProperties": false,
+              "properties": {
+                "from": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "from",
+                "to"
+              ],
+              "type": "object"
+            },
+            "onClick": false,
+            "variant": {
+              "enum": [
+                "filled",
+                "light",
+                "outline"
+              ]
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "slots": {
+          "additionalProperties": false,
+          "properties": {
+            "children": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "leftSection": {
+              "items": {
+                "$ref": "#/$defs/item"
+              },
+              "maxItems": 1,
+              "type": "array"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "type": "object"
+    },
+    "component:Card": {
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "const": "Card"
+        },
+        "id": {
+          "type": "string"
+        },
+        "props": {
+          "additionalProperties": false,
+          "properties": {
+            "padding": {
+              "enum": [
+                "sm",
+                "md",
+                "lg"
+              ]
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "slots": {
+          "additionalProperties": false,
+          "properties": {
+            "children": {
+              "items": {
+                "$ref": "#/$defs/item"
+              },
+              "type": "array"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "type": "object"
+    },
+    "component:Table": {
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "const": "Table"
+        },
+        "id": {
+          "type": "string"
+        },
+        "props": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "slots": {
+          "additionalProperties": false,
+          "properties": {
+            "children": {
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/component:TableTr"
+                  }
+                ]
+              },
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          "required": [
+            "children"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "component",
+        "slots"
+      ],
+      "type": "object"
+    },
+    "component:TableTr": {
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "const": "TableTr"
+        },
+        "id": {
+          "type": "string"
+        },
+        "props": {
+          "additionalProperties": false,
+          "properties": {
+            "label": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "label"
+          ],
+          "type": "object"
+        },
+        "slots": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        }
+      },
+      "required": [
+        "component",
+        "props"
+      ],
+      "type": "object"
+    },
+    "component:Title": {
+      "additionalProperties": false,
+      "properties": {
+        "component": {
+          "const": "Title"
+        },
+        "id": {
+          "type": "string"
+        },
+        "props": {
+          "additionalProperties": false,
+          "properties": {
+            "order": {
+              "enum": [
+                1,
+                2,
+                3
+              ]
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "slots": {
+          "additionalProperties": false,
+          "properties": {
+            "children": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "type": "object"
+    },
+    "item": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/$defs/node"
+        }
+      ]
+    },
+    "node": {
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "Card"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/component:Card"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "Title"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/component:Title"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "Button"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/component:Button"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "Table"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/component:Table"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "TableTr"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/component:TableTr"
+          }
+        }
+      ],
+      "properties": {
+        "component": {
+          "enum": [
+            "Card",
+            "Title",
+            "Button",
+            "Table",
+            "TableTr"
+          ]
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "properties": {
+        "layout": {
+          "const": "single-column"
+        },
+        "regions": {
+          "additionalProperties": false,
+          "properties": {
+            "header": {
+              "items": {
+                "$ref": "#/$defs/item"
+              },
+              "type": "array"
+            },
+            "main": {
+              "items": {
+                "$ref": "#/$defs/item"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      }
+    },
+    {
+      "properties": {
+        "layout": {
+          "const": "sidebar"
+        },
+        "regions": {
+          "additionalProperties": false,
+          "properties": {
+            "header": {
+              "items": {
+                "$ref": "#/$defs/item"
+              },
+              "type": "array"
+            },
+            "main": {
+              "items": {
+                "$ref": "#/$defs/item"
+              },
+              "type": "array"
+            },
+            "sidebar": {
+              "items": {
+                "$ref": "#/$defs/item"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      }
+    },
+    {
+      "properties": {
+        "layout": {
+          "const": "two-column"
+        },
+        "regions": {
+          "additionalProperties": false,
+          "properties": {
+            "header": {
+              "items": {
+                "$ref": "#/$defs/item"
+              },
+              "type": "array"
+            },
+            "left": {
+              "items": {
+                "$ref": "#/$defs/item"
+              },
+              "type": "array"
+            },
+            "right": {
+              "items": {
+                "$ref": "#/$defs/item"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        }
+      }
+    }
+  ],
+  "properties": {
+    "designSystem": {
+      "properties": {
+        "name": {
+          "const": "mantine"
+        },
+        "version": {
+          "const": "9.9.0"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "type": "object"
+    },
+    "layout": {
+      "enum": [
+        "single-column",
+        "sidebar",
+        "two-column"
+      ]
+    },
+    "name": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "regions": {
+      "type": "object"
+    },
+    "specVersion": {
+      "const": 1
+    }
+  },
+  "required": [
+    "specVersion",
+    "designSystem",
+    "name",
+    "layout",
+    "regions"
+  ],
+  "title": "Screen spec for mantine 9.9.0",
+  "type": "object"
+}
