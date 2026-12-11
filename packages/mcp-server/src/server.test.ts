@@ -118,6 +118,13 @@ describe('MCP server', () => {
     );
   });
 
+  it('returns a screen as TSX with the real imports', async () => {
+    const { callText } = await connect();
+    const tsx = await callText('get_screen', { name: 'login', format: 'tsx' });
+    expect(tsx).toContain("import { Button, Card, Title } from '@mantine/core';");
+    expect(tsx).toContain('<Button>Sign in</Button>');
+  });
+
   it('reports a missing screen as JSON whatever the format', async () => {
     const { call } = await connect();
     const { isError, data } = await call('get_screen', { name: 'logn', format: 'markdown' });

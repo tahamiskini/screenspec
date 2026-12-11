@@ -481,8 +481,11 @@ All exports are pure functions in `spec`, available from the builder, the CLI an
 | JSON Schema | Per component, from the catalog                                                                                 | Other tools                      |
 
 The TSX export is deterministic: the same spec always gives the same file. It doesn't connect data, events or
-routing. That's the job of the developer or the agent, which is why MCP exists alongside it. A test compiles
-every exported fixture with `tsc` against Mantine.
+routing. That's the job of the developer or the agent, which is why MCP exists alongside it. Every saved screen
+in `screens/` has a golden TSX file in `apps/builder/src/__golden__/tsx/`, inside the builder's TypeScript
+project, so the builder's typecheck compiles each export against Mantine. The export does its own formatting
+(100 columns, JSX attributes in the spec's order) instead of running a formatter, so `spec` stays free of
+tooling.
 
 ## 13. MCP server
 
@@ -500,7 +503,7 @@ The intended agent flow, stated in the tool descriptions: `list_screens` → `ge
 anything unfamiliar → write the code → `validate_spec` on anything changed. Screens are read-only through MCP in
 v1. Contract tests run the server with an in-memory MCP client against fixture screens.
 
-`get_screen` returns JSON or Markdown; `tsx` is added with the TSX export. `get_component` flattens each prop
+`get_screen` returns JSON, Markdown or TSX. The server has no component map (it may not depend on an adapter), so its TSX imports come from the catalog: the npm source plus each component's symbol, `Table.Tr` being `Table` with member `Tr`. A test in the Mantine adapter checks that this matches the component map. `get_component` flattens each prop
 for agents: the type as text, the allowed values of a closed list, the default, and `setInCode` for callbacks
 and other props a screen can't hold. It also gives the import line, from the catalog's npm source.
 

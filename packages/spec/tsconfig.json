@@ -1,4 +1,6 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src"]
+  "include": ["src"],
+  // Fixture TSX exports use made-up imports; the real ones are compiled in apps/builder
+  "exclude": ["src/__golden__"]
 }

@@ -107,3 +107,55 @@ const defaultMain: readonly SlotItem[] = [
     },
   },
 ];
+
+/** Every shape the exports handle: props of each kind, named slots, nested nodes, an empty region. */
+export const mixedSpec: Spec = {
+  ...loginSpec(),
+  name: 'Mixed',
+  layout: 'sidebar',
+  regions: {
+    main: [
+      {
+        id: 'n1',
+        component: 'Card',
+        slots: {
+          children: [
+            'Intro text',
+            {
+              id: 'n2',
+              component: 'Button',
+              props: {
+                fullWidth: true,
+                color: 'red',
+                gradient: { from: 'blue', to: 'cyan' },
+              },
+              slots: {
+                leftSection: [{ id: 'n3', component: 'Title', slots: { children: ['Icon'] } }],
+                children: ['Save', 'now'],
+              },
+            },
+            {
+              id: 'n4',
+              component: 'Table',
+              slots: {
+                children: [{ id: 'n5', component: 'TableTr', props: { label: 'Row "1"' } }],
+              },
+            },
+          ],
+        },
+      },
+    ],
+    header: [{ id: 'n6', component: 'Title', props: { order: 1 }, slots: { children: ['Mixed'] } }],
+  },
+};
+
+/** Imports for `fixtureCatalog`, shaped like a component map: "Table.Tr" is `Table` with member `Tr`. */
+export const fixtureImports = Object.fromEntries(
+  Object.values(fixtureCatalog.components).map((component) => {
+    const [name = component.name, member] = component.origin.symbol.split('.');
+    return [
+      component.name,
+      { import: { from: '@mantine/core', name, ...(member ? { member } : {}) } },
+    ];
+  }),
+);

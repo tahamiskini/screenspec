@@ -2,9 +2,10 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { Catalog, Result } from '@screen-builder/catalog';
 import type { ScreensStore } from '@screen-builder/screens-store';
-import { toMarkdown } from '@screen-builder/spec';
+import { toMarkdown, toTsx } from '@screen-builder/spec';
 import { z } from 'zod';
 import {
+  catalogImports,
   getComponent,
   getScreen,
   listComponents,
@@ -33,6 +34,7 @@ export function createServer({ catalog, store, version = '0.0.0' }: ServerOption
     },
   );
   const readOnly = { readOnlyHint: true, openWorldHint: false } as const;
+  const imports = catalogImports(catalog);
 
   server.registerTool(
     'list_screens',
@@ -48,13 +50,15 @@ export function createServer({ catalog, store, version = '0.0.0' }: ServerOption
     'get_screen',
     {
       title: 'Get a screen',
-      description: `Returns one saved screen, plus any issues it has. As JSON (the default) the spec is a tree of ${ds} components: regions of the layout hold nodes, and each node has a component, props and slots (text or child nodes). As Markdown it is the same tree as a short nested list, easier to read. Implement it with these exact components and props.`,
+      description: `Returns one saved screen, plus any issues it has. As JSON (the default) the spec is a tree of ${ds} components: regions of the layout hold nodes, and each node has a component, props and slots (text or child nodes). As Markdown it is the same tree as a short nested list, easier to read. As TSX it is a starting React component with the real imports and the layout as a CSS grid; events, data and routing are left to connect. Implement it with these exact components and props.`,
       inputSchema: {
         name: z.string().describe('File name from list_screens, e.g. "login"'),
         format: z
-          .enum(['json', 'markdown'])
+          .enum(['json', 'markdown', 'tsx'])
           .optional()
-          .describe('"json" (default) for the spec, "markdown" for a readable outline'),
+          .describe(
+            '"json" (default) for the spec, "markdown" for a readable outline, "tsx" for starting code',
+          ),
       },
       annotations: readOnly,
     },
@@ -62,6 +66,9 @@ export function createServer({ catalog, store, version = '0.0.0' }: ServerOption
       const screen = await getScreen(store, name);
       if (format === 'markdown' && screen.ok) {
         return text(toMarkdown(screen.value.spec, screen.value.issues));
+      }
+      if (format === 'tsx' && screen.ok) {
+        return text(toTsx(screen.value.spec, imports));
       }
       return result(screen);
     },
