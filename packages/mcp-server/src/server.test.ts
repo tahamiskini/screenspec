@@ -53,7 +53,12 @@ async function connect() {
     const [first] = result.content as { type: string; text: string }[];
     return { isError: result.isError === true, data: JSON.parse(first?.text ?? 'null') };
   };
-  return { client, call };
+  const callText = async (name: string, args: Record<string, unknown> = {}) => {
+    const result = await client.callTool({ name, arguments: args });
+    const [first] = result.content as { type: string; text: string }[];
+    return first?.text ?? '';
+  };
+  return { client, call, callText };
 }
 
 describe('MCP server', () => {
@@ -101,6 +106,23 @@ describe('MCP server', () => {
     expect(data.issues).toEqual([
       expect.objectContaining({ code: 'invalid_value', suggestion: 'did you mean "filled"?' }),
     ]);
+  });
+
+  it('returns a screen as Markdown, with its issues', async () => {
+    const { callText } = await connect();
+    expect(await callText('get_screen', { name: 'login', format: 'markdown' })).toContain(
+      '- **Card** `withBorder`\n  - **Button** "Sign in"',
+    );
+    expect(await callText('get_screen', { name: 'draft', format: 'markdown' })).toContain(
+      '(did you mean "filled"?)',
+    );
+  });
+
+  it('reports a missing screen as JSON whatever the format', async () => {
+    const { call } = await connect();
+    const { isError, data } = await call('get_screen', { name: 'logn', format: 'markdown' });
+    expect(isError).toBe(true);
+    expect(data.code).toBe('not_found');
   });
 
   it.each([

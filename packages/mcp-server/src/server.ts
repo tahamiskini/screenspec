@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { Catalog, Result } from '@screen-builder/catalog';
 import type { ScreensStore } from '@screen-builder/screens-store';
+import { toMarkdown } from '@screen-builder/spec';
 import { z } from 'zod';
 import {
   getComponent,
@@ -47,11 +48,23 @@ export function createServer({ catalog, store, version = '0.0.0' }: ServerOption
     'get_screen',
     {
       title: 'Get a screen',
-      description: `Returns one saved screen as a JSON spec, plus any issues it has. The spec is a tree of ${ds} components: regions of the layout hold nodes, and each node has a component, props and slots (text or child nodes). Implement it with these exact components and props.`,
-      inputSchema: { name: z.string().describe('File name from list_screens, e.g. "login"') },
+      description: `Returns one saved screen, plus any issues it has. As JSON (the default) the spec is a tree of ${ds} components: regions of the layout hold nodes, and each node has a component, props and slots (text or child nodes). As Markdown it is the same tree as a short nested list, easier to read. Implement it with these exact components and props.`,
+      inputSchema: {
+        name: z.string().describe('File name from list_screens, e.g. "login"'),
+        format: z
+          .enum(['json', 'markdown'])
+          .optional()
+          .describe('"json" (default) for the spec, "markdown" for a readable outline'),
+      },
       annotations: readOnly,
     },
-    async ({ name }) => result(await getScreen(store, name)),
+    async ({ name, format }) => {
+      const screen = await getScreen(store, name);
+      if (format === 'markdown' && screen.ok) {
+        return text(toMarkdown(screen.value.spec, screen.value.issues));
+      }
+      return result(screen);
+    },
   );
 
   server.registerTool(
@@ -90,7 +103,11 @@ export function createServer({ catalog, store, version = '0.0.0' }: ServerOption
 }
 
 function json(value: unknown): CallToolResult {
-  return { content: [{ type: 'text', text: JSON.stringify(value, null, 2) }] };
+  return text(JSON.stringify(value, null, 2));
+}
+
+function text(value: string): CallToolResult {
+  return { content: [{ type: 'text', text: value }] };
 }
 
 function result<T>(value: Result<T, ToolError>): CallToolResult {

@@ -500,7 +500,7 @@ The intended agent flow, stated in the tool descriptions: `list_screens` → `ge
 anything unfamiliar → write the code → `validate_spec` on anything changed. Screens are read-only through MCP in
 v1. Contract tests run the server with an in-memory MCP client against fixture screens.
 
-`get_screen` returns JSON only until the Markdown and TSX exports land in M3. `get_component` flattens each prop
+`get_screen` returns JSON or Markdown; `tsx` is added with the TSX export. `get_component` flattens each prop
 for agents: the type as text, the allowed values of a closed list, the default, and `setInCode` for callbacks
 and other props a screen can't hold. It also gives the import line, from the catalog's npm source.
 
