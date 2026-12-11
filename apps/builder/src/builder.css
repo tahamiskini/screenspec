@@ -369,6 +369,7 @@ body,
 }
 
 .canvas {
+  position: relative;
   display: grid;
   align-content: start;
   gap: 12px;
@@ -536,7 +537,20 @@ body,
   pointer-events: none;
 }
 
-.node:has(> .issue-stamp) > .lockup-tab {
+/* Bare nodes (table parts) get their tab, quoins and stamp from one overlay layer (see BareOverlay). */
+.bare-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.bare-mark {
+  position: absolute;
+}
+
+.node:has(> .issue-stamp) > .lockup-tab,
+.bare-mark:has(> .issue-stamp) > .lockup-tab {
   right: 14px;
 }
 

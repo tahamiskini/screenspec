@@ -2,7 +2,7 @@ import { findNode, validate } from '@screen-builder/spec';
 import { describe, expect, it } from 'vitest';
 import { catalog, emptySpec } from '../catalog.ts';
 import { createEditorStore, isDirty, MERGE_WINDOW_MS } from './editor-store.ts';
-import { insertTarget, newNode } from './new-node.ts';
+import { addCommand, insertTarget, newNode } from './new-node.ts';
 
 function setup() {
   let time = 0;
@@ -107,6 +107,23 @@ describe('editor store', () => {
     store.getState().run({ type: 'removeNode', nodeId: id });
     expect(store.getState().selection).toBeNull();
     expect(store.getState().future).toEqual([]);
+  });
+
+  it('undoes a table cell and its new header cell in one step, and keeps the cell selected', () => {
+    const { store, add } = setup();
+    add('Table');
+    const before = store.getState().spec;
+    // n8, n9 are the body cells; adding after n9 widens the row past the two header cells
+    store.getState().select({ kind: 'node', id: 'n9' });
+    const { spec, selection } = store.getState();
+    store.getState().run(addCommand(spec, catalog, selection, 'TableTd'));
+
+    expect(findNode(store.getState().spec, 'n10')?.node.component).toBe('TableTd');
+    expect(findNode(store.getState().spec, 'n11')?.node.component).toBe('TableTh');
+    expect(store.getState().selection).toEqual({ kind: 'node', id: 'n10' });
+
+    store.getState().undo();
+    expect(store.getState().spec).toBe(before);
   });
 
   it('tracks unsaved changes', () => {

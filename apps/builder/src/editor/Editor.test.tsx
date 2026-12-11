@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { findNode } from '@screen-builder/spec';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderBuilder } from '../testing/render-builder.tsx';
@@ -58,6 +59,71 @@ describe('generated controls', () => {
     expect(screen.getByRole('heading', { name: 'Set in code' })).toBeTruthy();
     expect(screen.getByText('onChange').closest('.in-code')).toBeTruthy();
     expect(screen.queryByRole('switch', { name: /^onChange/ })).toBeNull();
+  });
+});
+
+describe('array props', () => {
+  it("edits a Select's options one per line and shows them on the canvas", async () => {
+    const builder = renderBuilder();
+    await addToMain(builder, 'Select');
+
+    const field = screen.getByRole('textbox', { name: 'data' });
+    await builder.user.clear(field);
+    await builder.user.type(field, 'Red{Enter}  Green {Enter}{Enter}Blue');
+    await builder.user.tab();
+
+    const node = findNode(builder.editor.getState().spec, 'n1')?.node;
+    expect(node?.props?.data).toEqual(['Red', 'Green', 'Blue']);
+
+    await builder.user.click(canvas().getByRole('combobox'));
+    const options = await screen.findAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual(['Red', 'Green', 'Blue']);
+  });
+
+  it('keeps the JSON editor for options that are not all strings', async () => {
+    const builder = renderBuilder();
+    await addToMain(builder, 'Select');
+    builder.editor
+      .getState()
+      .run({ type: 'setProp', nodeId: 'n1', prop: 'data', value: [{ value: 'a', label: 'A' }] });
+    await waitFor(() =>
+      expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'data' }).value).toContain(
+        '"label": "A"',
+      ),
+    );
+  });
+});
+
+describe('canvas markers', () => {
+  it('shows the tab on a selected table cell, which has no wrapper', async () => {
+    const builder = renderBuilder();
+    await addToMain(builder, 'Table');
+    builder.editor.getState().select({ kind: 'node', id: 'n8' });
+    expect(await canvas().findByText('TableTd · n8')).toBeTruthy();
+  });
+
+  it('shows the issue stamp on a table part with an issue', async () => {
+    const builder = renderBuilder();
+    await addToMain(builder, 'Table');
+    builder.editor.getState().run({ type: 'setProp', nodeId: 'n8', prop: 'nope', value: 1 });
+    expect(builder.editor.getState().issueCounts.get('n8')).toBeGreaterThan(0);
+    await waitFor(() =>
+      expect(document.querySelector('.bare-overlay .issue-stamp')?.textContent).toBe('1'),
+    );
+  });
+});
+
+describe('inline wrappers', () => {
+  it('makes a full-width Button take the row instead of sitting in an inline wrapper', async () => {
+    const builder = renderBuilder();
+    await addToMain(builder, 'Button');
+    const wrapper = () => canvas().getByRole('button').closest('.node');
+    expect(wrapper()?.hasAttribute('data-inline')).toBe(true);
+
+    builder.editor
+      .getState()
+      .run({ type: 'setProp', nodeId: 'n1', prop: 'fullWidth', value: true });
+    await waitFor(() => expect(wrapper()?.hasAttribute('data-inline')).toBe(false));
   });
 });
 

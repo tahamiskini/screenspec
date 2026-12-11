@@ -45,6 +45,12 @@ export function Editor() {
       }),
     // biome-ignore lint/correctness/useHookAtTopLevel: called as a hook by each canvas node
     useIssueCount: (id) => useEditor((state) => state.issueCounts.get(id) ?? 0),
+    useSelectedNodeId: () =>
+      // biome-ignore lint/correctness/useHookAtTopLevel: called as a hook by the canvas's bare-node overlay
+      useEditor((state) => (state.selection?.kind === 'node' ? state.selection.id : null)),
+    useIssueCounts: () =>
+      // biome-ignore lint/correctness/useHookAtTopLevel: called as a hook by the canvas's bare-node overlay
+      useEditor((state) => state.issueCounts),
     onSelectNode: (id) => store.getState().select({ kind: 'node', id }),
     onSelectRegion: (name) => store.getState().select({ kind: 'region', name }),
   }));

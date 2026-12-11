@@ -5,7 +5,7 @@ import { createElement } from 'react';
 import { catalog, componentMap } from '../catalog.ts';
 import { describeTarget } from '../editor/describe.ts';
 import { useEditor, useEditorStore } from '../editor/EditorContext.tsx';
-import { insertTarget, newNode, whyNotHere } from '../editor/new-node.ts';
+import { addCommand, insertTarget, whyNotHere } from '../editor/new-node.ts';
 
 const OTHER = 'Other';
 
@@ -42,8 +42,7 @@ export function ComponentCase() {
   function add(component: string) {
     const { spec, selection, run } = store.getState();
     if (whyNotHere(spec, catalog, selection, component)) return;
-    const node = newNode(spec, catalog, component);
-    run({ type: 'addNode', node, ...insertTarget(spec, catalog, selection, component) });
+    run(addCommand(spec, catalog, selection, component));
   }
 
   return (

@@ -148,9 +148,13 @@ export const mantineMap: ComponentMap = {
 
 `render` is used by the canvas and the live view. `import` is used by the TSX export. Optional builder hints:
 `preview` (props and text for the sample in the component list, or `false` for parts that only render inside
-their parent), `inline`, `starter` (what a new node starts with, e.g. a table's head and body rows) and `bare`
-(rendered without the canvas wrapper element, because a table only allows rows and cells inside it). A test
-checks that every
+their parent), `inline` (a boolean, or a function of the node's props: a Button is inline unless
+`fullWidth`), `starter` (what a new node starts with, e.g. a table's head and body rows), `headerCell` (the
+header counterpart of a body cell: `TableTd` names `TableTh`) and `bare` (rendered without the canvas wrapper
+element, because a table only allows rows and cells inside it; the selected tab and issue stamp of bare nodes
+are drawn by one overlay layer from the element's measured box). Adding a body cell that makes its row wider
+than the header row also adds a header cell at the same column position (clamped to the header row's length), in the same undo step. Removing a cell leaves the header cell.
+A test checks that every
 catalog component has an entry and every entry is in the catalog. The map is a separate, browser-safe entry
 (`@screen-builder/adapter-mantine/components`), because the adapter's main entry loads the TypeScript
 compiler. `screens-store` has a `/browser` entry for the same reason (names and types, no file access).
@@ -421,8 +425,9 @@ A Vite + React app. Its own interface uses Mantine; the canvas renders through t
 
 **Editor state is the spec.** State is `{ spec, selection, past, future }`, where the selection is a node,
 a region (for click-to-add) or nothing. Every change is a command
-(`addNode`, `removeNode`, `moveNode`, `shiftNode`, `setProp`, `setSlotText`, `setLayout`, `setName`) implemented as a pure function
-in `spec` (`(spec, command) → spec`). That gives undo and redo for free, makes edits testable without a
+(`addNode`, `removeNode`, `moveNode`, `shiftNode`, `setProp`, `setSlotText`, `setLayout`, `setName`, `batch`) implemented as a pure function
+in `spec` (`(spec, command) → spec`). `batch` applies a list of commands as one change, so one undo reverts
+them all (adding a table cell that widens its row also adds a header cell this way). That gives undo and redo for free, makes edits testable without a
 browser, and lets the CLI and future MCP writes reuse the same operations.
 
 **Zustand wraps the commands** ([ADR 24](adr/0024-builder-state.md)). One store per editor, created in a
@@ -437,16 +442,18 @@ The edited screen itself stays in the Zustand store; only commands change it.
 
 **The props panel is generated.** A dispatch table maps each `TypeNode` kind to a control:
 
-| Type                      | Control                                                 |
-| ------------------------- | ------------------------------------------------------- |
-| closed `enum`             | Select, or a segmented control for 4 values or fewer    |
-| open `enum`               | Autocomplete: suggested values plus free text           |
-| `boolean`                 | Switch                                                  |
-| `string`, `number`        | Text input, number input                                |
-| `literal`                 | Read-only value                                         |
-| text slot                 | Text input                                              |
-| component slot            | Drop zone on the canvas                                 |
-| `opaque` (callbacks, ...) | Not editable, with the reason ("callback: set in code") |
+| Type                      | Control                                                             |
+| ------------------------- | ------------------------------------------------------------------- |
+| closed `enum`             | Select, or a segmented control for 4 values or fewer                |
+| open `enum`               | Autocomplete: suggested values plus free text                       |
+| `boolean`                 | Switch                                                              |
+| `array` of strings        | Textarea, one option per line (JSON if the value holds other items) |
+| other `array`, `object`   | JSON editor                                                         |
+| `string`, `number`        | Text input, number input                                            |
+| `literal`                 | Read-only value                                                     |
+| text slot                 | Text input                                                          |
+| component slot            | Drop zone on the canvas                                             |
+| `opaque` (callbacks, ...) | Not editable, with the reason ("callback: set in code")             |
 
 A newly added component starts from its first Storybook example, plus the component map's `starter` content.
 
@@ -616,12 +623,9 @@ they arrive.
 | **M4** handoff and docs | `agent-docs` CLI command (writes a marked block into a project's `AGENTS.md` or `CLAUDE.md` with the MCP setup and agent flow), `diff` demo for scenario 5, README with architecture diagram and demo GIF, recorded Claude Code session implementing two saved screens | README published with the demo                                                              |
 | **v2**                  | shadcn/ui adapter (pluggability proof), accuracy harness, iframe canvas, MCP App preview, `save_screen` over MCP                                                                                                                                                       |                                                                                             |
 
-Gaps found in M2, to pick up in M3:
-
-- Array props such as Select's `data` have no control in the props panel; they can only be set in the JSON.
-- Table parts render bare, so they have no tab to select them by and no issue marker on the canvas.
-- Adding a cell to a body row doesn't add a matching header column.
-- Props like Button's `fullWidth` don't show on the canvas, likely because each node sits in an editor wrapper.
+The four gaps found in M2 are done: string-array props have a list control, table parts get their tab and
+issue marker from an overlay, a body cell that widens its row adds a header cell (header cells are not
+removed with body cells), and `inline` can depend on props so a full-width Button fills the row.
 
 ## 18. Risks and open questions
 

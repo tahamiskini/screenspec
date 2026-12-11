@@ -28,4 +28,13 @@ describe('mantineMap', () => {
       expect(`npm:${entry.import.from}`).toBe(catalog.designSystem.source);
     }
   });
+
+  it('lets a Button take the row when it is full width, and names real header cells', () => {
+    const { inline } = mantineMap.components.Button ?? {};
+    expect(typeof inline === 'function' && inline({})).toBe(true);
+    expect(typeof inline === 'function' && inline({ fullWidth: true })).toBe(false);
+    for (const entry of Object.values(mantineMap.components)) {
+      if (entry.headerCell) expect(mantineMap.components[entry.headerCell]).toBeDefined();
+    }
+  });
 });

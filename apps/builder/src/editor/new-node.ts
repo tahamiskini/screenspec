@@ -1,7 +1,11 @@
 import type { Catalog, SlotDef, StarterContent } from '@screen-builder/catalog';
 import {
+  applyCommand,
+  type Command,
   type Container,
+  type FoundNode,
   findNode,
+  isNode,
   LAYOUTS,
   nextNodeId,
   type Placement,
@@ -42,6 +46,93 @@ export function insertTarget(
     candidates[0] ??
     mainRegion(spec)
   );
+}
+
+/**
+ * The command a click on "Add <component>" runs. Usually one `addNode`. When the component has a header
+ * counterpart in the component map (a body cell) and the add makes its row wider than the header row, a
+ * header cell is added too, as a `batch` so one undo reverts both. The first command is the one the
+ * user asked for, so that node ends up selected.
+ */
+export function addCommand(
+  spec: Spec,
+  catalog: Catalog,
+  selection: Selection,
+  component: string,
+): Command {
+  const node = newNode(spec, catalog, component);
+  const add: Command = {
+    type: 'addNode',
+    node,
+    ...insertTarget(spec, catalog, selection, component),
+  };
+  const header = componentMap.components[component]?.headerCell;
+  if (header === undefined) return add;
+  const withCell = applyCommand(spec, add);
+  const extra = headerCellFor(withCell, catalog, node.id, header);
+  return extra ? { type: 'batch', commands: [add, extra] } : add;
+}
+
+/** An `addNode` for a header cell at the new cell's column, when the row of `cellId` outgrew it. */
+function headerCellFor(
+  spec: Spec,
+  catalog: Catalog,
+  cellId: string | undefined,
+  header: string,
+): Command | undefined {
+  const cell = cellId === undefined ? undefined : findNode(spec, cellId);
+  if (!cell || !('nodeId' in cell.container)) return undefined;
+  const { nodeId: rowId, slot } = cell.container;
+  const row = findNode(spec, rowId);
+  if (!row) return undefined;
+  const headerRow = findHeaderRow(spec, row, header);
+  if (!headerRow || headerRow.node.id === rowId) return undefined;
+  const headerSlot = headerRow.slot;
+  const width = (node: SpecNode, name: string) => (node.slots?.[name] ?? []).filter(isNode).length;
+  if (width(row.node, slot) <= width(headerRow.node, headerSlot)) return undefined;
+  // Same position among the row's cells, so columns stay aligned; clamped to the header row's length.
+  const position = (row.node.slots?.[slot] ?? []).slice(0, cell.index).filter(isNode).length;
+  const headerItems = headerRow.node.slots?.[headerSlot] ?? [];
+  const nodeIndexes = headerItems.flatMap((item, i) => (isNode(item) ? [i] : []));
+  return {
+    type: 'addNode',
+    container: { nodeId: headerRow.node.id ?? '', slot: headerSlot },
+    node: newNode(spec, catalog, header),
+    index: nodeIndexes[position] ?? headerItems.length,
+  };
+}
+
+/**
+ * The row holding the first `header` cell inside the nearest ancestor of `row` that has one (the table),
+ * with the slot those cells are in.
+ */
+function findHeaderRow(
+  spec: Spec,
+  row: FoundNode,
+  header: string,
+): { readonly node: SpecNode; readonly slot: string } | undefined {
+  let current: FoundNode | undefined = row;
+  while (current) {
+    const found = firstParentOf(current.node, header);
+    if (found) return found;
+    current = 'nodeId' in current.container ? findNode(spec, current.container.nodeId) : undefined;
+  }
+  return undefined;
+}
+
+function firstParentOf(
+  node: SpecNode,
+  component: string,
+): { readonly node: SpecNode; readonly slot: string } | undefined {
+  for (const [slot, items] of Object.entries(node.slots ?? {})) {
+    for (const item of items) {
+      if (!isNode(item)) continue;
+      if (item.component === component) return { node, slot };
+      const deeper = firstParentOf(item, component);
+      if (deeper) return deeper;
+    }
+  }
+  return undefined;
 }
 
 /**

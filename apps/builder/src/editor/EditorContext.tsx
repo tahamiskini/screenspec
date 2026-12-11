@@ -6,11 +6,18 @@ import { createEditorStore, type EditorState, type EditorStore } from './editor-
 
 const EditorContext = createContext<EditorStore | null>(null);
 
-/** Creates one editor store for the components inside. */
-export function EditorProvider({ children }: { children: ReactNode }) {
-  const [store] = useState(() =>
+/** Creates one editor store for the components inside, or uses the given one (tests drive it directly). */
+export function EditorProvider({
+  children,
+  store: given,
+}: {
+  children: ReactNode;
+  store?: EditorStore;
+}) {
+  const [created] = useState(() =>
     createEditorStore(emptySpec(), { validate: (spec) => validate(spec, catalog) }),
   );
+  const store = given ?? created;
   return <EditorContext.Provider value={store}>{children}</EditorContext.Provider>;
 }
 

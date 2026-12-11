@@ -45,6 +45,16 @@ const tablePart = (
   starter: { slots: { children } },
 });
 
+/** Table cells. A new body cell that widens its row also gets a header cell. */
+const tableCell = (
+  member: 'Th' | 'Td',
+  text: string,
+  headerCell?: string,
+): ComponentMapEntry<ElementType> => ({
+  ...tablePart(member, [text]),
+  ...(headerCell ? { headerCell } : {}),
+});
+
 /** Mantine components for the canvas, live view and TSX export. Safe to load in a browser. */
 export const mantineMap: ComponentMap<ElementType> = {
   designSystem: 'mantine',
@@ -76,8 +86,8 @@ export const mantineMap: ComponentMap<ElementType> = {
     TableThead: tablePart('Thead', [headRow]),
     TableTbody: tablePart('Tbody', [bodyRow]),
     TableTr: tablePart('Tr', [cell('TableTd', 'Cell')]),
-    TableTh: tablePart('Th', ['Column']),
-    TableTd: tablePart('Td', ['Cell']),
+    TableTh: tableCell('Th', 'Column'),
+    TableTd: tableCell('Td', 'Cell', 'TableTh'),
     Title: {
       render: Title,
       import: core('Title'),
@@ -92,7 +102,7 @@ export const mantineMap: ComponentMap<ElementType> = {
       render: Button,
       import: core('Button'),
       preview: { props: { size: 'xs' }, text: 'Button' },
-      inline: true,
+      inline: (props) => props.fullWidth !== true,
     },
     Badge: {
       render: Badge,

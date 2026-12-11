@@ -5,10 +5,11 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
-import { catalog } from '../catalog.ts';
+import { catalog, emptySpec } from '../catalog.ts';
 import { handleScreens } from '../dev-api.ts';
 import { Editor } from '../editor/Editor.tsx';
 import { EditorProvider } from '../editor/EditorContext.tsx';
+import { createEditorStore } from '../editor/editor-store.ts';
 import { createQueryClient } from '../screens-queries.ts';
 import { builderTheme } from '../theme.ts';
 
@@ -72,15 +73,17 @@ export function renderBuilder(options: RenderBuilderOptions = {}) {
   });
   vi.stubGlobal('confirm', () => true);
 
+  const editor = createEditorStore(emptySpec(), { validate: (spec) => validate(spec, catalog) });
   const user = userEvent.setup();
   const result = render(
     <MantineProvider theme={builderTheme} env="test">
       <QueryClientProvider client={createQueryClient()}>
-        <EditorProvider>
+        <EditorProvider store={editor}>
           <Editor />
         </EditorProvider>
       </QueryClientProvider>
     </MantineProvider>,
   );
-  return { ...result, store, user };
+  /** `store` is the saved screens; `editor` is the editor state. */
+  return { ...result, store, editor, user };
 }

@@ -154,6 +154,13 @@ function mergeKey(command: Command): string | null {
 }
 
 function selectionAfter(command: Command, selection: Selection): Selection {
+  if (command.type === 'batch') {
+    // From the last command back, so the first one (the node the user asked for) wins.
+    return command.commands.reduceRight<Selection>(
+      (current, inner) => selectionAfter(inner, current),
+      selection,
+    );
+  }
   if (command.type === 'addNode' && command.node.id) {
     return { kind: 'node', id: command.node.id };
   }

@@ -32,6 +32,8 @@ export type Command =
       readonly slot: string;
       readonly text: string;
     }
+  /** Several commands applied in order as one change, so one undo reverts them all. */
+  | { readonly type: 'batch'; readonly commands: readonly Command[] }
   | { readonly type: 'setLayout'; readonly layout: string }
   /** The screen's title, e.g. "Login". */
   | { readonly type: 'setName'; readonly name: string };
@@ -55,6 +57,7 @@ const HANDLERS: CommandHandlers = {
       const items: readonly SlotItem[] = text === '' ? [] : [text];
       return { ...node, slots: { ...node.slots, [slot]: items } };
     }),
+  batch: (spec, { commands }) => commands.reduce(applyCommand, spec),
   setLayout: setLayout,
   setName: (spec, { name }) => (spec.name === name ? spec : { ...spec, name }),
 };

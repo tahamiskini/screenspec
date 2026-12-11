@@ -2,7 +2,7 @@ import { applyCommand, findNode, type Spec, validate } from '@screen-builder/spe
 import { describe, expect, it } from 'vitest';
 import { catalog, emptySpec } from '../catalog.ts';
 import type { Selection } from './editor-store.ts';
-import { insertTarget, newNode, whyNotHere } from './new-node.ts';
+import { addCommand, insertTarget, newNode, whyNotHere } from './new-node.ts';
 
 /** Adds a component where a click would, and returns the new spec and the node's id. */
 function add(spec: Spec, component: string, selection: Selection = null) {
@@ -92,5 +92,73 @@ describe('insertTarget and whyNotHere', () => {
   it('finds no problem where a component fits', () => {
     expect(whyNotHere(table, catalog, select('n8'), 'Badge')).toBeUndefined();
     expect(whyNotHere(table, catalog, null, 'Card')).toBeUndefined();
+  });
+});
+
+describe('addCommand', () => {
+  // n1 Table › n2 Thead › n3 Tr › n4, n5 Th; n6 Tbody › n7 Tr › n8, n9 Td
+  const table = add(emptySpec(), 'Table').spec;
+  const widths = (spec: Spec, row: string) =>
+    (findNode(spec, row)?.node.slots?.children ?? []).length;
+
+  const cases: {
+    name: string;
+    selection: Selection;
+    component: string;
+    bodyRow: number;
+    head: number;
+  }[] = [
+    {
+      name: 'a cell that widens its row adds a header cell',
+      selection: select('n9'),
+      component: 'TableTd',
+      bodyRow: 3,
+      head: 3,
+    },
+    {
+      name: 'a header cell adds nothing',
+      selection: select('n5'),
+      component: 'TableTh',
+      bodyRow: 2,
+      head: 3,
+    },
+    {
+      name: 'a cell in a new row of equal width adds nothing',
+      selection: select('n6'),
+      component: 'TableTr',
+      bodyRow: 2,
+      head: 2,
+    },
+  ];
+
+  it.each(cases)('$name', ({ selection, component, bodyRow, head }) => {
+    const command = addCommand(table, catalog, selection, component);
+    const next = applyCommand(table, command);
+    expect(widths(next, 'n7')).toBe(component === 'TableTh' ? 2 : bodyRow);
+    expect(widths(next, 'n3')).toBe(head);
+    expect(validate(next, catalog)).toEqual([]);
+  });
+
+  it('adds the header cell at the same column as a cell inserted in the middle', () => {
+    const ids = (spec: Spec, row: string) =>
+      (findNode(spec, row)?.node.slots?.children ?? []).map((item) =>
+        typeof item === 'string' ? item : item.id,
+      );
+    const next = applyCommand(table, addCommand(table, catalog, select('n8'), 'TableTd'));
+    expect(ids(next, 'n7')).toEqual(['n8', 'n10', 'n9']);
+    expect(ids(next, 'n3')).toEqual(['n4', 'n11', 'n5']);
+  });
+
+  it('does not add a header cell while the row still fits the header', () => {
+    const wide = applyCommand(table, addCommand(table, catalog, select('n9'), 'TableTd'));
+    // Remove the new body cell: the header stays, and adding again fills it, not a fourth column
+    const trimmed = applyCommand(wide, { type: 'removeNode', nodeId: 'n10' });
+    expect(widths(trimmed, 'n3')).toBe(3);
+    const again = applyCommand(trimmed, addCommand(trimmed, catalog, select('n9'), 'TableTd'));
+    expect(widths(again, 'n3')).toBe(3);
+  });
+
+  it('is a single addNode for components without a header counterpart', () => {
+    expect(addCommand(table, catalog, null, 'Button').type).toBe('addNode');
   });
 });

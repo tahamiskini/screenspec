@@ -57,7 +57,7 @@ const CONTROLS: TypeHandlers<Control> = {
     }
     return JsonControl;
   },
-  array: () => JsonControl,
+  array: (node) => (acceptsString(node.items) ? StringListControl : JsonControl),
   object: () => JsonControl,
   record: () => JsonControl,
   ref: () => JsonControl,
@@ -198,6 +198,51 @@ function SuggestControl({
   );
 }
 
+/**
+ * An array whose items can be plain strings: one item per line. A value with anything else in it (e.g.
+ * Select's `{ value, label }` items) keeps the JSON editor, so no data is lost.
+ */
+function StringListControl(props: ControlProps) {
+  const { value } = props;
+  if (value !== undefined && !(Array.isArray(value) && value.every((v) => typeof v === 'string'))) {
+    return <JsonControl {...props} />;
+  }
+  const text = (value as readonly string[] | undefined)?.join('\n') ?? '';
+  // The key resets the draft when the value changes from outside (undo, another node), without an effect.
+  return <StringListEditor key={text} text={text} {...props} />;
+}
+
+function StringListEditor({
+  text,
+  label,
+  onChange,
+  placeholder,
+  description,
+  error,
+}: ControlProps & { readonly text: string }) {
+  const [draft, setDraft] = useState(text);
+  return (
+    <Textarea
+      size="xs"
+      autosize
+      minRows={2}
+      label={label}
+      description={description}
+      placeholder={placeholder ?? 'One option per line'}
+      error={error}
+      value={draft}
+      onChange={(event) => setDraft(event.currentTarget.value)}
+      onBlur={() => {
+        const items = draft
+          .split('\n')
+          .map((line) => line.trim())
+          .filter((line) => line !== '');
+        onChange(items.length > 0 ? items : undefined);
+      }}
+    />
+  );
+}
+
 /** Objects and arrays, edited as JSON. Applied when the text is valid JSON and the field loses focus. */
 function JsonControl(props: ControlProps) {
   const text = props.value === undefined ? '' : JSON.stringify(props.value, null, 2);
@@ -280,6 +325,13 @@ function listValues(type: TypeNode): (string | number | boolean)[] {
     return [...new Set(type.members.flatMap(listValues))];
   }
   return [];
+}
+
+function acceptsString(type: TypeNode): boolean {
+  return (
+    type.kind === 'string' ||
+    (type.kind === 'union' && type.members.some((member) => acceptsString(member)))
+  );
 }
 
 function hasKind(type: TypeNode, kind: TypeNode['kind']): boolean {

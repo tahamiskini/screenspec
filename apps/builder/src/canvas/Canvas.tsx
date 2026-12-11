@@ -1,5 +1,12 @@
-import type { SlotDef } from '@screen-builder/catalog';
-import { isNode, LAYOUTS, type SlotItem, type Spec, type SpecNode } from '@screen-builder/spec';
+import type { ComponentMapEntry, SlotDef } from '@screen-builder/catalog';
+import {
+  findNode,
+  isNode,
+  LAYOUTS,
+  type SlotItem,
+  type Spec,
+  type SpecNode,
+} from '@screen-builder/spec';
 import {
   createContext,
   createElement,
@@ -7,6 +14,9 @@ import {
   memo,
   type ReactNode,
   useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
 } from 'react';
 import { catalog, componentMap } from '../catalog.ts';
 import { NodeErrorBoundary } from './NodeErrorBoundary.tsx';
@@ -22,6 +32,8 @@ export interface CanvasEditing {
   readonly useNodeSelected: (id: string) => boolean;
   readonly useRegionState: (name: string) => RegionState;
   readonly useIssueCount: (id: string) => number;
+  readonly useSelectedNodeId: () => string | null;
+  readonly useIssueCounts: () => ReadonlyMap<string, number>;
   readonly onSelectNode: (id: string) => void;
   readonly onSelectRegion: (name: string) => void;
 }
@@ -49,6 +61,7 @@ export function Canvas({ spec, editing }: { spec: Spec; editing?: CanvasEditing 
           </section>
         ),
       )}
+      {editing && <BareOverlay spec={spec} />}
     </div>
   );
   return editing ? (
@@ -124,6 +137,7 @@ function BareNode({ node, id }: { node: SpecNode; id: string }) {
   const issues = editing.useIssueCount(id);
   return renderComponent(node, true, {
     className: 'node-bare',
+    'data-node-id': id,
     'data-selected': selected || undefined,
     'data-issues': issues > 0 || undefined,
     title:
@@ -137,6 +151,134 @@ function BareNode({ node, id }: { node: SpecNode; id: string }) {
   });
 }
 
+function isInline(
+  entry: ComponentMapEntry<unknown> | undefined,
+  props: SpecNode['props'],
+): boolean {
+  const inline = entry?.inline;
+  return typeof inline === 'function' ? inline(props ?? {}) : (inline ?? false);
+}
+
+/** A selected or flagged bare node, with its box relative to the canvas. */
+interface BareMark {
+  readonly id: string;
+  readonly component: string;
+  readonly selected: boolean;
+  readonly issues: number;
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * The tab, corner marks and issue stamp for bare nodes (table parts), which can't hold them. One layer
+ * over the canvas draws them from each element's measured box, so they look like the ones on wrapped
+ * nodes. The effect measures the DOM, which render can't; it re-measures on every spec, selection or
+ * issue change and when the canvas or a marked element resizes or scrolls.
+ */
+function BareOverlay({ spec }: { spec: Spec }) {
+  const editing = useEditing();
+  const selectedId = editing.useSelectedNodeId();
+  const issueCounts = editing.useIssueCounts();
+  const layer = useRef<HTMLDivElement>(null);
+  const [marks, setMarks] = useState<readonly BareMark[]>([]);
+
+  // spec is read for component names, and a change to it also moves the elements
+  useLayoutEffect(() => {
+    const element = layer.current;
+    const canvas = element?.parentElement;
+    if (!element || !canvas) return;
+    const measure = () => {
+      const origin = element.getBoundingClientRect();
+      const next: BareMark[] = [];
+      const targets: Element[] = [];
+      for (const target of canvas.querySelectorAll('[data-node-id]')) {
+        const id = target.getAttribute('data-node-id') ?? '';
+        const issues = issueCounts.get(id) ?? 0;
+        const selected = id === selectedId;
+        if (!selected && issues === 0) continue;
+        const box = target.getBoundingClientRect();
+        targets.push(target);
+        next.push({
+          id,
+          component: findNode(spec, id)?.node.component ?? '',
+          selected,
+          issues,
+          left: box.left - origin.left,
+          top: box.top - origin.top,
+          width: box.width,
+          height: box.height,
+        });
+      }
+      setMarks((previous) => (sameMarks(previous, next) ? previous : next));
+      return targets;
+    };
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(canvas);
+    for (const target of measure()) observer?.observe(target);
+    window.addEventListener('resize', measure);
+    canvas.addEventListener('scroll', measure, true);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+      canvas.removeEventListener('scroll', measure, true);
+    };
+  }, [spec, selectedId, issueCounts]);
+
+  return (
+    <div ref={layer} className="bare-overlay" aria-hidden="true">
+      {marks.map((mark) => (
+        <div
+          key={mark.id}
+          className="bare-mark"
+          style={{ left: mark.left, top: mark.top, width: mark.width, height: mark.height }}
+        >
+          {mark.selected && (
+            <>
+              <span className="lockup-tab">
+                {mark.component} · {mark.id}
+              </span>
+              <span className="quoin quoin-tl" />
+              <span className="quoin quoin-tr" />
+              <span className="quoin quoin-bl" />
+              <span className="quoin quoin-br" />
+            </>
+          )}
+          {mark.issues > 0 && (
+            <span
+              className="issue-stamp"
+              title={`${mark.issues} issue${mark.issues === 1 ? '' : 's'}`}
+            >
+              {mark.issues}
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function sameMarks(a: readonly BareMark[], b: readonly BareMark[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((mark, index) => {
+      const other = b[index];
+      return (
+        other !== undefined &&
+        mark.id === other.id &&
+        mark.component === other.component &&
+        mark.selected === other.selected &&
+        mark.issues === other.issues &&
+        mark.left === other.left &&
+        mark.top === other.top &&
+        mark.width === other.width &&
+        mark.height === other.height
+      );
+    })
+  );
+}
+
 function EditableNode({ node, id, content }: { node: SpecNode; id: string; content: ReactNode }) {
   const editing = useEditing();
   const selected = editing.useNodeSelected(id);
@@ -148,7 +290,7 @@ function EditableNode({ node, id, content }: { node: SpecNode; id: string; conte
     <div
       className="node"
       data-selected={selected || undefined}
-      data-inline={entry?.inline || undefined}
+      data-inline={isInline(entry, node.props) || undefined}
       data-unknown={entry ? undefined : true}
       onClick={(event) => {
         event.stopPropagation();

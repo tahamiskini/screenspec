@@ -23,8 +23,17 @@ export interface ComponentMapEntry<Render> {
   readonly preview?:
     | { readonly props?: Readonly<Record<string, unknown>>; readonly text?: string }
     | false;
-  /** Whether the component flows inline (like a button) rather than taking a full row. */
-  readonly inline?: boolean;
+  /**
+   * Whether the component flows inline (like a button) rather than taking a full row. A function decides
+   * from the node's props, e.g. a button that is `fullWidth` takes the row.
+   */
+  readonly inline?: boolean | ((props: Readonly<Record<string, unknown>>) => boolean);
+  /**
+   * The header counterpart of a body cell (`TableTh` for `TableTd`). Adding this component to a row that
+   * then has more cells than the header row also adds a header cell, in the same undo step. Removing a
+   * cell never removes a header cell.
+   */
+  readonly headerCell?: string;
   /** What a newly added node starts with, e.g. a table's head and body. The builder adds the ids. */
   readonly starter?: StarterContent;
   /**
