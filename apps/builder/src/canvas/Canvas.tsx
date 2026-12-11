@@ -7,9 +7,11 @@ import {
   type Spec,
   type SpecNode,
 } from '@screen-builder/spec';
+import { IconGripVertical } from '@tabler/icons-react';
 import {
   createContext,
   createElement,
+  type HTMLAttributes,
   type MouseEvent,
   memo,
   type ReactNode,
@@ -34,8 +36,23 @@ export interface CanvasEditing {
   readonly useIssueCount: (id: string) => number;
   readonly useSelectedNodeId: () => string | null;
   readonly useIssueCounts: () => ReadonlyMap<string, number>;
+  readonly useNodeDrag: (id: string) => NodeDrag;
   readonly onSelectNode: (id: string) => void;
   readonly onSelectRegion: (name: string) => void;
+}
+
+/**
+ * What a node needs to be dragged, from the editor's drag and drop (the canvas itself doesn't know the
+ * library). A press anywhere on the node starts a pointer drag; the handle starts a keyboard one.
+ */
+export interface NodeDrag {
+  readonly setNodeRef: (element: HTMLElement | null) => void;
+  readonly setHandleRef: (element: HTMLElement | null) => void;
+  /** Spread on the node's element. */
+  readonly bodyProps: HTMLAttributes<HTMLElement>;
+  /** Spread on the move handle. */
+  readonly handleProps: HTMLAttributes<HTMLElement>;
+  readonly dragging: boolean;
 }
 
 const EditingContext = createContext<CanvasEditing | null>(null);
@@ -78,6 +95,7 @@ function EditableRegion({ name, items }: { name: string; items: readonly SlotIte
     <section
       className="region region-editing"
       data-state={state}
+      data-dnd-region={name}
       style={{ gridArea: name }}
       // biome-ignore lint/a11y/noNoninteractiveTabindex: a region is selectable from the keyboard, like a node
       tabIndex={0}
@@ -135,9 +153,14 @@ function BareNode({ node, id }: { node: SpecNode; id: string }) {
   const editing = useEditing();
   const selected = editing.useNodeSelected(id);
   const issues = editing.useIssueCount(id);
+  const drag = editing.useNodeDrag(id);
   return renderComponent(node, true, {
+    ...drag.bodyProps,
+    ref: drag.setNodeRef,
     className: 'node-bare',
     'data-node-id': id,
+    'data-dnd-node': id,
+    'data-dragging': drag.dragging || undefined,
     'data-selected': selected || undefined,
     'data-issues': issues > 0 || undefined,
     title:
@@ -284,11 +307,16 @@ function EditableNode({ node, id, content }: { node: SpecNode; id: string; conte
   const selected = editing.useNodeSelected(id);
   const issues = editing.useIssueCount(id);
   const entry = componentMap.components[node.component];
+  const drag = editing.useNodeDrag(id);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: canvas selection; the props panel is the accessible editor
     // biome-ignore lint/a11y/useKeyWithClickEvents: same as above
     <div
+      {...drag.bodyProps}
+      ref={drag.setNodeRef}
       className="node"
+      data-dnd-node={id}
+      data-dragging={drag.dragging || undefined}
       data-selected={selected || undefined}
       data-inline={isInline(entry, node.props) || undefined}
       data-unknown={entry ? undefined : true}
@@ -297,7 +325,8 @@ function EditableNode({ node, id, content }: { node: SpecNode; id: string; conte
         editing.onSelectNode(id);
       }}
       // Tabbing into a real component (a button, an input) selects it, so the canvas works without a mouse.
-      onFocusCapture={(event) => {
+      // Bubbling, not capturing, so the innermost node wins over the ones around it.
+      onFocus={(event) => {
         event.stopPropagation();
         editing.onSelectNode(id);
       }}
@@ -307,6 +336,16 @@ function EditableNode({ node, id, content }: { node: SpecNode; id: string; conte
         <>
           <span className="lockup-tab">
             {node.component} · {id}
+            <button
+              type="button"
+              className="drag-handle"
+              ref={drag.setHandleRef}
+              aria-label={`Move ${node.component} ${id}`}
+              aria-roledescription="draggable"
+              {...drag.handleProps}
+            >
+              <IconGripVertical size={12} stroke={2} aria-hidden />
+            </button>
           </span>
           <span className="quoin quoin-tl" />
           <span className="quoin quoin-tr" />

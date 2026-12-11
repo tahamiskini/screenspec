@@ -8,6 +8,7 @@ import { IssuesDock } from '../panels/IssuesDock.tsx';
 import { PropsPanel } from '../panels/PropsPanel.tsx';
 import { Toolbar } from '../panels/Toolbar.tsx';
 import { regionOf } from './describe.ts';
+import { DragAndDrop, useNodeDrag } from './dnd.tsx';
 import { useEditor, useEditorStore } from './EditorContext.tsx';
 
 /** Wraps one region of the builder so that a crash there leaves the other regions usable. */
@@ -51,6 +52,7 @@ export function Editor() {
     useIssueCounts: () =>
       // biome-ignore lint/correctness/useHookAtTopLevel: called as a hook by the canvas's bare-node overlay
       useEditor((state) => state.issueCounts),
+    useNodeDrag,
     onSelectNode: (id) => store.getState().select({ kind: 'node', id }),
     onSelectRegion: (name) => store.getState().select({ kind: 'region', name }),
   }));
@@ -71,41 +73,43 @@ export function Editor() {
   ]);
 
   return (
-    <div className="editor">
-      <Guarded panel="The toolbar">
-        <Toolbar />
-      </Guarded>
-      <aside className="panel panel-left" aria-label="Components">
-        <Guarded panel="The component list">
-          <ComponentCase />
+    <DragAndDrop>
+      <div className="editor">
+        <Guarded panel="The toolbar">
+          <Toolbar />
         </Guarded>
-      </aside>
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape does the same from the keyboard */}
-      <main
-        className="forme"
-        aria-label="Canvas"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) {
-            store.getState().select(null);
-          }
-        }}
-      >
-        <div className="sheet">
-          <Guarded panel="The canvas">
-            <Canvas spec={spec} editing={editing} />
+        <aside className="panel panel-left" aria-label="Components">
+          <Guarded panel="The component list">
+            <ComponentCase />
           </Guarded>
-        </div>
-      </main>
-      <aside className="panel panel-right" aria-label="Properties and issues">
-        <div className="props-scroll">
-          <Guarded panel="The props panel">
-            <PropsPanel />
+        </aside>
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape does the same from the keyboard */}
+        <main
+          className="forme"
+          aria-label="Canvas"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              store.getState().select(null);
+            }
+          }}
+        >
+          <div className="sheet">
+            <Guarded panel="The canvas">
+              <Canvas spec={spec} editing={editing} />
+            </Guarded>
+          </div>
+        </main>
+        <aside className="panel panel-right" aria-label="Properties and issues">
+          <div className="props-scroll">
+            <Guarded panel="The props panel">
+              <PropsPanel />
+            </Guarded>
+          </div>
+          <Guarded panel="The issues list">
+            <IssuesDock />
           </Guarded>
-        </div>
-        <Guarded panel="The issues list">
-          <IssuesDock />
-        </Guarded>
-      </aside>
-    </div>
+        </aside>
+      </div>
+    </DragAndDrop>
   );
 }

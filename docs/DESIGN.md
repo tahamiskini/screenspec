@@ -461,7 +461,35 @@ A newly added component starts from its first Storybook example, plus the compon
 buttons. The component list dims components that don't fit where a click would add them, with the reason
 (`TableTr must be placed directly inside TableThead or TableTbody.`); the check is the validator's own
 (`placementProblems`). With a node selected, a click tries inside it first, then right after it, so with a
-table cell selected, a cell goes after it and a badge inside it. Drag and drop with dnd-kit is added in M3 on the same commands, so it changes input, not logic.
+table cell selected, a cell goes after it and a badge inside it.
+
+**Drag and drop** ([ADR 25](adr/0025-drag-and-drop-with-dnd-kit-core.md)) is a second way to choose the same
+commands, so it changes input, not logic. A component dragged from the list runs the add a click would
+(`addCommandAt`, header cell included) and is selected; a node dragged on the canvas runs `moveNode`. Either
+is one undo step.
+
+- _Sensors._ The pointer starts a drag after 4px, so a plain click still selects. A press anywhere on a node
+  drags it, and so does a press on a component in the list. The keyboard sensor starts from the move handle on
+  a selected node's tab (Space to lift, arrows to move, Space to drop, Escape to cancel), because the node
+  itself holds real inputs where Space must stay typing. In the list, the Add button stays the keyboard way,
+  and the move up/down buttons stay too.
+- _Targets._ `editor/drop-target.ts` is pure: from the spec, the catalog, the pointer and the measured boxes
+  of the nodes and regions, it returns the container and index. The deepest component slot under the pointer
+  is tried first, then the slots around it, then the region; the first that allows the component wins, so a
+  table row dropped on a cell lands in the body. Inside a container the index comes from the pointer against
+  each child's midpoint along the flow (a column or a row, told from the children's boxes). An empty
+  container gets index 0. A node can't go into itself or its own descendants.
+- _Rules._ Whether a component fits is `placementProblems`, the validator's own check. If no container
+  under the pointer allows it, the drop zone shows the reason in red, the cursor says not allowed, and
+  dropping does nothing. Dropping a node where it already is also does nothing.
+- _Feedback._ A line shows the insertion point, an empty container is outlined, and a `DragOverlay` shows the
+  component's name, with a sample when it comes from the list. Moves and drops are announced through dnd-kit's
+  live region in plain words ("Moved Button into Card n2, position 2.").
+- _Table parts_ (bare nodes) are draggable by pointer through the same hook, spread onto the table element,
+  and are valid targets. They have no wrapper to hold a handle, so the keyboard way for them is the move
+  buttons.
+- The canvas knows nothing of dnd-kit: the editor passes a `useNodeDrag` hook in `CanvasEditing`, so the
+  read-only live view has no drag code on its path.
 
 **Isolation.** Each canvas node renders inside an error boundary. A component that throws on bad props shows
 an inline error instead of blanking the canvas. Each panel (toolbar, component list, canvas, props panel,
@@ -619,13 +647,15 @@ they arrive.
 | **M0**                  | Workspace skeleton: pnpm, TypeScript 6, Vitest, Biome, package boundaries. The v0 spike moves to `spike/v0/` and is deleted once M1 covers what it found                                                                                                               | `pnpm test` and `pnpm lint` run on empty packages                                           |
 | **M1** vertical slice   | Mantine `Card`, `Title`, `Button` through every layer: extract, curate, catalog, validator, `single-column` layout, builder with click-to-add and generated props panel, save to `screens/`, MCP `list_screens` + `get_screen` + `get_component` + `validate_spec`     | You build a login screen in the builder, save it, and Claude Code implements it through MCP |
 | **M2** catalog (done)   | 10 components plus compounds (`Table.*`, `Card.Section`) and containment. `apps/storybook` and `storybook-source`: categories, descriptions, examples. All 3 layouts                                                                                                   | Golden tests, clean curation report, the builder's component list comes from Storybook      |
-| **M3** builder          | Drag and drop (dnd-kit), undo/redo, issues shown on nodes, live view page, Markdown + TSX + JSON Schema exports, Playwright smoke test                                                                                                                                 | Exported TSX compiles; the full flow passes the smoke test                                  |
+| **M3** builder          | Undo/redo, issues shown on nodes, live view page, Markdown + TSX + JSON Schema exports, Playwright smoke test                                                                                                                                                          | Exported TSX compiles; the full flow passes the smoke test                                  |
 | **M4** handoff and docs | `agent-docs` CLI command (writes a marked block into a project's `AGENTS.md` or `CLAUDE.md` with the MCP setup and agent flow), `diff` demo for scenario 5, README with architecture diagram and demo GIF, recorded Claude Code session implementing two saved screens | README published with the demo                                                              |
 | **v2**                  | shadcn/ui adapter (pluggability proof), accuracy harness, iframe canvas, MCP App preview, `save_screen` over MCP                                                                                                                                                       |                                                                                             |
 
 The four gaps found in M2 are done: string-array props have a list control, table parts get their tab and
 issue marker from an overlay, a body cell that widens its row adds a header cell (header cells are not
 removed with body cells), and `inline` can depend on props so a full-width Button fills the row.
+
+Drag and drop (§10) is done in M3: from the list, moving nodes, table parts, keyboard and announcements.
 
 ## 18. Risks and open questions
 

@@ -38,7 +38,7 @@ reviewed in git. A read-only live view (`/view/<name>`) is used to share a scree
 - Live validation issues with paths, allowed values and "did you mean" suggestions.
 - The builder's own UI uses Mantine (confirmed by the user). The canvas renders the design system's
   components; it will move into an iframe when a second design system arrives.
-- Not yet: drag and drop (M3), exports in the UI, more than Card, Title and Button.
+- Not yet: exports in the UI, more than Card, Title and Button.
 
 ## Product Principles
 

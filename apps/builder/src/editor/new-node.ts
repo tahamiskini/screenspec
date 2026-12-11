@@ -42,17 +42,14 @@ export function insertTarget(
   const candidates = targetsFor(spec, catalog, selection);
   if (component === undefined) return candidates[0] ?? mainRegion(spec);
   return (
-    candidates.find((target) => problemAt(spec, catalog, target, component) === undefined) ??
+    candidates.find((target) => whyNotAt(spec, catalog, target, component) === undefined) ??
     candidates[0] ??
     mainRegion(spec)
   );
 }
 
 /**
- * The command a click on "Add <component>" runs. Usually one `addNode`. When the component has a header
- * counterpart in the component map (a body cell) and the add makes its row wider than the header row, a
- * header cell is added too, as a `batch` so one undo reverts both. The first command is the one the
- * user asked for, so that node ends up selected.
+ * The command a click on "Add <component>" runs: {@link addCommandAt} where the selection says.
  */
 export function addCommand(
   spec: Spec,
@@ -60,12 +57,23 @@ export function addCommand(
   selection: Selection,
   component: string,
 ): Command {
+  return addCommandAt(spec, catalog, insertTarget(spec, catalog, selection, component), component);
+}
+
+/**
+ * The command that adds a component at an explicit place (a click's target, or where it was dropped).
+ * Usually one `addNode`. When the component has a header counterpart in the component map (a body cell)
+ * and the add makes its row wider than the header row, a header cell is added too, as a `batch` so one
+ * undo reverts both. The first command is the one the user asked for, so that node ends up selected.
+ */
+export function addCommandAt(
+  spec: Spec,
+  catalog: Catalog,
+  target: InsertTarget,
+  component: string,
+): Command {
   const node = newNode(spec, catalog, component);
-  const add: Command = {
-    type: 'addNode',
-    node,
-    ...insertTarget(spec, catalog, selection, component),
-  };
+  const add: Command = { type: 'addNode', node, ...target };
   const header = componentMap.components[component]?.headerCell;
   if (header === undefined) return add;
   const withCell = applyCommand(spec, add);
@@ -145,7 +153,7 @@ export function whyNotHere(
   selection: Selection,
   component: string,
 ): string | undefined {
-  return problemAt(spec, catalog, insertTarget(spec, catalog, selection, component), component);
+  return whyNotAt(spec, catalog, insertTarget(spec, catalog, selection, component), component);
 }
 
 function targetsFor(spec: Spec, catalog: Catalog, selection: Selection): InsertTarget[] {
@@ -169,7 +177,8 @@ function mainRegion(spec: Spec): InsertTarget {
   return { container: { region: main } };
 }
 
-function problemAt(
+/** Why a component can't go at an explicit place, or undefined when it fits. */
+export function whyNotAt(
   spec: Spec,
   catalog: Catalog,
   target: InsertTarget,
@@ -239,7 +248,7 @@ function starterSlots(
 }
 
 /** The slot that holds components, preferring `children`. */
-function componentSlot(slots: Readonly<Record<string, SlotDef>>): string | undefined {
+export function componentSlot(slots: Readonly<Record<string, SlotDef>>): string | undefined {
   const accepts = ([, slot]: [string, SlotDef]) => slot.accepts !== 'text' && slot.multiple;
   const entries = Object.entries(slots).filter(accepts);
   return entries.find(([name]) => name === 'children')?.[0] ?? entries[0]?.[0];

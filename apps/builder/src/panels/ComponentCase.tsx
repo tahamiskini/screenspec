@@ -1,11 +1,12 @@
 import { Text, UnstyledButton } from '@mantine/core';
 import type { ComponentDef } from '@screen-builder/catalog';
 import { IconArrowDownRight, IconPlus } from '@tabler/icons-react';
-import { createElement } from 'react';
-import { catalog, componentMap } from '../catalog.ts';
+import { catalog } from '../catalog.ts';
 import { describeTarget } from '../editor/describe.ts';
+import { useComponentDrag } from '../editor/dnd.tsx';
 import { useEditor, useEditorStore } from '../editor/EditorContext.tsx';
 import { addCommand, insertTarget, whyNotHere } from '../editor/new-node.ts';
+import { ComponentSample } from './ComponentSample.tsx';
 
 const OTHER = 'Other';
 
@@ -57,46 +58,14 @@ export function ComponentCase() {
         <section key={category} className="case-group" aria-label={category}>
           <h3 className="caps case-group-head">{category}</h3>
           <div className="case-grid">
-            {components.map((component) => {
-              const entry = componentMap.components[component.name];
-              const problem = problems.get(component.name);
-              return (
-                <div
-                  key={component.name}
-                  className="compartment"
-                  data-unavailable={problem ? true : undefined}
-                  title={problem}
-                >
-                  <span className="compartment-sample" aria-hidden inert>
-                    {entry?.preview === false ? (
-                      // Parts only render inside their parent, so the sample is their name in code
-                      <code className="compartment-symbol">{component.origin.symbol}</code>
-                    ) : (
-                      entry &&
-                      createElement(
-                        entry.render,
-                        { ...entry.preview?.props },
-                        // Inputs take no children, so only components with a children slot get text
-                        entry.preview?.text ??
-                          (component.slots.children ? component.name : undefined),
-                      )
-                    )}
-                  </span>
-                  {/* The button's hit area covers the whole compartment (see .compartment-add::after). */}
-                  <UnstyledButton
-                    className="compartment-add"
-                    onClick={() => add(component.name)}
-                    aria-label={`Add ${component.name}`}
-                    // Still focusable, so keyboard users can reach it and hear why it can't be added here
-                    aria-disabled={problem ? true : undefined}
-                    aria-description={problem}
-                  >
-                    {component.name}
-                    <IconPlus size={14} stroke={2} className="compartment-plus" />
-                  </UnstyledButton>
-                </div>
-              );
-            })}
+            {components.map((component) => (
+              <Compartment
+                key={component.name}
+                component={component}
+                problem={problems.get(component.name)}
+                onAdd={add}
+              />
+            ))}
           </div>
         </section>
       ))}
@@ -107,6 +76,48 @@ export function ComponentCase() {
           {target}
         </p>
       </div>
+    </div>
+  );
+}
+
+/**
+ * One component in the list: a sample, with a button that adds it where a click goes. Dragging the
+ * compartment drops it where the pointer lets go.
+ */
+function Compartment({
+  component,
+  problem,
+  onAdd,
+}: {
+  component: ComponentDef;
+  problem: string | undefined;
+  onAdd: (component: string) => void;
+}) {
+  const drag = useComponentDrag(component.name);
+  return (
+    <div
+      ref={drag.setNodeRef}
+      className="compartment"
+      data-unavailable={problem ? true : undefined}
+      data-dragging={drag.dragging || undefined}
+      title={problem}
+      {...drag.bodyProps}
+    >
+      <span className="compartment-sample" aria-hidden inert>
+        <ComponentSample component={component} />
+      </span>
+      {/* The button's hit area covers the whole compartment (see .compartment-add::after). */}
+      <UnstyledButton
+        className="compartment-add"
+        onClick={() => onAdd(component.name)}
+        aria-label={`Add ${component.name}`}
+        // Still focusable, so keyboard users can reach it and hear why it can't be added here
+        aria-disabled={problem ? true : undefined}
+        aria-description={problem}
+      >
+        {component.name}
+        <IconPlus size={14} stroke={2} className="compartment-plus" />
+      </UnstyledButton>
     </div>
   );
 }

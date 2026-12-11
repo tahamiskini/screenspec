@@ -807,6 +807,100 @@ body,
   cursor: not-allowed;
 }
 
+/* Drag and drop (see editor/dnd.tsx) */
+
+.node[data-dragging],
+.node-bare[data-dragging],
+.compartment[data-dragging] {
+  opacity: 0.35;
+}
+
+body.is-dragging,
+body.is-dragging * {
+  cursor: grabbing;
+  user-select: none;
+}
+
+body.is-dragging[data-drop-denied],
+body.is-dragging[data-drop-denied] * {
+  cursor: not-allowed;
+}
+
+/* What follows the pointer: the lockup tab with the name, over a faint box the size of the source. */
+.drag-ghost {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: rgb(255 255 255 / 0.7);
+  border: 1px solid var(--sb-vermilion);
+  border-radius: 3px;
+  box-shadow: 0 6px 16px rgb(29 35 41 / 0.18);
+}
+
+.drag-ghost[data-kind="move"] {
+  background: rgb(255 255 255 / 0.4);
+  border-style: dashed;
+}
+
+.drag-handle {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 -3px 0 4px;
+  padding: 0 1px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 2px;
+  cursor: grab;
+  pointer-events: auto;
+}
+
+.drag-handle:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 0;
+}
+
+/* Over the page, in viewport coordinates, above the panels but below the drag ghost. */
+.drop-indicator {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  pointer-events: none;
+}
+
+.drop-line {
+  position: fixed;
+  background: var(--sb-slate);
+  border-radius: 1px;
+  box-shadow: 0 0 0 2px rgb(47 111 143 / 0.25);
+}
+
+.drop-zone {
+  position: fixed;
+  background: rgb(47 111 143 / 0.08);
+  border: 2px dashed var(--sb-slate);
+  border-radius: 3px;
+}
+
+.drop-zone[data-invalid] {
+  background: rgb(210 64 31 / 0.06);
+  border-color: var(--sb-vermilion);
+}
+
+.drop-reason {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  max-width: calc(100% - 12px);
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  color: #fff;
+  background: var(--sb-vermilion);
+  border-radius: 2px;
+}
+
 /* Fallback for a panel that threw (see errors/PanelFallback.tsx) */
 
 .panel-error {

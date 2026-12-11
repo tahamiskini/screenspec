@@ -6,29 +6,30 @@ Revision 2 (2026-12-10) aligned v1 with the project brief: the builder, Storyboo
 MCP are in v1; shadcn/ui and the accuracy harness move to v2. Revised records say so under their status line
 and describe what revision 1 decided under "Alternatives considered".
 
-| #   | Decision                                                                                          |         |
-| --- | ------------------------------------------------------------------------------------------------- | ------- |
-| 1   | [Rewrite the v0 spike](0001-rewrite-the-v0-spike.md)                                              |         |
-| 2   | [Two users: people in the builder, AI agents through MCP](0002-two-users.md)                      | revised |
-| 3   | [Pluggable design systems, with Mantine in v1](0003-pluggable-design-systems.md)                  | revised |
-| 4   | [A pnpm workspaces monorepo](0004-workspaces-monorepo.md)                                         | revised |
-| 5   | [The generated catalog is committed](0005-committed-catalog.md)                                   |         |
-| 6   | [MCP v1 serves saved screens, the catalog and validation](0006-mcp-scope.md)                      | revised |
-| 7   | [A design-system-neutral IR, with emitters for each output](0007-neutral-ir-and-emitters.md)      |         |
-| 8   | [Curation is a separate, declarative step](0008-separate-curation-step.md)                        |         |
-| 9   | [Fixtures and golden files are the main tests](0009-fixture-and-golden-tests.md)                  |         |
-| 10  | [Validate on the IR and return actionable errors](0010-validator-on-ir-with-agent-errors.md)      |         |
-| 11  | [Spec nodes separate props from slots](0011-props-vs-slots.md)                                    |         |
-| 12  | [Compound components are first-class, with containment rules](0012-compounds-with-containment.md) |         |
-| 13  | [Specs are pinned to a catalog version](0013-pinned-specs.md)                                     |         |
-| 14  | [The accuracy harness moves to v2](0014-accuracy-harness-in-v2.md)                                | revised |
-| 15  | [pnpm, TypeScript 6, Vitest and Biome](0015-toolchain.md)                                         |         |
-| 16  | [Build a vertical slice first](0016-vertical-slice-first.md)                                      | revised |
-| 17  | [v1 ships a visual builder](0017-builder-in-v1.md)                                                | revised |
-| 18  | [Builder internals: spec as state, commands, generated controls](0018-builder-internals.md)       | new     |
-| 19  | [Predefined layouts are part of the spec](0019-layouts-in-the-spec.md)                            | new     |
-| 20  | [Saved screens are JSON files in `screens/`](0020-screens-as-files.md)                            | new     |
-| 21  | [Storybook supplies the list and examples; TypeScript supplies types](0021-storybook-source.md)   | new     |
-| 22  | [Exports to Markdown and TSX, plus a live view](0022-exports-and-live-view.md)                    | new     |
-| 23  | [Code-level patterns: errors, input checks, walker, ids](0023-code-patterns.md)                   | new     |
-| 24  | [Builder state: Zustand around pure commands, own immutable helpers](0024-builder-state.md)       | new     |
+| #   | Decision                                                                                               |         |
+| --- | ------------------------------------------------------------------------------------------------------ | ------- |
+| 1   | [Rewrite the v0 spike](0001-rewrite-the-v0-spike.md)                                                   |         |
+| 2   | [Two users: people in the builder, AI agents through MCP](0002-two-users.md)                           | revised |
+| 3   | [Pluggable design systems, with Mantine in v1](0003-pluggable-design-systems.md)                       | revised |
+| 4   | [A pnpm workspaces monorepo](0004-workspaces-monorepo.md)                                              | revised |
+| 5   | [The generated catalog is committed](0005-committed-catalog.md)                                        |         |
+| 6   | [MCP v1 serves saved screens, the catalog and validation](0006-mcp-scope.md)                           | revised |
+| 7   | [A design-system-neutral IR, with emitters for each output](0007-neutral-ir-and-emitters.md)           |         |
+| 8   | [Curation is a separate, declarative step](0008-separate-curation-step.md)                             |         |
+| 9   | [Fixtures and golden files are the main tests](0009-fixture-and-golden-tests.md)                       |         |
+| 10  | [Validate on the IR and return actionable errors](0010-validator-on-ir-with-agent-errors.md)           |         |
+| 11  | [Spec nodes separate props from slots](0011-props-vs-slots.md)                                         |         |
+| 12  | [Compound components are first-class, with containment rules](0012-compounds-with-containment.md)      |         |
+| 13  | [Specs are pinned to a catalog version](0013-pinned-specs.md)                                          |         |
+| 14  | [The accuracy harness moves to v2](0014-accuracy-harness-in-v2.md)                                     | revised |
+| 15  | [pnpm, TypeScript 6, Vitest and Biome](0015-toolchain.md)                                              |         |
+| 16  | [Build a vertical slice first](0016-vertical-slice-first.md)                                           | revised |
+| 17  | [v1 ships a visual builder](0017-builder-in-v1.md)                                                     | revised |
+| 18  | [Builder internals: spec as state, commands, generated controls](0018-builder-internals.md)            | new     |
+| 19  | [Predefined layouts are part of the spec](0019-layouts-in-the-spec.md)                                 | new     |
+| 20  | [Saved screens are JSON files in `screens/`](0020-screens-as-files.md)                                 | new     |
+| 21  | [Storybook supplies the list and examples; TypeScript supplies types](0021-storybook-source.md)        | new     |
+| 22  | [Exports to Markdown and TSX, plus a live view](0022-exports-and-live-view.md)                         | new     |
+| 23  | [Code-level patterns: errors, input checks, walker, ids](0023-code-patterns.md)                        | new     |
+| 24  | [Builder state: Zustand around pure commands, own immutable helpers](0024-builder-state.md)            | new     |
+| 25  | [Drag and drop: dnd-kit core, with our own drop-target logic](0025-drag-and-drop-with-dnd-kit-core.md) | new     |

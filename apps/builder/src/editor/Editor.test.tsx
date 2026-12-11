@@ -117,7 +117,7 @@ describe('inline wrappers', () => {
   it('makes a full-width Button take the row instead of sitting in an inline wrapper', async () => {
     const builder = renderBuilder();
     await addToMain(builder, 'Button');
-    const wrapper = () => canvas().getByRole('button').closest('.node');
+    const wrapper = () => canvas().getByRole('button', { name: 'Continue' }).closest('.node');
     expect(wrapper()?.hasAttribute('data-inline')).toBe(true);
 
     builder.editor
@@ -201,6 +201,74 @@ describe('placement', () => {
     const tr = screen.getByRole('button', { name: 'Add TableTr' });
     expect(tr.getAttribute('aria-disabled')).toBe('true');
     expect(tr.getAttribute('aria-description')).toMatch(/TableTr must be placed directly inside/);
+  });
+});
+
+describe('drag and drop', () => {
+  /**
+   * jsdom has no layout, so every box is zero. This gives the canvas parts the boxes of a page: nodes
+   * stacked in a column inside the main region, and the drag ghost where its source is.
+   */
+  function stubLayout(boxes: Record<string, [number, number, number, number]>) {
+    const box = ([left, top, width, height]: [number, number, number, number]) =>
+      ({
+        left,
+        top,
+        width,
+        height,
+        right: left + width,
+        bottom: top + height,
+        x: left,
+        y: top,
+      }) as DOMRect;
+    return vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      const key =
+        this.getAttribute('data-dnd-node') ??
+        this.getAttribute('data-dnd-region') ??
+        (this.classList.contains('drag-ghost') ? 'ghost' : null);
+      const found = key ? boxes[key] : undefined;
+      return box(found ?? [0, 0, 0, 0]);
+    });
+  }
+
+  it('moves a node down with the keyboard: lift with Space, arrows, drop with Space', async () => {
+    const builder = renderBuilder();
+    await addToMain(builder, 'Title');
+    await builder.user.click(screen.getByRole('button', { name: 'Add Button' }));
+    const order = () =>
+      (builder.editor.getState().spec.regions.main ?? []).map((item) =>
+        typeof item === 'string' ? item : item.id,
+      );
+    expect(order()).toEqual(['n1', 'n2']);
+
+    const spy = stubLayout({
+      main: [0, 0, 400, 400],
+      n1: [10, 40, 100, 30],
+      n2: [10, 100, 100, 30],
+      ghost: [10, 100, 100, 30],
+    });
+    try {
+      // n2 (the Button) is selected after its add, so its move handle is on the canvas.
+      const handle = canvas().getByRole('button', { name: 'Move Button n2' });
+      handle.focus();
+      await builder.user.keyboard(' ');
+      expect(screen.getByRole('status').textContent).toMatch(/Picked up Button/);
+      // Four steps of 25px up from the Button's top (100) puts its top edge above the Title's midpoint.
+      await builder.user.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}{ArrowUp}');
+      expect(screen.getByRole('status').textContent).toBe('Button over region main, position 1.');
+      await builder.user.keyboard(' ');
+    } finally {
+      spy.mockRestore();
+    }
+    expect(order()).toEqual(['n2', 'n1']);
+    expect(screen.getByRole('status').textContent).toBe(
+      'Moved Button into region main, position 1.',
+    );
+
+    await builder.user.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(order()).toEqual(['n1', 'n2']);
   });
 });
 
