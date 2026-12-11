@@ -781,3 +781,31 @@ body,
 .compartment[data-unavailable] .compartment-add {
   cursor: not-allowed;
 }
+
+/* Fallback for a panel that threw (see errors/PanelFallback.tsx) */
+
+.panel-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  font-size: 12px;
+  color: var(--sb-ink);
+  background: var(--sb-steel-2);
+  border: 1px solid var(--sb-vermilion-soft);
+  border-radius: 3px;
+}
+
+.panel-error p {
+  margin: 0;
+}
+
+.panel-error-title {
+  font-weight: 600;
+}
+
+.panel-error-message {
+  color: var(--sb-mute);
+  overflow-wrap: anywhere;
+}

@@ -1,12 +1,25 @@
 import { useHotkeys } from '@mantine/hooks';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Canvas, type CanvasEditing } from '../canvas/Canvas.tsx';
+import { ErrorBoundary } from '../errors/ErrorBoundary.tsx';
+import { PanelFallback } from '../errors/PanelFallback.tsx';
 import { ComponentCase } from '../panels/ComponentCase.tsx';
 import { IssuesDock } from '../panels/IssuesDock.tsx';
 import { PropsPanel } from '../panels/PropsPanel.tsx';
 import { Toolbar } from '../panels/Toolbar.tsx';
 import { regionOf } from './describe.ts';
 import { useEditor, useEditorStore } from './EditorContext.tsx';
+
+/** Wraps one region of the builder so that a crash there leaves the other regions usable. */
+function Guarded({ panel, children }: { panel: string; children: ReactNode }) {
+  return (
+    <ErrorBoundary
+      fallback={(error, reset) => <PanelFallback panel={panel} error={error} reset={reset} />}
+    >
+      {children}
+    </ErrorBoundary>
+  );
+}
 
 /** The builder screen: toolbar, component case, canvas, props panel and issues. */
 export function Editor() {
@@ -53,9 +66,13 @@ export function Editor() {
 
   return (
     <div className="editor">
-      <Toolbar />
+      <Guarded panel="The toolbar">
+        <Toolbar />
+      </Guarded>
       <aside className="panel panel-left" aria-label="Components">
-        <ComponentCase />
+        <Guarded panel="The component list">
+          <ComponentCase />
+        </Guarded>
       </aside>
       {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape does the same from the keyboard */}
       <main
@@ -68,14 +85,20 @@ export function Editor() {
         }}
       >
         <div className="sheet">
-          <Canvas spec={spec} editing={editing} />
+          <Guarded panel="The canvas">
+            <Canvas spec={spec} editing={editing} />
+          </Guarded>
         </div>
       </main>
       <aside className="panel panel-right" aria-label="Properties and issues">
         <div className="props-scroll">
-          <PropsPanel />
+          <Guarded panel="The props panel">
+            <PropsPanel />
+          </Guarded>
         </div>
-        <IssuesDock />
+        <Guarded panel="The issues list">
+          <IssuesDock />
+        </Guarded>
       </aside>
     </div>
   );

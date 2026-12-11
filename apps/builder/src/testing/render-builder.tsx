@@ -1,0 +1,86 @@
+import { MantineProvider } from '@mantine/core';
+import { createMemoryStore, type ScreensStore } from '@screen-builder/screens-store';
+import { validate } from '@screen-builder/spec';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { render } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { vi } from 'vitest';
+import { catalog } from '../catalog.ts';
+import { handleScreens } from '../dev-api.ts';
+import { Editor } from '../editor/Editor.tsx';
+import { EditorProvider } from '../editor/EditorContext.tsx';
+import { createQueryClient } from '../screens-queries.ts';
+import { builderTheme } from '../theme.ts';
+
+/** Adds the browser APIs Mantine uses and jsdom lacks. Safe to call more than once. */
+export function installBrowserShims(): void {
+  window.matchMedia ??= (query: string) =>
+    ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+      dispatchEvent: () => false,
+    }) as MediaQueryList;
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  Element.prototype.scrollIntoView ??= () => {};
+  // Mantine's autosizing Textarea listens for font loading.
+  if (!document.fonts) {
+    Object.defineProperty(document, 'fonts', {
+      value: { addEventListener() {}, removeEventListener() {} },
+    });
+  }
+}
+
+/** Options for {@link renderBuilder}. */
+export interface RenderBuilderOptions {
+  /** Saved screens to start with, as file contents by screen name. */
+  readonly files?: Record<string, string>;
+  /** Reuse a store, e.g. to render a fresh builder against screens saved by an earlier one. */
+  readonly store?: ScreensStore;
+}
+
+/**
+ * Renders the real builder in jsdom. `fetch` is routed to the dev API handler over an in-memory screens
+ * store, so no server runs. Call `vi.unstubAllGlobals()` after each test (see Editor.test.tsx).
+ */
+export function renderBuilder(options: RenderBuilderOptions = {}) {
+  installBrowserShims();
+  const store =
+    options.store ?? createMemoryStore(options.files ?? {}, (spec) => validate(spec, catalog));
+
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input), 'http://localhost');
+    const path = url.pathname.replace(/^\/api\/screens/, '');
+    let body: unknown;
+    if (typeof init?.body === 'string') {
+      try {
+        body = JSON.parse(init.body);
+      } catch {
+        body = undefined;
+      }
+    }
+    const response = await handleScreens(store, init?.method ?? 'GET', path, body);
+    return new Response(JSON.stringify(response.body), { status: response.status });
+  });
+  vi.stubGlobal('confirm', () => true);
+
+  const user = userEvent.setup();
+  const result = render(
+    <MantineProvider theme={builderTheme} env="test">
+      <QueryClientProvider client={createQueryClient()}>
+        <EditorProvider>
+          <Editor />
+        </EditorProvider>
+      </QueryClientProvider>
+    </MantineProvider>,
+  );
+  return { ...result, store, user };
+}

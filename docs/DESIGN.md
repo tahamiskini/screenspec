@@ -457,7 +457,9 @@ buttons. The component list dims components that don't fit where a click would a
 table cell selected, a cell goes after it and a badge inside it. Drag and drop with dnd-kit is added in M3 on the same commands, so it changes input, not logic.
 
 **Isolation.** Each canvas node renders inside an error boundary. A component that throws on bad props shows
-an inline error instead of blanking the canvas. The canvas renders in the same document in v1. An iframe is
+an inline error instead of blanking the canvas. Each panel (toolbar, component list, canvas, props panel,
+issues) and the app as a whole have their own error boundary too, so one failing panel leaves the rest
+usable. The canvas renders in the same document in v1. An iframe is
 the v2 option once a second design system brings conflicting global styles.
 
 **Live view.** `/view/<screen>` renders a saved screen alone, read-only, with real components. It's the
@@ -539,16 +541,16 @@ Confirmed at the start of M2, with Storybook 11.0.3 (`@storybook/react-vite`):
 
 ## 15. Testing
 
-| Layer              | Approach                                                                                                                                                                                                               |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `extract-ts`       | One tiny fixture file per TypeScript construct (open union, closed union, generic with default, callback, `ReactNode`, template literal, intersection, nested object, inherited interface), each with a golden IR file |
-| `storybook-source` | Fixture story files and index: categories, examples, skipped non-literal args                                                                                                                                          |
-| Adapter            | Golden snapshot of real output (e.g. Mantine `Button`) to catch upstream changes. Updating a snapshot is a reviewed change                                                                                             |
-| `catalog`          | Golden tests for enrichment, normalization, curation (including unused-override errors) and each emitter                                                                                                               |
-| `spec`             | Table-driven validator tests. Command tests (`spec + command → spec`). Golden Markdown and TSX exports; exported TSX compiles. Differential test against Ajv                                                           |
-| `screens-store`    | Round trip, name rules, stable formatting                                                                                                                                                                              |
-| `mcp-server`       | Contract tests through an in-memory client                                                                                                                                                                             |
-| `apps/builder`     | Vitest + Testing Library: props panel generates the right controls; add, edit, save, reload gives the same spec. One Playwright smoke test of the full flow in M3                                                      |
+| Layer              | Approach                                                                                                                                                                                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `extract-ts`       | One tiny fixture file per TypeScript construct (open union, closed union, generic with default, callback, `ReactNode`, template literal, intersection, nested object, inherited interface), each with a golden IR file                                                                                  |
+| `storybook-source` | Fixture story files and index: categories, examples, skipped non-literal args                                                                                                                                                                                                                           |
+| Adapter            | Golden snapshot of real output (e.g. Mantine `Button`) to catch upstream changes. Updating a snapshot is a reviewed change                                                                                                                                                                              |
+| `catalog`          | Golden tests for enrichment, normalization, curation (including unused-override errors) and each emitter                                                                                                                                                                                                |
+| `spec`             | Table-driven validator tests. Command tests (`spec + command → spec`). Golden Markdown and TSX exports; exported TSX compiles. Differential test against Ajv                                                                                                                                            |
+| `screens-store`    | Round trip, name rules, stable formatting                                                                                                                                                                                                                                                               |
+| `mcp-server`       | Contract tests through an in-memory client                                                                                                                                                                                                                                                              |
+| `apps/builder`     | Vitest + Testing Library: props panel generates the right controls; add, edit, save, reload gives the same spec. The integration tests run the real app in jsdom, with `fetch` routed to the dev API handler over an in-memory store (no mock server). One Playwright smoke test of the full flow in M3 |
 
 Golden files sit in `__golden__/` next to their test and are written with Vitest's `toMatchFileSnapshot`.
 Update them with `pnpm vitest run <package> -u` and review the diff. They are written with `goldenStringify`
