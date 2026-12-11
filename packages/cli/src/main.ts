@@ -1,18 +1,31 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { type ParseArgsOptionsConfig, parseArgs } from 'node:util';
 import { stableStringify, summarize } from '@screen-builder/catalog';
 import type { StorybookResult } from '@screen-builder/storybook-source';
+import { agentDocsBlock, upsertBlock } from './agent-docs.ts';
 import { catalogFolder, runExtract } from './extract.ts';
-import { exportScreen, type Folders, schemaFor, validateScreen } from './screens.ts';
+import { pathForDisplay, pathFrom } from './paths.ts';
+import {
+  exportScreen,
+  type Folders,
+  readCatalogFolder,
+  resolveCatalog,
+  schemaFor,
+  validateScreen,
+} from './screens.ts';
 import { SOURCES } from './sources.ts';
 import { loadStorybook } from './storybook.ts';
+import { checkUpgrade, formatUpgrade } from './upgrade.ts';
 
 const USAGE = `Usage:
   screen-builder extract --ds <${Object.keys(SOURCES).join('|')}> [--storybook <dir>] [--out catalogs]
   screen-builder export <screen> --format markdown|tsx|json [--screens screens] [--catalogs catalogs] [--out <file>]
   screen-builder validate <screen> [--screens screens] [--catalogs catalogs]
-  screen-builder schema --catalog <name@version> [--catalogs catalogs] [--out <file>]`;
+  screen-builder schema --catalog <name@version> [--catalogs catalogs] [--out <file>]
+  screen-builder agent-docs [--file AGENTS.md] [--catalog catalogs/mantine@9.9.0] [--screens screens] [--check]
+  screen-builder diff <old-catalog> <new-catalog> [--screens screens] [--catalogs catalogs]
+    (a catalog is a folder or an id like mantine@9.9.0)`;
 
 function extractCommand(args: string[]): number {
   const { values } = parseArgs({
@@ -164,11 +177,86 @@ function schemaCommand(args: string[]): number {
     : fail(result.error);
 }
 
+const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
+const MCP_SERVER = path.join(REPO_ROOT, 'packages/mcp-server/src/main.ts');
+
+function agentDocsCommand(args: string[]): number {
+  const parsed = parse(args, {
+    file: { type: 'string', default: 'AGENTS.md' },
+    catalog: { type: 'string', default: 'catalogs/mantine@9.9.0' },
+    screens: { type: 'string', default: 'screens' },
+    check: { type: 'boolean', default: false },
+  });
+  if (!parsed || parsed.positionals.length > 0) {
+    return fail(USAGE, 2);
+  }
+  const catalogDir = path.resolve(String(parsed.values.catalog));
+  const catalog = readCatalogFolder(catalogDir);
+  if (!catalog.ok) {
+    return fail(catalog.error);
+  }
+  const file = path.resolve(String(parsed.values.file));
+  const from = path.dirname(file);
+  const block = agentDocsBlock({
+    designSystem: catalog.value.designSystem,
+    catalog: pathFrom(from, catalogDir, REPO_ROOT),
+    screens: pathFrom(from, path.resolve(String(parsed.values.screens)), REPO_ROOT),
+    mcpServer: pathFrom(from, MCP_SERVER, REPO_ROOT),
+  });
+
+  const current = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  const updated = upsertBlock(current, block);
+  if (!updated.ok) {
+    return fail(`${file}: ${updated.error}`);
+  }
+  const shown = pathForDisplay(file, process.cwd());
+  const upToDate = existsSync(file) && updated.value === current;
+  if (parsed.values.check) {
+    if (upToDate) {
+      console.log(`${shown}: Screen Builder block is up to date`);
+      return 0;
+    }
+    return fail(
+      `${shown}: Screen Builder block is ${existsSync(file) && current.includes('screen-builder:start') ? 'out of date' : 'missing'}. Run \`pnpm cli agent-docs\`.`,
+    );
+  }
+  if (upToDate) {
+    console.log(`${shown}: already up to date`);
+    return 0;
+  }
+  mkdirSync(from, { recursive: true });
+  writeFileSync(file, updated.value);
+  console.log(`${shown}: ${current === '' ? 'wrote' : 'updated'} the Screen Builder block`);
+  return 0;
+}
+
+async function diffCommand(args: string[]): Promise<number> {
+  const parsed = parse(args, FOLDER_OPTIONS);
+  if (parsed?.positionals.length !== 2) {
+    return fail(USAGE, 2);
+  }
+  const [oldArg = '', newArg = ''] = parsed.positionals;
+  const { catalogs, screens } = folders(parsed.values);
+  const before = resolveCatalog(catalogs, oldArg);
+  if (!before.ok) {
+    return fail(before.error);
+  }
+  const after = resolveCatalog(catalogs, newArg);
+  if (!after.ok) {
+    return fail(after.error);
+  }
+  const report = await checkUpgrade(screens, before.value, after.value);
+  console.log(formatUpgrade(report).join('\n'));
+  return report.broken.length > 0 ? 1 : 0;
+}
+
 const COMMANDS: Readonly<Record<string, (args: string[]) => number | Promise<number>>> = {
   extract: extractCommand,
   export: exportCommand,
   validate: validateCommand,
   schema: schemaCommand,
+  'agent-docs': agentDocsCommand,
+  diff: diffCommand,
 };
 
 const [command = '', ...rest] = process.argv.slice(2);

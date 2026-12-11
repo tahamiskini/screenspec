@@ -1,0 +1,96 @@
+import { err, ok, type Result } from '@screen-builder/catalog';
+
+/** The line that opens the block `agent-docs` owns. */
+export const BLOCK_START = '<!-- screen-builder:start -->';
+
+/** The line that closes the block `agent-docs` owns. */
+export const BLOCK_END = '<!-- screen-builder:end -->';
+
+/** What goes into the block. All paths are relative to the folder of the file the block is written to. */
+export interface AgentDocsOptions {
+  /** The design system the catalog describes, e.g. `{ name: 'mantine', version: '9.9.0' }`. */
+  readonly designSystem: { readonly name: string; readonly version: string };
+  /** The catalog folder, e.g. `catalogs/mantine@9.9.0`. */
+  readonly catalog: string;
+  /** The screens folder, e.g. `screens`. */
+  readonly screens: string;
+  /** The MCP server's entry file, e.g. `packages/mcp-server/src/main.ts`. */
+  readonly mcpServer: string;
+}
+
+/** Quotes a path for a shell command only when it needs it. */
+function shellPath(value: string): string {
+  return /^[\w@%+=:,./-]+$/.test(value) ? value : `'${value.replaceAll("'", `'\\''`)}'`;
+}
+
+/** The marked Markdown block (LF line endings, no trailing newline) that tells an agent how to use Screen Builder. */
+export function agentDocsBlock(options: AgentDocsOptions): string {
+  const { name, version } = options.designSystem;
+  const command = [
+    'claude mcp add screen-builder -- node',
+    shellPath(options.mcpServer),
+    `--catalog ${shellPath(options.catalog)}`,
+    `--screens ${shellPath(options.screens)}`,
+  ].join(' ');
+  return [
+    BLOCK_START,
+    '## Screen Builder',
+    '',
+    `Screens for this project are designed in Screen Builder as JSON specs of real ${name} ${version} components, and served to coding agents over MCP.`,
+    '',
+    'Add the MCP server once (from this folder):',
+    '',
+    '```bash',
+    command,
+    '```',
+    '',
+    'To implement a screen:',
+    '',
+    '1. `list_screens` to see the saved screens.',
+    '2. `get_screen` to read one (JSON, Markdown or TSX).',
+    '3. `get_component` for any component you do not know, before you use it.',
+    '4. Implement the screen with the real components.',
+    '5. `validate_spec` on any spec you changed.',
+    '',
+    'Rules:',
+    '',
+    '- Use only the props and values `get_component` lists. Do not invent props or values.',
+    '- Specs are the source of truth for what a screen contains. Ask before changing one.',
+    `- The design system is ${name} ${version}. Specs are pinned to that version.`,
+    BLOCK_END,
+  ].join('\n');
+}
+
+/** The line ending the text mostly uses, so a block written into a CRLF file stays CRLF. */
+function lineEnding(text: string): '\n' | '\r\n' {
+  const crlf = text.match(/\r\n/g)?.length ?? 0;
+  const lf = (text.match(/\n/g)?.length ?? 0) - crlf;
+  return crlf > lf ? '\r\n' : '\n';
+}
+
+/**
+ * Puts `block` into `fileText`: replaces the text between the markers (markers included) when the file has
+ * them, otherwise appends it after a blank line. Everything outside the block is returned unchanged, and the
+ * block takes the file's line endings. Running it again on its own result changes nothing. Returns an error
+ * when only one marker is present or they are in the wrong order, because there is no safe place to write.
+ */
+export function upsertBlock(fileText: string, block: string): Result<string, string> {
+  const eol = lineEnding(fileText);
+  const text = eol === '\r\n' ? block.replaceAll('\n', '\r\n') : block;
+
+  const start = fileText.indexOf(BLOCK_START);
+  const end = fileText.indexOf(BLOCK_END);
+  if (start === -1 && end === -1) {
+    if (fileText === '') {
+      return ok(`${text}${eol}`);
+    }
+    const gap = fileText.endsWith('\n') ? eol : `${eol}${eol}`;
+    return ok(`${fileText}${gap}${text}${eol}`);
+  }
+  if (start === -1 || end === -1 || end < start) {
+    return err(
+      `Found ${start === -1 ? BLOCK_END : BLOCK_START} without a matching ${start === -1 ? BLOCK_START : BLOCK_END}. Fix or remove it, then run agent-docs again.`,
+    );
+  }
+  return ok(`${fileText.slice(0, start)}${text}${fileText.slice(end + BLOCK_END.length)}`);
+}

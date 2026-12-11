@@ -7,12 +7,11 @@ property controls generated from the components' TypeScript types and Storybook 
 JSON specs. AI coding agents read those specs through an MCP server and implement them with the right
 components and props.
 
-> **Status: M3 next.** M2 is done: the catalog comes from Storybook and has 10 Mantine components (Card,
-> Title, Text, Button, Badge, TextInput, PasswordInput, Checkbox, Select, Table) plus the parts `Card.Section`
-> and `Table.*`, with containment rules and golden tests. The builder groups components by their Storybook
-> category, and all 3 layouts work. [`apps/demo`](apps/demo) has two screens implemented through MCP: a login
-> screen and a team members screen with a form and a table. See the
-> [milestones](docs/DESIGN.md#17-milestones).
+> **Status: M4 next.** M3 is done: the builder has drag and drop, undo and redo, issues shown on the canvas,
+> a live view page, and Markdown, TSX and JSON exports from the toolbar and the CLI. A Playwright smoke test
+> covers the full flow. The catalog has 10 Mantine components plus the `Card.Section` and `Table.*` parts.
+> [`apps/demo`](apps/demo) has two screens implemented through MCP: a login screen and a team members screen
+> with a form and a table. See the [milestones](docs/DESIGN.md#17-milestones).
 
 ## Try it
 
@@ -28,6 +27,18 @@ claude mcp add screen-builder -- node packages/mcp-server/src/main.ts --catalog 
 
 The server offers five read-only tools: `list_screens`, `get_screen`, `list_components`, `get_component` and
 `validate_spec`.
+
+Set up your agent: `pnpm cli agent-docs` writes a short marked block into `AGENTS.md` (or `--file CLAUDE.md`)
+with the `claude mcp add` command, the agent flow and the rules. Run it again after an upgrade to refresh the
+block, or with `--check` in CI to fail when it is out of date.
+
+Check a design system upgrade: `pnpm cli diff <old> <new>` lists what changed between two catalogs and which
+saved screens would break. [The fixture](packages/cli/fixtures/upgrade/README.md) has an upgrade that removes a
+Button variant:
+
+```bash
+pnpm cli diff acme@1.0.0 acme@2.0.0 --catalogs packages/cli/fixtures/upgrade/catalogs --screens packages/cli/fixtures/upgrade/screens
+```
 
 Export it: the builder's Export menu downloads Markdown, TSX or JSON. The same exports run from the
 repository root:
@@ -56,7 +67,7 @@ packages/
   storybook-source   reads a built Storybook
   adapter-mantine    the Mantine adapter, curation file and component map
   screens-store      saved screens in screens/
-  cli                extract, validate, export, diff
+  cli                extract, validate, export, schema, diff, agent-docs
   mcp-server         tools for AI coding agents
 apps/
   builder            the visual builder

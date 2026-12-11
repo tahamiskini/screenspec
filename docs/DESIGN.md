@@ -39,13 +39,13 @@ adding one means writing an adapter, a curation file and a component map (§4).
 There are two users. **People** (PMs, UX designers) build screens in the builder. **AI coding agents**
 implement them through MCP. Developers and reviewers benefit from both.
 
-| #   | Scenario                                                       | v1 coverage                                                                                                                   |
-| --- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| 1   | A PM wants a screen without writing code                       | **Core.** The builder, with layouts, generated controls and save.                                                             |
-| 2   | Design-to-code handoff is manual and misread                   | **Core.** The agent reads the exact spec through `get_screen` and implements it with real components and props.               |
-| 3   | The agent invents props or values (`variant="danger-outline"`) | **Core.** `get_component` gives exact values, and `validate_spec` rejects mistakes with a suggestion.                         |
-| 4   | Reviewing a small spec instead of 400 lines of code            | Yes. Specs are small JSON, and the Markdown export makes them readable.                                                       |
-| 5   | The design system changes and nobody knows what broke          | Yes. Specs are pinned to a catalog version, the committed catalog shows the diff, and re-validation lists the broken screens. |
+| #   | Scenario                                                       | v1 coverage                                                                                                                                                         |
+| --- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | A PM wants a screen without writing code                       | **Core.** The builder, with layouts, generated controls and save.                                                                                                   |
+| 2   | Design-to-code handoff is manual and misread                   | **Core.** The agent reads the exact spec through `get_screen` and implements it with real components and props.                                                     |
+| 3   | The agent invents props or values (`variant="danger-outline"`) | **Core.** `get_component` gives exact values, and `validate_spec` rejects mistakes with a suggestion.                                                               |
+| 4   | Reviewing a small spec instead of 400 lines of code            | Yes. Specs are small JSON, and the Markdown export makes them readable.                                                                                             |
+| 5   | The design system changes and nobody knows what broke          | Yes. Specs are pinned to a catalog version, the committed catalog shows the diff, and `pnpm cli diff <old> <new>` lists the catalog changes and the broken screens. |
 
 ## 3. Deliverables
 
@@ -107,7 +107,7 @@ A pnpm workspace. Arrows are the only allowed dependencies, enforced by each pac
 | `packages/storybook-source` | Reads a built Storybook index and its story files. Returns components, categories, descriptions, example args | `catalog`, `typescript`, `zod`                     |
 | `packages/adapter-mantine`  | Acquire, discover and identify Mantine. Its curation file and its component map                               | `extract-ts`                                       |
 | `packages/screens-store`    | Reads, writes and lists `screens/*.screen.json`. Safe file names                                              | `spec`                                             |
-| `packages/cli`              | `extract`, `validate`, `export`, `diff`                                                                       | everything above                                   |
+| `packages/cli`              | `extract`, `validate`, `export`, `schema`, `diff`, `agent-docs`                                               | everything above                                   |
 | `packages/mcp-server`       | Loads a committed catalog and the screens folder, serves the tools                                            | `catalog`, `spec`, `screens-store`                 |
 | `apps/builder`              | Vite + React builder. A dev API middleware for save and load. Live view route                                 | `catalog`, `spec`, `screens-store`, component maps |
 | `apps/storybook`            | Stories for the catalog's Mantine components: the "design system documented in Storybook"                     | Mantine, Storybook                                 |
@@ -650,13 +650,17 @@ they arrive.
 | **M0**                  | Workspace skeleton: pnpm, TypeScript 6, Vitest, Biome, package boundaries. The v0 spike moves to `spike/v0/` and is deleted once M1 covers what it found                                                                                                               | `pnpm test` and `pnpm lint` run on empty packages                                           |
 | **M1** vertical slice   | Mantine `Card`, `Title`, `Button` through every layer: extract, curate, catalog, validator, `single-column` layout, builder with click-to-add and generated props panel, save to `screens/`, MCP `list_screens` + `get_screen` + `get_component` + `validate_spec`     | You build a login screen in the builder, save it, and Claude Code implements it through MCP |
 | **M2** catalog (done)   | 10 components plus compounds (`Table.*`, `Card.Section`) and containment. `apps/storybook` and `storybook-source`: categories, descriptions, examples. All 3 layouts                                                                                                   | Golden tests, clean curation report, the builder's component list comes from Storybook      |
-| **M3** builder          | Undo/redo, issues shown on nodes, live view page, Markdown + TSX + JSON Schema exports, Playwright smoke test (done)                                                                                                                                                   | Exported TSX compiles; the full flow passes the smoke test                                  |
+| **M3** builder (done)   | Drag and drop (dnd-kit), undo/redo, issues shown on nodes, live view page, Markdown + TSX + JSON Schema exports, Playwright smoke test                                                                                                                                 | Exported TSX compiles; the full flow passes the smoke test                                  |
 | **M4** handoff and docs | `agent-docs` CLI command (writes a marked block into a project's `AGENTS.md` or `CLAUDE.md` with the MCP setup and agent flow), `diff` demo for scenario 5, README with architecture diagram and demo GIF, recorded Claude Code session implementing two saved screens | README published with the demo                                                              |
 | **v2**                  | shadcn/ui adapter (pluggability proof), accuracy harness, iframe canvas, MCP App preview, `save_screen` over MCP                                                                                                                                                       |                                                                                             |
 
 The four gaps found in M2 are done: string-array props have a list control, table parts get their tab and
 issue marker from an overlay, a body cell that widens its row adds a header cell (header cells are not
 removed with body cells), and `inline` can depend on props so a full-width Button fills the row.
+
+`agent-docs` and `diff` are done in M4 (ADR 26). `diff` is the scenario 5 demo: `packages/cli/fixtures/upgrade/`
+holds two tiny catalogs and two screens, one of which an upgrade breaks. The README diagram, the demo GIF and the
+recorded Claude Code session are still open.
 
 Drag and drop (§10) is done in M3: from the list, moving nodes, table parts, keyboard and announcements.
 

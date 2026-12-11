@@ -33,3 +33,4 @@ and describe what revision 1 decided under "Alternatives considered".
 | 23  | [Code-level patterns: errors, input checks, walker, ids](0023-code-patterns.md)                        | new     |
 | 24  | [Builder state: Zustand around pure commands, own immutable helpers](0024-builder-state.md)            | new     |
 | 25  | [Drag and drop: dnd-kit core, with our own drop-target logic](0025-drag-and-drop-with-dnd-kit-core.md) | new     |
+| 26  | [`agent-docs` and `diff`: a marked block, and catalog diffs in `catalog`](0026-agent-docs-and-diff.md) | new     |

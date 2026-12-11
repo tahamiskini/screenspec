@@ -1,0 +1,98 @@
+{
+  "irVersion": 1,
+  "designSystem": {
+    "name": "acme",
+    "version": "1.0.0",
+    "source": "fixture"
+  },
+  "types": {},
+  "components": {
+    "Button": {
+      "name": "Button",
+      "props": {
+        "variant": {
+          "type": {
+            "kind": "enum",
+            "values": ["filled", "light", "outline"],
+            "open": false
+          },
+          "required": false,
+          "origin": {
+            "declaredIn": "Props",
+            "inherited": false
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "required": false,
+          "multiple": true,
+          "accepts": "text"
+        }
+      },
+      "examples": [],
+      "origin": {
+        "file": "acme.d.ts",
+        "symbol": "Button"
+      }
+    },
+    "Card": {
+      "name": "Card",
+      "props": {
+        "padding": {
+          "type": {
+            "kind": "enum",
+            "values": ["sm", "md", "lg"],
+            "open": false
+          },
+          "required": false,
+          "origin": {
+            "declaredIn": "Props",
+            "inherited": false
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "required": false,
+          "multiple": true,
+          "accepts": "any"
+        }
+      },
+      "examples": [],
+      "origin": {
+        "file": "acme.d.ts",
+        "symbol": "Card"
+      }
+    },
+    "Title": {
+      "name": "Title",
+      "props": {
+        "order": {
+          "type": {
+            "kind": "enum",
+            "values": [1, 2, 3],
+            "open": false
+          },
+          "required": false,
+          "origin": {
+            "declaredIn": "Props",
+            "inherited": false
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "required": false,
+          "multiple": true,
+          "accepts": "text"
+        }
+      },
+      "examples": [],
+      "origin": {
+        "file": "acme.d.ts",
+        "symbol": "Title"
+      }
+    }
+  }
+}

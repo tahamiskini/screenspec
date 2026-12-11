@@ -17,6 +17,8 @@ export type {
   ResolvedCuration,
 } from './curation.ts';
 export { defineCuration } from './curation.ts';
+export type { CatalogDiff, ComponentChange, ComponentDiff } from './diff.ts';
+export { diffCatalogs, formatCatalogDiff, isEmptyDiff } from './diff.ts';
 export type { ComponentDocs, DocsExample, ResolvedComponents } from './enrich.ts';
 export { addExamples, enrich, resolveComponents } from './enrich.ts';
 export type {

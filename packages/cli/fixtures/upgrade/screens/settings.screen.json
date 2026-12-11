@@ -1,0 +1,43 @@
+{
+  "specVersion": 1,
+  "designSystem": {
+    "name": "acme",
+    "version": "1.0.0"
+  },
+  "name": "Settings",
+  "layout": "single-column",
+  "regions": {
+    "header": [
+      {
+        "id": "n1",
+        "component": "Title",
+        "props": {
+          "order": 2
+        },
+        "slots": {
+          "children": ["Settings"]
+        }
+      }
+    ],
+    "main": [
+      {
+        "id": "n2",
+        "component": "Card",
+        "slots": {
+          "children": [
+            {
+              "id": "n3",
+              "component": "Button",
+              "slots": {
+                "children": ["Continue"]
+              },
+              "props": {
+                "variant": "filled"
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
