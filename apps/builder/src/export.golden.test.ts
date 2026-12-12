@@ -1,9 +1,9 @@
 /**
- * The TSX export of every saved screen, with the real component map of the design system it names. The golden files sit in this
+ * The TSX export of the example screens, with the real component map of the design system each names. The golden files sit in this
  * package's `src`, so the builder's typecheck compiles them against the real components: an export that doesn't compile
  * fails `pnpm check`.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { type Spec, toTsx, validate } from '@screen-builder/spec';
 import { describe, expect, it } from 'vitest';
@@ -19,10 +19,11 @@ const designSystems: Record<string, Pick<typeof mantine, 'catalog' | 'componentM
   shadcn,
 };
 
-const screens = readdirSync(SCREENS)
-  .filter((file) => file.endsWith(SUFFIX))
-  .sort()
-  .map((file) => file.slice(0, -SUFFIX.length));
+/**
+ * The example screens committed in `screens/`. A fixed list, so screens you save while trying the builder
+ * don't create golden files; add a name here to cover a new example.
+ */
+const screens = ['login', 'shadcn-login', 'team-members'];
 
 describe('TSX export of saved screens (golden)', () => {
   it.each(screens)('%s', async (name) => {
