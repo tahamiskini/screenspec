@@ -1,6 +1,6 @@
 ---
 
-version: 1
+version: 2
 slug: "src-main-tsx"
 primary_target: "src/main.tsx"
 related_targets: ["src/editor/Editor.tsx"]
@@ -8,8 +8,8 @@ related_targets: ["src/editor/Editor.tsx"]
 
 ## Scope
 
-The builder app (`/`): toolbar, component list, canvas chrome, props panel, issues. Mode: Operate. The live view
-(`/view/<name>`) shows only the user's screen and stays plain.
+The builder app (`/`): toolbar, component list, canvas bar and canvas chrome, props panel, issues. Mode:
+Operate. The live view (`/view/<name>`) shows only the user's screen and stays plain.
 
 ## Audience and task
 
@@ -18,42 +18,49 @@ edit generated props, fix issues, save. Priority: instant clarity for a first-ti
 
 ## Constraints
 
-Mantine stays the builder's UI library. The canvas must render the design system's components untouched; the
-chrome never tints or restyles what is inside a region, and the builder theme never changes Mantine defaults
-(the canvas shares the provider). Layout, behaviour, keyboard support and accessible names stay as they are.
-The user rejected the previous "Job Case" look wholesale (colours, dark toolbar, fonts, caps labels, cramped
-spacing).
+V2 step 2 (ADR 29): the panels move from Mantine to shadcn/ui on Tailwind. The canvas renders in its own iframe
+(ADR 28) with the design system untouched; nothing of the panel theme reaches the frame except the canvas
+chrome drawn over nodes (outline, name tab, region outlines). Layout, behaviour, keyboard support and
+accessible names stay as they are. Light mode only; a dark "blueprint" mode is a later step. The user rejected
+every tweakcn preset as not unique, and Graphite before it; this look was chosen and tuned by the user over
+three rounds of A/B/C screens.
 
 ## Direction contract
 
-THESIS: The builder is a quiet white workbench where the only colour on screen is the screen being built. It
-refuses both the dark IDE toolbar and the blue-accent SaaS template: chrome is black, white and grey, so
-Mantine's own blue on the canvas is the only hue.
+THESIS: The builder is a drafting table. Warm paper, ink lines and a dot-grid desk, with a measured dose of
+neo-brutalism: crisp 1px ink outlines and two hard-shadowed marks of attention. The white canvas page lies flat
+on the desk like a drawing; the screen on it is the only thing in full colour.
 
-OWN-WORLD: White panels (#fff) on near-white app ground (#fafafa), canvas well #f2f2f2, hairline rules #eaeaea,
-control borders #d4d4d4. Text #0a0a0a, secondary #5c5c5c (4.5:1+). Accent is black (#0a0a0a) with white ink:
-Save, selected chips, switches on, the selection outline and its name tab. Red #d42f2f only for issues; amber
-dot for unsaved; green #16794c for all-clear. System sans (system-ui stack), 14px body, 13px secondary,
-sentence-case section headings at 12-13px semibold, page-level names at 15-17px semibold. 6px radii, 1px
-borders, no gradients, soft offset shadow only on the canvas sheet. Icons from Tabler (already in the app),
-one stroke weight.
+OWN-WORLD: Paper app ground #f3f0e8, panels #f8f6f0, desk (canvas well) #e8e3d6 with a dot grid (1px dots,
+#c4bba7-ish, 16px pitch). Ink #1d1c19 for text and for all outlines (1px on panels, fields, buttons, chips,
+pills). Muted text #666153 (4.5:1 on paper). Drafting green #1f5c45 with paper text: switches on, selected
+chips, focus rings. Highlighter yellow #ffd84d with ink text means "your attention goes here" and is used for
+exactly three things: the Save button (1px ink border), the selection name tab (ink border), and the
+current or hovered component row. Hard offset shadows (1.5px, no blur, ink) only on Save and the selection
+tag. Red stays for issues, amber dot for unsaved, green #16794c for all-clear. IBM Plex Sans for UI and
+headings (14px body, 13px secondary, 12-13px semibold section headings, 15-17px names), IBM Plex Mono for
+small labels (category headings, ids, region names), self-hosted. Corners about 2px. Icons from Tabler.
 
 STORY: The user sees what they can add, where it goes, what is selected and what is wrong, and acts on each in
-seconds, with the chrome receding so the screen reads as the product.
+seconds; yellow always points at the one thing to look at.
 
-FIRST VIEWPORT: 56px white top bar with a bottom hairline: small black square logo + "Screen Builder", a
-divider, then a breadcrumb "screens /" over the screen name with an amber unsaved dot; right side: Open
-search field, layout segmented control, divider, undo/redo icon buttons, Export, Live view, black Save.
-Left 300px white panel: "Components" heading with "mantine 9.9.0 · N" count, a search-looking filter field,
-then a compact list grouped by category (sentence-case headings with counts): each row a 28px outlined
-monogram chip, the name, and a quiet "+" at the right; unavailable rows dimmed with their reason; an
-"Adds to" note at the bottom. Centre: #f2f2f2 well, white sheet with a soft shadow, regions as dashed light
-outlines with small lowercase names top-right. Right 320px: component name (17px semibold), id and parent
-line, move/delete outline icon buttons, then "Content" and "Props" sections split by hairlines; enums as
-pill chips, booleans as black switches with descriptions; issues docked at the bottom on #fafafa.
-Signature: the selected node gets a 2px black outline with a black name tab; nothing else on screen is that
-dark except Save.
+FIRST VIEWPORT: 56px paper top bar with a bottom ink hairline: green square logo + "Screen Builder", a
+divider, "screens / name" on one line with an amber unsaved dot; right side: Open search field, layout
+segmented control, undo/redo icon buttons, Export, Live view (outlined ink), yellow Save with a hard shadow.
+Left 280-300px paper panel: "Components" heading with "mantine 9.9.0 · N", a search field, then a list
+grouped by category (mono headings with counts): rows are names only (no monogram badges) with a quiet "+";
+the current row is yellow; unavailable rows dimmed with their reason on hover and focus; "Adds to" note at the
+bottom. Centre: canvas bar (Fit / Phone / Tablet / Desktop) above the dot-grid desk; the white page with a thin
+1.5px ink frame and no shadow; regions as dashed grey outlines with small names top-right. Right 320px paper
+panel: component name (17px semibold), mono id and parent line, move/delete outlined icon buttons, "Content"
+and "Props" split by hairlines; enums as pill chips (selected green), booleans as green switches with
+descriptions, inline code on a paper fill; issues docked at the bottom.
+Signature: the selected node gets an ink outline with a yellow, ink-bordered, hard-shadowed name tab.
 
-FORM: Graphite (option 3 of the four-look mock), seed: none (pinned) "3. Graphite" for the world; the first surface is pinned by the brief "keep layout, behaviour, keyboard support and accessible names"
+FORM: Drafting table + a little neo-brutalism, seed: none (pinned) — the user's picks: base "Drafting table";
+1px ink outlines; hard shadows on Save and the selection tag only, 1.5px; yellow on hovered/current row; canvas
+page thin ink frame, no shadow; selection ink outline + yellow tab; IBM Plex Sans headings; Save yellow with
+ink border; no badges; paper top bar; 14px; dashed grey regions; light paper panels. Reference capture:
+.impeccable/review/drafting-brutal-direction.png (from the HTML mock).
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

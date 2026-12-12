@@ -1,0 +1,6 @@
+{
+  "root": false,
+  "extends": "//",
+  "files": { "includes": ["**", "!DESIGN.md", "!**/__golden__"] },
+  "css": { "parser": { "tailwindDirectives": true } }
+}

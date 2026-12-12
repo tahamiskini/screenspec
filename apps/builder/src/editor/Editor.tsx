@@ -7,6 +7,7 @@ import { ComponentCase } from '../panels/ComponentCase.tsx';
 import { IssuesDock } from '../panels/IssuesDock.tsx';
 import { PropsPanel } from '../panels/PropsPanel.tsx';
 import { Toolbar } from '../panels/Toolbar.tsx';
+import { TooltipProvider } from '../ui/tooltip.tsx';
 import { CanvasFrame } from './CanvasFrame.tsx';
 import { regionOf } from './describe.ts';
 import { DragAndDrop, useNodeDrag } from './dnd.tsx';
@@ -28,9 +29,11 @@ function Guarded({ panel, children }: { panel: string; children: ReactNode }) {
 /** The builder screen: toolbar, component case, canvas, props panel and issues. */
 export function Editor() {
   return (
-    <FrameProvider>
-      <EditorScreen />
-    </FrameProvider>
+    <TooltipProvider>
+      <FrameProvider>
+        <EditorScreen />
+      </FrameProvider>
+    </TooltipProvider>
   );
 }
 
@@ -81,22 +84,25 @@ function EditorScreen() {
 
   return (
     <DragAndDrop>
-      <div className="editor">
+      <div className="editor grid h-dvh grid-cols-[300px_minmax(0,1fr)_320px] grid-rows-[56px_minmax(0,1fr)] max-[1100px]:grid-cols-[248px_minmax(0,1fr)_288px]">
         <Guarded panel="The toolbar">
           <Toolbar />
         </Guarded>
-        <aside className="panel panel-left" aria-label="Components">
+        <aside
+          className="flex min-h-0 flex-col overflow-hidden border-r border-ink bg-panel"
+          aria-label="Components"
+        >
           <Guarded panel="The component list">
             <ComponentCase />
           </Guarded>
         </aside>
-        <div className="forme-column" data-canvas-column="">
+        <div className="flex min-h-0 min-w-0 flex-col bg-desk" data-canvas-column="">
           <Guarded panel="The canvas width">
             <CanvasBar />
           </Guarded>
           {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape does the same from the keyboard */}
           <main
-            className="forme"
+            className="forme min-h-0 flex-1 overflow-auto bg-desk bg-[radial-gradient(#c4bba7_1px,transparent_1.5px)] bg-size-[16px_16px] bg-local p-7 [scrollbar-gutter:stable_both-edges]"
             data-canvas-well=""
             aria-label="Canvas"
             onClick={(event) => {
@@ -112,8 +118,11 @@ function EditorScreen() {
             </Guarded>
           </main>
         </div>
-        <aside className="panel panel-right" aria-label="Properties and issues">
-          <div className="props-scroll">
+        <aside
+          className="flex min-h-0 flex-col overflow-hidden border-l border-ink bg-panel"
+          aria-label="Properties and issues"
+        >
+          <div className="min-h-0 flex-1 overflow-auto">
             <Guarded panel="The props panel">
               <PropsPanel />
             </Guarded>

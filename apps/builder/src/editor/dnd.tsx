@@ -14,7 +14,6 @@ import { findNode } from '@screen-builder/spec';
 import { type HTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { NodeDrag } from '../canvas/Canvas.tsx';
 import { catalog } from '../catalog.ts';
-import { ComponentSample } from '../panels/ComponentSample.tsx';
 import { describeContainer } from './describe.ts';
 import {
   type Axis,
@@ -214,22 +213,19 @@ export function DragAndDrop({ children }: { children: ReactNode }) {
   );
 }
 
-/** What follows the pointer: the component's name, and for a new component a sample of it. */
+/**
+ * What follows the pointer: the component's name. The panels have no design-system CSS (it lives in the
+ * canvas frame), so a new component has no live sample here.
+ */
 function Ghost({ dragged }: { dragged: Dragged }) {
   const spec = useEditor((state) => state.spec);
   const name = draggedComponent(spec, dragged) ?? '';
-  const def = catalog.components[name];
   return (
     <div className="drag-ghost" data-kind={dragged.kind}>
       <span className="name-tab">
         {name}
         {dragged.kind === 'move' && ` · ${dragged.nodeId}`}
       </span>
-      {dragged.kind === 'new' && def && (
-        <span className="ghost-sample" aria-hidden>
-          <ComponentSample component={def} />
-        </span>
-      )}
     </div>
   );
 }

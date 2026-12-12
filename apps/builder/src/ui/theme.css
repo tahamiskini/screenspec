@@ -1,0 +1,133 @@
+/*
+ * The builder's look as tokens (ADR 29, direction contract in .impeccable/surfaces/src-main-tsx.md).
+ * Loaded by the panels' entry only: the canvas frame gets Mantine's CSS and canvas.css and nothing from here.
+ *
+ * Tailwind's layers are in their usual order. The panels are all Tailwind. The design system's CSS is
+ * unlayered and loaded only where it is used: written into the canvas frame (editor/CanvasFrame.tsx) and
+ * imported by the live view page (view/ViewPage.tsx). Unlayered CSS beats every layer, so Tailwind's
+ * reset in `base` can't change it.
+ */
+@layer theme, base, components, utilities;
+
+@import "tailwindcss";
+
+:root {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ink: #1d1c19;
+  --paper: #f3f0e8;
+  --panel: #f8f6f0;
+  --desk: #e8e3d6;
+  --highlight: #ffd84d;
+  --green: #1f5c45;
+  --muted-ink: #666153;
+  --ok: #16794c;
+  --danger: #d42f2f;
+  --unsaved: #d97706;
+  --hard-shadow: 1.5px 1.5px 0 var(--ink);
+
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--panel);
+  --card-foreground: var(--ink);
+  --popover: var(--panel);
+  --popover-foreground: var(--ink);
+  --primary: var(--green);
+  --primary-foreground: var(--paper);
+  --secondary: var(--desk);
+  --secondary-foreground: var(--ink);
+  --muted: var(--desk);
+  --muted-foreground: var(--muted-ink);
+  --accent: var(--desk);
+  --accent-foreground: var(--ink);
+  --destructive: var(--danger);
+  --border: var(--ink);
+  --input: var(--ink);
+  --ring: var(--green);
+  --radius: 2px;
+  --sidebar: var(--panel);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--green);
+  --sidebar-primary-foreground: var(--paper);
+  --sidebar-accent: var(--desk);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--ink);
+  --sidebar-ring: var(--green);
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-desk: var(--desk);
+  --color-highlight: var(--highlight);
+  --color-ok: var(--ok);
+  --color-danger: var(--danger);
+  --color-unsaved: var(--unsaved);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --shadow-hard: var(--hard-shadow);
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before {
+    border-color: var(--border);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  /* Plex Sans 14px, ink on paper. The live view's Mantine CSS is unlayered and overrides this. */
+  body {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--ink);
+    background: var(--paper);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: var(--highlight);
+    color: var(--ink);
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #b9b3a3 transparent;
+  }
+}

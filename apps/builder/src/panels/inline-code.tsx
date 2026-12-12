@@ -10,7 +10,7 @@ export function withCode(text: string | undefined): ReactNode {
     // The split alternates text, code, text, ...; parts never reorder, so the index is a stable key.
     index % 2 === 1 ? (
       // biome-ignore lint/suspicious/noArrayIndexKey: see above
-      <code key={index} className="inline-code">
+      <code key={index} className="rounded-sm bg-desk/70 px-1 font-mono text-xs text-ink">
         {part}
       </code>
     ) : (

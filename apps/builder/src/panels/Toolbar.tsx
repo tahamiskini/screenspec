@@ -1,260 +1,92 @@
-import {
-  ActionIcon,
-  Button,
-  Menu,
-  SegmentedControl,
-  Select,
-  TextInput,
-  Tooltip,
-} from '@mantine/core';
-import { useMediaQuery } from '@mantine/hooks';
-import { SCREEN_NAME } from '@screen-builder/screens-store/browser';
-import { LAYOUTS } from '@screen-builder/spec';
-import {
-  IconArrowBackUp,
-  IconArrowForwardUp,
-  IconDownload,
-  IconExternalLink,
-  IconFilePlus,
-  IconLayoutDashboard,
-  IconSearch,
-} from '@tabler/icons-react';
-import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
-import { emptySpec } from '../catalog.ts';
-import { useEditor, useEditorStore } from '../editor/EditorContext.tsx';
-import { isDirty } from '../editor/editor-store.ts';
+import { IconArrowBackUp, IconArrowForwardUp, IconFilePlus } from '@tabler/icons-react';
 import { MOD_KEY } from '../editor/keys.ts';
-import { loadScreen, useSaveScreen, useScreenList } from '../screens-queries.ts';
-import { collapsibleButton, dropdownClassNames, outlineButton } from './chrome.ts';
-import { downloadText } from './download-text.ts';
-import { type ExportFormat, exportFile } from './export-file.ts';
-import { type ActionStatus, statusLabel } from './status.ts';
+import { Button } from '../ui/button.tsx';
+import { DropdownMenuItem } from '../ui/dropdown-menu.tsx';
+import { Input } from '../ui/input.tsx';
+import { useMediaQuery } from '../ui/use-media-query.ts';
+import { EXPORT_FORMATS } from './export-file.ts';
+import { OpenScreen } from './OpenScreen.tsx';
+import {
+  Brand,
+  ExportMenu,
+  LayoutSwitch,
+  LiveViewLink,
+  Tip,
+  ToolbarDivider,
+} from './toolbar-parts.tsx';
+import { useToolbar } from './use-toolbar.ts';
 
-const EXPORT_FORMATS: readonly { format: ExportFormat; label: string }[] = [
-  { format: 'markdown', label: 'Markdown (.md)' },
-  { format: 'tsx', label: 'TSX (.tsx)' },
-  { format: 'json', label: 'JSON (.screen.json)' },
-];
-
-const LAYOUT_OPTIONS = Object.values(LAYOUTS).map((layout) => ({
-  value: layout.id,
-  label: layout.label,
-}));
-
-/** Screen name, open, new, save, undo and redo, and layout. */
+/** Screen name, open, new, save, undo and redo, layout, export and live view. */
 export function Toolbar() {
-  const store = useEditorStore();
-  // Matches the breakpoint in builder.css where Export and Live view lose their text.
-  const narrow = useMediaQuery('(max-width: 1200px)') ?? false;
-  const screenName = useEditor((state) => state.screenName);
-  const layout = useEditor((state) => state.spec.layout);
-  const dirty = useEditor(isDirty);
-  const canUndo = useEditor((state) => state.past.length > 0);
-  const canRedo = useEditor((state) => state.future.length > 0);
-  const spec = useEditor((state) => state.spec);
-  const queryClient = useQueryClient();
-  const screenList = useScreenList();
-  const saveScreen = useSaveScreen();
-  const openRequest = useRef(0);
-  const [status, setStatus] = useState<ActionStatus>();
-
-  function report(text: string, error?: boolean) {
-    setStatus({ text, ...(error ? { error } : {}), spec: store.getState().spec });
-  }
-
-  const nameValid = SCREEN_NAME.test(screenName);
-  const nameRef = useRef<HTMLInputElement>(null);
-
-  async function save() {
-    if (!nameValid) {
-      nameRef.current?.focus();
-      report('Name the file first: lowercase letters, digits and dashes, e.g. login', true);
-      return;
-    }
-    try {
-      const saved = await saveScreen.mutateAsync({ name: screenName, spec: store.getState().spec });
-      store.getState().markSaved(screenName);
-      const count = saved.issues.length;
-      report(count === 0 ? 'Saved' : `Saved with ${count} issue${count === 1 ? '' : 's'}`);
-    } catch (error) {
-      report(error instanceof Error ? error.message : String(error), true);
-    }
-  }
-
-  async function open(name: string | null) {
-    if (!name || (isDirty(store.getState()) && !window.confirm('Discard unsaved changes?'))) {
-      return;
-    }
-    const request = ++openRequest.current;
-    try {
-      const loaded = await loadScreen(queryClient, name);
-      if (request !== openRequest.current) {
-        return;
-      }
-      store.getState().open(name, loaded.spec);
-      report(`Opened ${name}`);
-    } catch (error) {
-      if (request === openRequest.current) {
-        report(error instanceof Error ? error.message : String(error), true);
-      }
-    }
-  }
-
-  function create() {
-    if (isDirty(store.getState()) && !window.confirm('Discard unsaved changes?')) {
-      return;
-    }
-    openRequest.current++;
-    store.getState().open('', emptySpec());
-    setStatus(undefined);
-  }
-
-  function download(format: ExportFormat) {
-    const { spec, issues, screenName } = store.getState();
-    downloadText(exportFile(format, { spec, issues, screenName }));
-  }
-
-  const label = statusLabel(status, spec, dirty, screenName);
+  const toolbar = useToolbar();
+  const collapsed = useMediaQuery('(max-width: 1200px)');
+  const { screenName, nameValid, dirty, label } = toolbar;
 
   return (
-    <header className="toolbar">
-      <div className="brand">
-        <span className="logo" aria-hidden>
-          <IconLayoutDashboard size={14} stroke={2} />
-        </span>
-        <span className="brand-name">Screen Builder</span>
-      </div>
-      <div className="crumb">
-        <span className="crumb-path">screens /</span>
-        <div className="crumb-name">
-          <TextInput
-            size="xs"
-            className="crumb-field"
-            classNames={{ input: 'crumb-input' }}
-            aria-label="Screen file name"
-            placeholder="file name, e.g. login"
-            ref={nameRef}
-            value={screenName}
-            error={screenName !== '' && !nameValid}
-            onChange={(event) => store.getState().setScreenName(event.currentTarget.value)}
+    <header className="col-span-3 flex min-w-0 items-center gap-4 border-b border-ink bg-background px-4 max-[1200px]:gap-3">
+      <Brand />
+      <div className="flex flex-none items-center gap-1">
+        <span className="text-[13px] text-muted-foreground">screens /</span>
+        <Input
+          ref={toolbar.nameRef}
+          aria-label="Screen file name"
+          placeholder="file name, e.g. login"
+          value={screenName}
+          aria-invalid={screenName !== '' && !nameValid ? true : undefined}
+          onChange={(event) => toolbar.setScreenName(event.currentTarget.value)}
+          className="h-6 w-auto max-w-[28ch] min-w-[12ch] border-transparent bg-transparent px-1.5 text-[15px] font-semibold field-sizing-content hover:border-ink/40 focus-visible:bg-panel"
+        />
+        {dirty && (
+          <span
+            title="Unsaved changes"
+            aria-hidden
+            className="size-[7px] rounded-full bg-unsaved"
           />
-          {dirty && <span className="dirty-dot" title="Unsaved changes" aria-hidden />}
-        </div>
-      </div>
-      <div className="toolbar-group toolbar-end">
-        <Select
-          size="xs"
-          className="tb-open"
-          searchable
-          classNames={{ input: 'tb-input', ...dropdownClassNames }}
-          leftSection={<IconSearch size={14} stroke={1.75} />}
-          placeholder="Open a saved screen"
-          aria-label="Open a saved screen"
-          data={screenList.data?.map((screen) => screen.name) ?? []}
-          value={null}
-          nothingFoundMessage={screenList.error?.message ?? 'No saved screens yet'}
-          onChange={(name) => void open(name)}
-          onDropdownOpen={() => void screenList.refetch()}
-        />
-        <Tooltip label="New screen" openDelay={300}>
-          <ActionIcon
-            variant="default"
-            size={34}
-            classNames={outlineButton}
-            aria-label="New screen"
-            onClick={create}
-          >
-            <IconFilePlus size={16} stroke={1.75} />
-          </ActionIcon>
-        </Tooltip>
-        <SegmentedControl
-          size="xs"
-          aria-label="Layout"
-          classNames={{
-            root: 'tb-seg',
-            control: 'tb-seg-control',
-            indicator: 'tb-seg-indicator',
-            label: 'tb-seg-label',
-          }}
-          data={LAYOUT_OPTIONS}
-          value={layout}
-          onChange={(next) => store.getState().run({ type: 'setLayout', layout: next })}
-        />
-        <span className="toolbar-divider" aria-hidden />
-        <Tooltip label={`Undo (${MOD_KEY}+Z)`} openDelay={300}>
-          <ActionIcon
-            variant="default"
-            size={34}
-            classNames={outlineButton}
-            aria-label="Undo"
-            disabled={!canUndo}
-            onClick={() => store.getState().undo()}
-          >
-            <IconArrowBackUp size={16} stroke={1.75} />
-          </ActionIcon>
-        </Tooltip>
-        <Tooltip label={`Redo (${MOD_KEY}+Shift+Z)`} openDelay={300}>
-          <ActionIcon
-            variant="default"
-            size={34}
-            classNames={outlineButton}
-            aria-label="Redo"
-            disabled={!canRedo}
-            onClick={() => store.getState().redo()}
-          >
-            <IconArrowForwardUp size={16} stroke={1.75} />
-          </ActionIcon>
-        </Tooltip>
-        <Menu position="bottom-end" withinPortal classNames={dropdownClassNames}>
-          <Menu.Target>
-            <Tooltip label="Export" openDelay={300} disabled={!narrow}>
-              <Button
-                size="xs"
-                variant="default"
-                aria-label="Export"
-                leftSection={<IconDownload size={14} stroke={1.75} />}
-                classNames={collapsibleButton}
-              >
-                Export
-              </Button>
-            </Tooltip>
-          </Menu.Target>
-          <Menu.Dropdown>
-            {EXPORT_FORMATS.map(({ format, label }) => (
-              <Menu.Item key={format} onClick={() => download(format)}>
-                {label}
-              </Menu.Item>
-            ))}
-          </Menu.Dropdown>
-        </Menu>
-        {nameValid && !dirty && (
-          <Tooltip label="Live view" openDelay={300} disabled={!narrow}>
-            <Button
-              component="a"
-              href={`/view/${screenName}`}
-              target="_blank"
-              size="xs"
-              variant="default"
-              aria-label="Live view"
-              classNames={collapsibleButton}
-              rightSection={<IconExternalLink size={14} stroke={1.75} />}
-            >
-              Live view
-            </Button>
-          </Tooltip>
         )}
+      </div>
+      <div className="ml-auto flex min-w-0 items-center gap-2 max-[1200px]:gap-1.5">
+        <OpenScreen
+          className="flex-[0_1_200px]"
+          names={toolbar.savedScreens}
+          emptyMessage={toolbar.savedScreensError ?? 'No saved screens yet'}
+          onOpenChange={(open) => open && toolbar.refreshSavedScreens()}
+          onValueChange={toolbar.open}
+        />
+        <Tip label="New screen">
+          <Button size="icon" aria-label="New screen" onClick={toolbar.create}>
+            <IconFilePlus size={16} stroke={1.75} aria-hidden />
+          </Button>
+        </Tip>
+        <LayoutSwitch value={toolbar.layout} onValueChange={toolbar.setLayout} />
+        <ToolbarDivider />
+        <Tip label={`Undo (${MOD_KEY}+Z)`}>
+          <Button size="icon" aria-label="Undo" disabled={!toolbar.canUndo} onClick={toolbar.undo}>
+            <IconArrowBackUp size={16} stroke={1.75} aria-hidden />
+          </Button>
+        </Tip>
+        <Tip label={`Redo (${MOD_KEY}+Shift+Z)`}>
+          <Button size="icon" aria-label="Redo" disabled={!toolbar.canRedo} onClick={toolbar.redo}>
+            <IconArrowForwardUp size={16} stroke={1.75} aria-hidden />
+          </Button>
+        </Tip>
+        <ExportMenu collapsed={collapsed}>
+          {EXPORT_FORMATS.map(({ format, label }) => (
+            <DropdownMenuItem key={format} onSelect={() => toolbar.download(format)}>
+              {label}
+            </DropdownMenuItem>
+          ))}
+        </ExportMenu>
+        {nameValid && !dirty && <LiveViewLink collapsed={collapsed} href={`/view/${screenName}`} />}
         <Button
-          size="xs"
-          disabled={!dirty || saveScreen.isPending}
-          onClick={() => void save()}
+          variant="highlight"
+          disabled={!dirty || toolbar.saving}
+          onClick={toolbar.save}
           title={nameValid ? `Save to screens/${screenName}.screen.json` : undefined}
-          classNames={{ root: 'tb-save' }}
         >
           Save
         </Button>
         <span
-          className="status"
+          className="status min-w-0 max-w-40 shrink truncate text-xs leading-tight text-muted-foreground data-[error]:text-danger"
           title={label.text}
           data-error={label.error || undefined}
           data-dirty={dirty || undefined}

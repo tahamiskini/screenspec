@@ -100,10 +100,7 @@ test('builds, saves, reopens, views and exports a screen', async ({ page }) => {
 
   // At phone width the frame is 375px wide, and a drag from the list still lands in it.
   const widths = page.getByRole('radiogroup', { name: 'Canvas width' });
-  await widths
-    .locator('label')
-    .filter({ hasText: /^Phone/ })
-    .click();
+  await widths.getByRole('radio', { name: /^Phone/ }).click();
   await expect(canvasFrame(page)).toHaveCSS('width', '375px');
   await dragTo(page, listItem(page, 'Badge'), mainRegion(page), 'bottom');
   await expect(page.getByRole('status')).toContainText('Added Badge into');
@@ -148,4 +145,29 @@ test('builds, saves, reopens, views and exports a screen', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Region main' })).toHaveCount(0);
 
   expect(problems).toEqual([]);
+});
+
+test('Tailwind styles the panels and never reaches the canvas frame', async ({ page }) => {
+  await page.goto('/');
+  await expect(canvasFrame(page)).toBeVisible();
+  await expect(canvas(page).getByRole('region', { name: 'Region main' })).toBeVisible();
+
+  const css = await page.evaluate(() => {
+    const frame = document.querySelector<HTMLIFrameElement>('iframe.canvas-frame');
+    const frameText = [...(frame?.contentDocument?.querySelectorAll('style') ?? [])]
+      .map((style) => style.textContent)
+      .join('');
+    const parentRules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]);
+    return {
+      frameHasTailwind: frameText.includes('--tw-') || frameText.includes('tailwindcss'),
+      frameHasPreflight: frameText.includes('::file-selector-button'),
+      parentHasTailwind: parentRules.some((rule) => rule.cssText.includes('--tw-')),
+    };
+  });
+
+  expect(css).toEqual({
+    frameHasTailwind: false,
+    frameHasPreflight: false,
+    parentHasTailwind: true,
+  });
 });

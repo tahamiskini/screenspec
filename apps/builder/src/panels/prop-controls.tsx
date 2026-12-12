@@ -1,8 +1,13 @@
-import { Autocomplete, NumberInput, Select, Switch, Textarea, TextInput } from '@mantine/core';
 import { matchType, type TypeHandlers, type TypeNode } from '@screen-builder/catalog';
 import type { PropValue } from '@screen-builder/spec';
-import { type ComponentType, useId, useState } from 'react';
-import { fieldClassNames } from './chrome.ts';
+import { type ComponentType, type ReactNode, useId, useState } from 'react';
+import { cn } from '../ui/cn.ts';
+import { Field, FieldDescription, FieldError, FieldLabel } from '../ui/field.tsx';
+import { Input } from '../ui/input.tsx';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select.tsx';
+import { Switch } from '../ui/switch.tsx';
+import { Textarea } from '../ui/textarea.tsx';
+import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group.tsx';
 import { withCode } from './inline-code.tsx';
 
 /** What every prop control receives. `onChange(undefined)` removes the prop. */
@@ -58,150 +63,202 @@ const CONTROLS: TypeHandlers<Control> = {
   opaque: () => OpaqueControl,
 };
 
-function TextControl({ label, value, onChange, placeholder, description, error }: ControlProps) {
+/** The select item that clears a prop back to its default. Radix items can't have an empty value. */
+const UNSET = '__unset__';
+
+/** The ids that tie a control to its label, description and error, and the props to spread on the control. */
+function usePropField({ description, error }: Pick<ControlProps, 'description' | 'error'>) {
+  const id = useId();
+  const descriptionId = `${id}-description`;
+  const errorId = `${id}-error`;
+  const describedBy = [description ? descriptionId : undefined, error ? errorId : undefined]
+    .filter(Boolean)
+    .join(' ');
+  return {
+    id,
+    descriptionId,
+    errorId,
+    control: {
+      id,
+      'aria-describedby': describedBy || undefined,
+      'aria-invalid': error ? (true as const) : undefined,
+    },
+  };
+}
+
+type PropFieldIds = ReturnType<typeof usePropField>;
+
+/** The label, description and error around one control, wired to the ids from {@link usePropField}. */
+function ControlFrame({
+  field,
+  label,
+  description,
+  error,
+  children,
+}: Pick<ControlProps, 'label' | 'description' | 'error'> & {
+  field: PropFieldIds;
+  children: ReactNode;
+}) {
   return (
-    <TextInput
-      size="xs"
-      classNames={fieldClassNames}
-      label={label}
-      description={withCode(description)}
-      placeholder={placeholder}
-      error={error}
-      value={typeof value === 'string' ? value : ''}
-      onChange={(event) => onChange(event.currentTarget.value || undefined)}
-    />
+    <Field>
+      <FieldLabel htmlFor={field.id}>{label}</FieldLabel>
+      <FieldDescription id={field.descriptionId}>{withCode(description)}</FieldDescription>
+      {children}
+      <FieldError id={field.errorId}>{error}</FieldError>
+    </Field>
   );
 }
 
-function NumberControl({ label, value, onChange, placeholder, description, error }: ControlProps) {
+function TextControl(props: ControlProps) {
+  const { value, onChange, placeholder } = props;
+  const field = usePropField(props);
   return (
-    <NumberInput
-      size="xs"
-      classNames={fieldClassNames}
-      label={label}
-      description={withCode(description)}
-      placeholder={placeholder}
-      error={error}
-      value={typeof value === 'number' ? value : ''}
-      onChange={(next) => onChange(typeof next === 'number' ? next : undefined)}
-    />
+    <ControlFrame field={field} {...props}>
+      <Input
+        {...field.control}
+        placeholder={placeholder}
+        value={typeof value === 'string' ? value : ''}
+        onChange={(event) => onChange(event.currentTarget.value || undefined)}
+      />
+    </ControlFrame>
+  );
+}
+
+function NumberControl(props: ControlProps) {
+  const { value, onChange, placeholder } = props;
+  const field = usePropField(props);
+  return (
+    <ControlFrame field={field} {...props}>
+      <Input
+        {...field.control}
+        type="number"
+        inputMode="decimal"
+        placeholder={placeholder}
+        value={typeof value === 'number' ? value : ''}
+        onChange={(event) => {
+          const { value: text } = event.currentTarget;
+          onChange(text === '' || Number.isNaN(Number(text)) ? undefined : Number(text));
+        }}
+      />
+    </ControlFrame>
   );
 }
 
 function SwitchControl({ label, value, onChange, description, error }: ControlProps) {
+  const field = usePropField({ description, error });
   return (
-    <Switch
-      size="xs"
-      color="var(--sb-accent)"
-      classNames={{
-        label: 'switch-label',
-        description: 'field-description',
-        error: 'field-error',
-        track: 'switch-track',
-      }}
-      label={label}
-      description={withCode(description)}
-      error={error}
-      checked={value === true}
-      onChange={(event) => onChange(event.currentTarget.checked || undefined)}
-    />
+    <div className="flex items-start gap-2.5">
+      <Switch
+        {...field.control}
+        className="mt-0.5"
+        checked={value === true}
+        onCheckedChange={(checked) => onChange(checked || undefined)}
+      />
+      <Field>
+        <FieldLabel htmlFor={field.id} className="mb-0 cursor-pointer">
+          {label}
+        </FieldLabel>
+        <FieldDescription id={field.descriptionId} className="mt-0.5 mb-0">
+          {withCode(description)}
+        </FieldDescription>
+        <FieldError id={field.errorId}>{error}</FieldError>
+      </Field>
+    </div>
   );
 }
 
 /** Closed list of up to 4 words, as pill chips. Clicking the selected chip again clears it. */
 function EnumChips({ label, type, value, onChange, description, error }: ControlProps) {
   const values = listValues(type).map(String);
-  const id = useId();
+  const field = usePropField({ description, error });
   return (
-    <div className="field-group">
-      <p className="field-label" id={`${id}-label`}>
-        {label}
-      </p>
-      {description && <p className="field-description">{withCode(description)}</p>}
-      <div className="chips" role="radiogroup" aria-labelledby={`${id}-label`}>
+    <Field>
+      <FieldLabel id={`${field.id}-label`}>{label}</FieldLabel>
+      <FieldDescription id={field.descriptionId}>{withCode(description)}</FieldDescription>
+      <ToggleGroup
+        type="single"
+        aria-labelledby={`${field.id}-label`}
+        aria-describedby={field.control['aria-describedby']}
+        value={typeof value === 'string' ? value : ''}
+        onValueChange={(next) => onChange(next === '' ? undefined : next)}
+        className="flex-wrap gap-1"
+      >
         {values.map((option) => (
-          <label key={option} className="chip">
-            <input
-              type="radio"
-              name={id}
-              value={option}
-              checked={option === value}
-              onChange={() => onChange(option)}
-              onClick={() => {
-                if (option === value) onChange(undefined);
-              }}
-            />
-            <span>{option}</span>
-          </label>
+          <ToggleGroupItem key={option} variant="chip" value={option}>
+            {option}
+          </ToggleGroupItem>
         ))}
-      </div>
-      {error && <p className="field-error">{error}</p>}
-    </div>
+      </ToggleGroup>
+      <FieldError id={field.errorId}>{error}</FieldError>
+    </Field>
   );
 }
 
 /** Closed list. Numbers (e.g. Title order 1-6) are shown as text and stored as numbers. */
-function SelectControl({
-  label,
-  type,
-  value,
-  onChange,
-  placeholder,
-  description,
-  error,
-}: ControlProps) {
+function SelectControl(props: ControlProps) {
+  const { type, value, onChange, placeholder } = props;
   const values = listValues(type);
+  const field = usePropField(props);
   return (
-    <Select
-      size="xs"
-      classNames={fieldClassNames}
-      clearable
-      label={label}
-      description={withCode(description)}
-      placeholder={placeholder}
-      error={error}
-      data={values.map(String)}
-      value={value === undefined ? null : String(value)}
-      onChange={(next) => onChange(values.find((option) => String(option) === next))}
-    />
+    <ControlFrame field={field} {...props}>
+      <Select
+        value={value === undefined ? '' : String(value)}
+        onValueChange={(next) =>
+          onChange(next === UNSET ? undefined : values.find((option) => String(option) === next))
+        }
+      >
+        <SelectTrigger {...field.control}>
+          <SelectValue placeholder={placeholder ?? 'Not set'} />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={UNSET} className="text-muted-foreground">
+            {placeholder ?? 'Not set'}
+          </SelectItem>
+          {values.map((option) => (
+            <SelectItem key={String(option)} value={String(option)}>
+              {String(option)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </ControlFrame>
   );
 }
 
 /** Suggested values plus free text: open lists and mixed unions like `'sm' | 'md' | number`. */
-function SuggestControl({
-  label,
-  type,
-  value,
-  onChange,
-  placeholder,
-  description,
-  error,
-}: ControlProps) {
+function SuggestControl(props: ControlProps) {
+  const { type, value, onChange, placeholder } = props;
   const values = listValues(type);
   const acceptsNumber = hasKind(type, 'number');
+  const field = usePropField(props);
+  const listId = `${field.id}-options`;
   return (
-    <Autocomplete
-      size="xs"
-      classNames={fieldClassNames}
-      label={label}
-      description={withCode(description)}
-      placeholder={placeholder}
-      error={error}
-      data={values.map(String)}
-      value={value === undefined ? '' : String(value)}
-      onChange={(next) => {
-        if (next === '') {
-          onChange(undefined);
-          return;
-        }
-        const listed = values.find((option) => String(option) === next);
-        if (listed !== undefined) {
-          onChange(listed);
-        } else {
-          onChange(acceptsNumber && /^-?\d+(\.\d+)?$/.test(next) ? Number(next) : next);
-        }
-      }}
-    />
+    <ControlFrame field={field} {...props}>
+      <Input
+        {...field.control}
+        list={listId}
+        placeholder={placeholder}
+        value={value === undefined ? '' : String(value)}
+        onChange={(event) => {
+          const next = event.currentTarget.value;
+          if (next === '') {
+            onChange(undefined);
+            return;
+          }
+          const listed = values.find((option) => String(option) === next);
+          if (listed !== undefined) {
+            onChange(listed);
+          } else {
+            onChange(acceptsNumber && /^-?\d+(\.\d+)?$/.test(next) ? Number(next) : next);
+          }
+        }}
+      />
+      <datalist id={listId}>
+        {values.map((option) => (
+          <option key={String(option)} value={String(option)} />
+        ))}
+      </datalist>
+    </ControlFrame>
   );
 }
 
@@ -219,35 +276,27 @@ function StringListControl(props: ControlProps) {
   return <StringListEditor key={text} text={text} {...props} />;
 }
 
-function StringListEditor({
-  text,
-  label,
-  onChange,
-  placeholder,
-  description,
-  error,
-}: ControlProps & { readonly text: string }) {
+function StringListEditor({ text, ...props }: ControlProps & { readonly text: string }) {
+  const { onChange, placeholder } = props;
   const [draft, setDraft] = useState(text);
+  const field = usePropField(props);
   return (
-    <Textarea
-      size="xs"
-      classNames={fieldClassNames}
-      autosize
-      minRows={2}
-      label={label}
-      description={withCode(description)}
-      placeholder={placeholder ?? 'One option per line'}
-      error={error}
-      value={draft}
-      onChange={(event) => setDraft(event.currentTarget.value)}
-      onBlur={() => {
-        const items = draft
-          .split('\n')
-          .map((line) => line.trim())
-          .filter((line) => line !== '');
-        onChange(items.length > 0 ? items : undefined);
-      }}
-    />
+    <ControlFrame field={field} {...props}>
+      <Textarea
+        {...field.control}
+        rows={2}
+        placeholder={placeholder ?? 'One option per line'}
+        value={draft}
+        onChange={(event) => setDraft(event.currentTarget.value)}
+        onBlur={() => {
+          const items = draft
+            .split('\n')
+            .map((line) => line.trim())
+            .filter((line) => line !== '');
+          onChange(items.length > 0 ? items : undefined);
+        }}
+      />
+    </ControlFrame>
   );
 }
 
@@ -258,52 +307,53 @@ function JsonControl(props: ControlProps) {
   return <JsonEditor key={text} text={text} {...props} />;
 }
 
-function JsonEditor({
-  text,
-  label,
-  onChange,
-  description,
-  error,
-}: ControlProps & { readonly text: string }) {
+function JsonEditor({ text, ...props }: ControlProps & { readonly text: string }) {
+  const { onChange, description, error } = props;
   const [draft, setDraft] = useState(text);
   const [parseError, setParseError] = useState<string>();
+  const shownError = parseError ?? error;
+  const field = usePropField({ description: description ?? 'JSON', error: shownError });
   return (
-    <Textarea
-      size="xs"
-      autosize
-      minRows={1}
-      label={label}
-      description={withCode(description) ?? 'JSON'}
-      error={parseError ?? error}
-      classNames={{ ...fieldClassNames, input: 'field-input field-input-mono' }}
-      value={draft}
-      onChange={(event) => setDraft(event.currentTarget.value)}
-      onBlur={() => {
-        if (draft.trim() === '') {
-          setParseError(undefined);
-          onChange(undefined);
-          return;
-        }
-        try {
-          onChange(JSON.parse(draft) as PropValue);
-          setParseError(undefined);
-        } catch {
-          setParseError('Not valid JSON');
-        }
-      }}
-    />
+    <ControlFrame
+      field={field}
+      label={props.label}
+      description={description ?? 'JSON'}
+      error={shownError}
+    >
+      <Textarea
+        {...field.control}
+        rows={1}
+        className={cn('font-mono text-xs')}
+        value={draft}
+        onChange={(event) => setDraft(event.currentTarget.value)}
+        onBlur={() => {
+          if (draft.trim() === '') {
+            setParseError(undefined);
+            onChange(undefined);
+            return;
+          }
+          try {
+            onChange(JSON.parse(draft) as PropValue);
+            setParseError(undefined);
+          } catch {
+            setParseError('Not valid JSON');
+          }
+        }}
+      />
+    </ControlFrame>
   );
 }
 
 function ReadOnlyControl({ label, type }: ControlProps) {
+  const field = usePropField({});
   return (
-    <TextInput
-      size="xs"
-      classNames={fieldClassNames}
-      label={label}
-      readOnly
-      value={type.kind === 'literal' ? String(type.value) : type.kind}
-    />
+    <ControlFrame field={field} label={label}>
+      <Input
+        {...field.control}
+        readOnly
+        value={type.kind === 'literal' ? String(type.value) : type.kind}
+      />
+    </ControlFrame>
   );
 }
 
@@ -311,12 +361,12 @@ function ReadOnlyControl({ label, type }: ControlProps) {
 function OpaqueControl({ label, type }: ControlProps) {
   const reason = type.kind === 'opaque' ? type.reason : 'unknown';
   return (
-    <div className="field-group">
-      <p className="field-label">{label}</p>
-      <p className="field-description">
+    <Field>
+      <FieldLabel>{label}</FieldLabel>
+      <FieldDescription>
         {reason === 'callback' ? 'Callback: set it in code' : `Not editable here (${reason})`}
-      </p>
-    </div>
+      </FieldDescription>
+    </Field>
   );
 }
 

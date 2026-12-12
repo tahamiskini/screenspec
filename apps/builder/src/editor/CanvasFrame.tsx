@@ -1,26 +1,47 @@
+import mono400 from '@fontsource/ibm-plex-mono/400.css?inline';
+import mono500 from '@fontsource/ibm-plex-mono/500.css?inline';
+import mono600 from '@fontsource/ibm-plex-mono/600.css?inline';
+import sans400 from '@fontsource/ibm-plex-sans/400.css?inline';
+import sans500 from '@fontsource/ibm-plex-sans/500.css?inline';
+import sans600 from '@fontsource/ibm-plex-sans/600.css?inline';
 import {
   createTheme,
   type MantineColorSchemeManager,
   MantineProvider,
-  mergeThemeOverrides,
   Portal,
-  useMantineEnv,
 } from '@mantine/core';
 import mantineStyles from '@mantine/core/styles.css?inline';
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import canvasStyles from '../canvas/canvas.css?inline';
-import { builderTheme } from '../theme.ts';
 import { deviceById, frameLayout } from './device-width.ts';
 import { useDevice, useFrame, useSetFrame } from './frame-context.tsx';
 import { useWellSize } from './use-well-size.ts';
 
-/** The design system's styles and the canvas's own, written into the frame's `head`. */
-const FRAME_STYLES = mantineStyles + canvasStyles;
+/**
+ * The design system's styles, the Plex fonts for the canvas chrome (a frame has its own font set, so the
+ * page's fonts don't reach it) and the canvas's own styles, written into the frame's `head`.
+ */
+const FRAME_STYLES =
+  mantineStyles + [sans400, sans500, sans600, mono400, mono500, mono600].join('') + canvasStyles;
 
 /** The frame's empty page. The doctype keeps it out of quirks mode, and the attribute marks it as ready. */
 const FRAME_PAGE =
   '<!doctype html><html lang="en" data-canvas-frame><head><meta charset="utf-8"></head><body></body></html>';
+
+/**
+ * Mantine's `env` for the canvas. Tests use "test", which renders dropdowns in place; the browser uses
+ * "default", which renders them in the portal target, the frame's body.
+ */
+export const CanvasEnvContext = createContext<'default' | 'test'>('default');
 
 /** The frame's colour scheme is always light and nothing stores it. */
 const frameColorScheme: MantineColorSchemeManager = {
@@ -57,7 +78,7 @@ export function CanvasFrame({ children }: { children: ReactNode }) {
   const frame = useFrame();
   const setFrame = useSetFrame();
   const [device] = useDevice();
-  const env = useMantineEnv();
+  const env = useContext(CanvasEnvContext);
   const [sheet, setSheet] = useState<HTMLDivElement | null>(null);
   const well = useWellSize(sheet);
   const [contentHeight, setContentHeight] = useState(0);
@@ -94,12 +115,10 @@ export function CanvasFrame({ children }: { children: ReactNode }) {
   const provider = useMemo(() => {
     if (!frame) return null;
     const { document: page } = frame;
-    const theme = mergeThemeOverrides(
-      builderTheme,
-      createTheme({
-        components: { Portal: Portal.extend({ defaultProps: { target: page.body } }) },
-      }),
-    );
+    // Mantine's own theme plus one change: dropdowns render into the frame's body, not the page's.
+    const theme = createTheme({
+      components: { Portal: Portal.extend({ defaultProps: { target: page.body } }) },
+    });
     return { theme, getRootElement: () => page.documentElement };
   }, [frame]);
 
@@ -110,7 +129,7 @@ export function CanvasFrame({ children }: { children: ReactNode }) {
   return (
     <div
       ref={setSheet}
-      className="sheet"
+      className="sheet relative mx-auto overflow-hidden rounded-sm bg-white outline-[1.5px] outline-ink"
       style={{
         width: layout.width === null ? undefined : Math.round(layout.width * scale),
         height: Math.round(height * scale),
@@ -119,7 +138,7 @@ export function CanvasFrame({ children }: { children: ReactNode }) {
       <iframe
         ref={frameRef}
         title="Canvas frame"
-        className="canvas-frame"
+        className="canvas-frame block origin-top-left border-0"
         style={{
           width: layout.width ?? '100%',
           height,
@@ -129,7 +148,7 @@ export function CanvasFrame({ children }: { children: ReactNode }) {
           if (event.currentTarget.contentDocument !== frame?.document) attach(event.currentTarget);
         }}
       />
-      <div className="frame-shield" aria-hidden="true" />
+      <div className="frame-shield hidden absolute inset-0" aria-hidden="true" />
       {frame &&
         provider && [
           createPortal(

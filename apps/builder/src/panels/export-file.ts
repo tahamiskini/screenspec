@@ -5,6 +5,13 @@ import { componentMap } from '../catalog.ts';
 /** The export formats offered in the toolbar. */
 export type ExportFormat = 'markdown' | 'tsx' | 'json';
 
+/** The formats in the order the Export menu lists them, with their labels. */
+export const EXPORT_FORMATS: readonly { format: ExportFormat; label: string }[] = [
+  { format: 'markdown', label: 'Markdown (.md)' },
+  { format: 'tsx', label: 'TSX (.tsx)' },
+  { format: 'json', label: 'JSON (.screen.json)' },
+];
+
 /** What an export needs from the editor. */
 export interface ExportInput {
   readonly spec: Spec;

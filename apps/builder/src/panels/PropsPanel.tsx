@@ -1,14 +1,23 @@
-import { ActionIcon, Kbd, Stack, TextInput, Tooltip } from '@mantine/core';
 import type { PropDef, PropDefault } from '@screen-builder/catalog';
-import { findNode, type PropValue, type SpecIssue } from '@screen-builder/spec';
+import type { PropValue, SlotItem, SpecIssue } from '@screen-builder/spec';
 import { IconArrowDown, IconArrowUp, IconTrash } from '@tabler/icons-react';
 import { memo } from 'react';
 import { catalog } from '../catalog.ts';
-import { describeContainer } from '../editor/describe.ts';
-import { useEditor, useIssues } from '../editor/EditorContext.tsx';
+import { useEditor } from '../editor/EditorContext.tsx';
 import { MOD_KEY } from '../editor/keys.ts';
-import { fieldClassNames } from './chrome.ts';
+import { Field, FieldDescription, FieldLabel } from '../ui/field.tsx';
+import { Input } from '../ui/input.tsx';
+import { Kbd } from '../ui/kbd.tsx';
 import { controlFor } from './prop-controls.tsx';
+import {
+  IconAction,
+  InCodeItem,
+  InCodeList,
+  PanelHead,
+  PanelNote,
+  PanelSection,
+} from './props-view.tsx';
+import { issueFor, useNodePanel } from './use-node-panel.ts';
 
 /** Settings and text of the selected node, generated from the catalog. */
 export function PropsPanel() {
@@ -27,33 +36,32 @@ function ScreenPanel() {
   const name = useEditor((state) => state.spec.name);
   const run = useEditor((state) => state.run);
   return (
-    <div className="props">
-      <header className="props-head">
-        <h2 className="props-title">Screen</h2>
-        <p className="props-sub">Nothing selected</p>
-      </header>
-      <section className="props-section">
-        <TextInput
-          size="xs"
-          classNames={fieldClassNames}
-          label="Title"
-          description="Shown in the screen list and to agents reading it"
-          value={name}
-          onChange={(event) => run({ type: 'setName', name: event.currentTarget.value })}
-        />
-      </section>
-      <section className="props-section">
-        <h3 className="section-title">How it works</h3>
-        <ol className="steps">
+    <div className="pb-4">
+      <PanelHead title="Screen" subtitle="Nothing selected" />
+      <PanelSection>
+        <Field>
+          <FieldLabel htmlFor="screen-title">Title</FieldLabel>
+          <FieldDescription id="screen-title-hint">
+            Shown in the screen list and to agents reading it
+          </FieldDescription>
+          <Input
+            id="screen-title"
+            aria-describedby="screen-title-hint"
+            value={name}
+            onChange={(event) => run({ type: 'setName', name: event.currentTarget.value })}
+          />
+        </Field>
+      </PanelSection>
+      <PanelSection title="How it works">
+        <ol className="m-0 list-decimal space-y-1 pl-4.5 text-[13px] leading-relaxed">
           <li>Click a region or a component on the canvas.</li>
           <li>Pick a component on the left. It goes where “Adds to” says.</li>
           <li>Edit its text and props here, then Save.</li>
         </ol>
-        <p className="shortcuts">
-          <Kbd size="xs">{MOD_KEY}</Kbd> <Kbd size="xs">Z</Kbd> undo · <Kbd size="xs">Del</Kbd>{' '}
-          remove · <Kbd size="xs">Esc</Kbd> deselect
+        <p className="mt-3.5 mb-0 text-xs text-muted-foreground">
+          <Kbd>{MOD_KEY}</Kbd> <Kbd>Z</Kbd> undo · <Kbd>Del</Kbd> remove · <Kbd>Esc</Kbd> deselect
         </p>
-      </section>
+      </PanelSection>
     </div>
   );
 }
@@ -61,32 +69,24 @@ function ScreenPanel() {
 function RegionPanel({ name }: { name: string }) {
   const count = useEditor((state) => state.spec.regions[name]?.length ?? 0);
   return (
-    <div className="props">
-      <header className="props-head">
-        <h2 className="props-title">Region {name}</h2>
-        <p className="props-sub">
-          {count === 0 ? 'Empty' : `${count} item${count === 1 ? '' : 's'}`} · part of the layout
-        </p>
-      </header>
-      <section className="props-section">
-        <p className="props-note">
+    <div className="pb-4">
+      <PanelHead
+        title={`Region ${name}`}
+        subtitle={`${count === 0 ? 'Empty' : `${count} item${count === 1 ? '' : 's'}`} · part of the layout`}
+      />
+      <PanelSection>
+        <PanelNote>
           Pick a component on the left to add it at the end of this region. Change the layout in the
           toolbar to get other regions.
-        </p>
-      </section>
+        </PanelNote>
+      </PanelSection>
     </div>
   );
 }
 
 function NodePanel({ id }: { id: string }) {
-  const node = useEditor((state) => findNode(state.spec, id)?.node);
-  const where = useEditor((state) => {
-    const container = findNode(state.spec, id)?.container;
-    return container ? describeContainer(state.spec, container) : '';
-  });
-  const run = useEditor((state) => state.run);
-  const issues = useIssues().filter((issue) => issue.nodeId === id);
-  const def = node ? catalog.components[node.component] : undefined;
+  const panel = useNodePanel(id);
+  const { node, def, issues, run } = panel;
   if (!node) {
     return null;
   }
@@ -94,88 +94,37 @@ function NodePanel({ id }: { id: string }) {
     return <UnknownNodePanel id={id} component={node.component} issues={issues} />;
   }
 
-  const textSlots = Object.entries(def.slots).filter(([, slot]) => slot.accepts === 'text');
-  const props = Object.entries(def.props);
-  // Props with an issue come first, so the fix is in view without scrolling.
-  const editable = props
-    .filter(([, prop]) => prop.type.kind !== 'opaque')
-    .sort(([a], [b]) => Number(!issueFor(issues, a)) - Number(!issueFor(issues, b)));
-  const inCode = props.filter(([, prop]) => prop.type.kind === 'opaque');
-
   return (
-    <div className="props">
-      <header className="props-head props-head-node">
-        <div>
-          <h2 className="props-title">{def.name}</h2>
-          <p className="props-sub">
-            {id} · in {where}
-          </p>
-        </div>
-        <div className="props-actions">
-          <Tooltip label="Move up" openDelay={300}>
-            <ActionIcon
-              variant="default"
-              className="icon-btn"
-              aria-label="Move up"
-              onClick={() => run({ type: 'shiftNode', nodeId: id, delta: -1 })}
-            >
-              <IconArrowUp size={16} stroke={1.75} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="Move down" openDelay={300}>
-            <ActionIcon
-              variant="default"
-              className="icon-btn"
-              aria-label="Move down"
-              onClick={() => run({ type: 'shiftNode', nodeId: id, delta: 1 })}
-            >
-              <IconArrowDown size={16} stroke={1.75} />
-            </ActionIcon>
-          </Tooltip>
-          <Tooltip label="Remove (Del)" openDelay={300}>
-            <ActionIcon
-              variant="default"
-              className="icon-btn icon-btn-danger"
-              aria-label="Remove"
-              onClick={() => run({ type: 'removeNode', nodeId: id })}
-            >
-              <IconTrash size={16} stroke={1.75} />
-            </ActionIcon>
-          </Tooltip>
-        </div>
-      </header>
+    <div className="pb-4">
+      <PanelHead title={def.name} subtitle={`${id} · in ${panel.where}`}>
+        <IconAction
+          label="Move up"
+          onClick={() => run({ type: 'shiftNode', nodeId: id, delta: -1 })}
+        >
+          <IconArrowUp size={16} stroke={1.75} aria-hidden />
+        </IconAction>
+        <IconAction
+          label="Move down"
+          onClick={() => run({ type: 'shiftNode', nodeId: id, delta: 1 })}
+        >
+          <IconArrowDown size={16} stroke={1.75} aria-hidden />
+        </IconAction>
+        <RemoveAction id={id} />
+      </PanelHead>
 
-      {textSlots.length > 0 && (
-        <section className="props-section">
-          <h3 className="section-title">Content</h3>
-          <Stack gap="sm">
-            {textSlots.map(([slot]) => {
-              const items = node.slots?.[slot] ?? [];
-              const text = items.every((item) => typeof item === 'string')
-                ? items.join('')
-                : undefined;
-              return (
-                <TextInput
-                  key={slot}
-                  size="xs"
-                  classNames={fieldClassNames}
-                  label={slot === 'children' ? 'Text' : slot}
-                  disabled={text === undefined}
-                  value={text ?? ''}
-                  onChange={(event) =>
-                    run({ type: 'setSlotText', nodeId: id, slot, text: event.currentTarget.value })
-                  }
-                />
-              );
-            })}
-          </Stack>
-        </section>
+      {panel.textSlots.length > 0 && (
+        <PanelSection title="Content">
+          <div className="flex flex-col gap-3">
+            {panel.textSlots.map((slot) => (
+              <SlotText key={slot} nodeId={id} slot={slot} items={node.slots?.[slot] ?? []} />
+            ))}
+          </div>
+        </PanelSection>
       )}
 
-      <section className="props-section">
-        <h3 className="section-title">Props</h3>
-        <Stack gap="md">
-          {editable.map(([name, prop]) => (
+      <PanelSection title="Props">
+        <div className="flex flex-col gap-4">
+          {panel.editable.map(([name, prop]) => (
             <PropField
               key={name}
               nodeId={id}
@@ -185,23 +134,65 @@ function NodePanel({ id }: { id: string }) {
               error={issueFor(issues, name)}
             />
           ))}
-        </Stack>
-      </section>
+        </div>
+      </PanelSection>
 
-      {inCode.length > 0 && (
-        <section className="props-section">
-          <h3 className="section-title">Set in code</h3>
-          <ul className="in-code">
-            {inCode.map(([name, prop]) => (
-              <li key={name}>
-                <code>{name}</code>
-                <span>{prop.type.kind === 'opaque' ? reasonText(prop.type.reason) : ''}</span>
-              </li>
+      {panel.inCode.length > 0 && (
+        <PanelSection title="Set in code">
+          <InCodeList>
+            {panel.inCode.map(([name, prop]) => (
+              <InCodeItem
+                key={name}
+                name={name}
+                reason={prop.type.kind === 'opaque' ? reasonText(prop.type.reason) : ''}
+              />
             ))}
-          </ul>
-        </section>
+          </InCodeList>
+        </PanelSection>
       )}
     </div>
+  );
+}
+
+function RemoveAction({ id }: { id: string }) {
+  const run = useEditor((state) => state.run);
+  return (
+    <IconAction
+      label="Remove"
+      tip="Remove (Del)"
+      className="hover:border-danger hover:text-danger"
+      onClick={() => run({ type: 'removeNode', nodeId: id })}
+    >
+      <IconTrash size={16} stroke={1.75} aria-hidden />
+    </IconAction>
+  );
+}
+
+/** The text field for one text slot of a node. Disabled when the slot holds more than plain text. */
+function SlotText({
+  nodeId,
+  slot,
+  items,
+}: {
+  nodeId: string;
+  slot: string;
+  items: readonly SlotItem[];
+}) {
+  const run = useEditor((state) => state.run);
+  const text = items.every((item) => typeof item === 'string') ? items.join('') : undefined;
+  const id = `${nodeId}-slot-${slot}`;
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{slot === 'children' ? 'Text' : slot}</FieldLabel>
+      <Input
+        id={id}
+        disabled={text === undefined}
+        value={text ?? ''}
+        onChange={(event) =>
+          run({ type: 'setSlotText', nodeId, slot, text: event.currentTarget.value })
+        }
+      />
+    </Field>
   );
 }
 
@@ -215,36 +206,20 @@ function UnknownNodePanel({
   component: string;
   issues: readonly SpecIssue[];
 }) {
-  const run = useEditor((state) => state.run);
   const suggestion = issues.find((issue) => issue.code === 'unknown_component')?.suggestion;
   return (
-    <div className="props">
-      <header className="props-head props-head-node">
-        <div>
-          <h2 className="props-title">{component}</h2>
-          <p className="props-sub">{id} · not in the catalog</p>
-        </div>
-        <div className="props-actions">
-          <Tooltip label="Remove (Del)" openDelay={300}>
-            <ActionIcon
-              variant="default"
-              className="icon-btn icon-btn-danger"
-              aria-label="Remove"
-              onClick={() => run({ type: 'removeNode', nodeId: id })}
-            >
-              <IconTrash size={16} stroke={1.75} />
-            </ActionIcon>
-          </Tooltip>
-        </div>
-      </header>
-      <section className="props-section">
-        <p className="props-note">
+    <div className="pb-4">
+      <PanelHead title={component} subtitle={`${id} · not in the catalog`}>
+        <RemoveAction id={id} />
+      </PanelHead>
+      <PanelSection>
+        <PanelNote>
           “{component}” is not a {catalog.designSystem.name} component, so it can’t be shown or
           edited.
           {suggestion && ` ${suggestion.charAt(0).toUpperCase()}${suggestion.slice(1)}`} Remove it
           and add the right one from the left.
-        </p>
-      </section>
+        </PanelNote>
+      </PanelSection>
     </div>
   );
 }
@@ -277,11 +252,6 @@ const PropField = memo(function PropField({
     />
   );
 });
-
-function issueFor(issues: readonly SpecIssue[], prop: string): string | undefined {
-  const issue = issues.find((candidate) => candidate.path.endsWith(`.props.${prop}`));
-  return issue ? [issue.message, issue.suggestion].filter(Boolean).join(' ') : undefined;
-}
 
 function defaultText(value: PropDefault | undefined): string | undefined {
   if (!value) {

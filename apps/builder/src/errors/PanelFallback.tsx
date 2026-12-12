@@ -1,6 +1,7 @@
-import { Button } from '@mantine/core';
 import { IconAlertTriangle } from '@tabler/icons-react';
-import { outlineButton } from '../panels/chrome.ts';
+import { Alert, AlertDescription, AlertTitle } from '../ui/alert.tsx';
+import { Button } from '../ui/button.tsx';
+import { cn } from '../ui/cn.ts';
 
 /** The fallback for a panel that threw: what failed, the message, and a way to try again. */
 export function PanelFallback({
@@ -13,15 +14,27 @@ export function PanelFallback({
   reset: () => void;
 }) {
   return (
-    <div className="panel-error" role="alert">
-      <p className="panel-error-title">
-        <IconAlertTriangle size={16} stroke={1.75} aria-hidden />
+    <Alert variant="destructive" className="m-2">
+      <AlertTitle>
+        <IconAlertTriangle size={16} stroke={1.75} className="text-danger" aria-hidden />
         {panel} hit an error.
-      </p>
-      <p className="panel-error-message">{error.message}</p>
-      <Button size="xs" variant="default" classNames={outlineButton} onClick={reset}>
-        Try again
-      </Button>
-    </div>
+      </AlertTitle>
+      <AlertDescription>{error.message}</AlertDescription>
+      <Button onClick={reset}>Try again</Button>
+    </Alert>
+  );
+}
+
+/** The fallback for the whole builder: the message and a way to reload the page. */
+export function AppFallback({ error, className }: { error: Error; className?: string }) {
+  return (
+    <Alert variant="destructive" className={cn('mx-auto my-12 max-w-120', className)}>
+      <AlertTitle>
+        <IconAlertTriangle size={16} stroke={1.75} className="text-danger" aria-hidden />
+        The builder hit an error.
+      </AlertTitle>
+      <AlertDescription>{error.message}</AlertDescription>
+      <Button onClick={() => window.location.reload()}>Reload</Button>
+    </Alert>
   );
 }

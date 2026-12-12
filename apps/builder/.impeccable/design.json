@@ -4,44 +4,101 @@
   "title": "Design System: Screen Builder",
   "extensions": {
     "colorMeta": {
-      "graphite": {
-        "role": "primary",
-        "displayName": "Graphite",
-        "canonical": "#0a0a0a",
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1d1c19",
         "tonalRamp": [
-          "#0a0a0a",
-          "#262626",
-          "#404040",
-          "#5c5c5c",
-          "#8a8a8a",
-          "#a3a3a3",
-          "#d4d4d4",
-          "#f5f5f5"
+          "#1d1c19",
+          "#33312c",
+          "#4a4740",
+          "#666153",
+          "#8c8573",
+          "#b9b3a3",
+          "#ddd8cb",
+          "#f3f0e8"
         ]
       },
-      "graphite-hover": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#f3f0e8"
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel",
+        "canonical": "#f8f6f0"
+      },
+      "desk": {
+        "role": "neutral",
+        "displayName": "Desk",
+        "canonical": "#e8e3d6",
+        "tonalRamp": [
+          "#4a4538",
+          "#6b6453",
+          "#8c8573",
+          "#aca48f",
+          "#c4bba7",
+          "#d8d1bf",
+          "#e8e3d6",
+          "#f3f0e8"
+        ]
+      },
+      "dot-grid": {
+        "role": "neutral",
+        "displayName": "Dot Grid",
+        "canonical": "#c4bba7"
+      },
+      "highlighter": {
+        "role": "secondary",
+        "displayName": "Highlighter Yellow",
+        "canonical": "#ffd84d",
+        "tonalRamp": [
+          "#5c4a00",
+          "#856b00",
+          "#b38f00",
+          "#e0b400",
+          "#ffd84d",
+          "#ffe27f",
+          "#ffedb0",
+          "#fff8de"
+        ]
+      },
+      "drafting-green": {
         "role": "primary",
-        "displayName": "Graphite Hover",
-        "canonical": "#262626"
+        "displayName": "Drafting Green",
+        "canonical": "#1f5c45",
+        "tonalRamp": [
+          "#0c271d",
+          "#143d2e",
+          "#1f5c45",
+          "#2b7a5d",
+          "#4a9a7b",
+          "#7fbba3",
+          "#b6d9cb",
+          "#e5f2ec"
+        ]
       },
-      "paper-white": { "role": "neutral", "displayName": "Paper White", "canonical": "#ffffff" },
-      "app-ground": { "role": "neutral", "displayName": "App Ground", "canonical": "#fafafa" },
-      "canvas-well": { "role": "neutral", "displayName": "Canvas Well", "canonical": "#f2f2f2" },
-      "hover-wash": { "role": "neutral", "displayName": "Hover Wash", "canonical": "#f5f5f5" },
-      "soft-fill": { "role": "neutral", "displayName": "Soft Fill", "canonical": "#ececec" },
-      "focus-halo": { "role": "neutral", "displayName": "Focus Halo", "canonical": "#e0e0e0" },
-      "hairline": { "role": "neutral", "displayName": "Hairline", "canonical": "#eaeaea" },
-      "control-border": {
+      "muted-ink": {
         "role": "neutral",
-        "displayName": "Control Border",
-        "canonical": "#d4d4d4"
+        "displayName": "Muted Ink",
+        "canonical": "#666153"
       },
-      "hover-outline": {
+      "region-dash": {
         "role": "neutral",
-        "displayName": "Hover Outline",
-        "canonical": "#8a8a8a"
+        "displayName": "Region Dash",
+        "canonical": "#8c8573"
       },
-      "muted-ink": { "role": "neutral", "displayName": "Muted Ink", "canonical": "#5c5c5c" },
+      "region-dash-hover": {
+        "role": "neutral",
+        "displayName": "Region Dash Hover",
+        "canonical": "#5f5a4b"
+      },
+      "sheet-white": {
+        "role": "neutral",
+        "displayName": "Sheet White",
+        "canonical": "#ffffff"
+      },
       "issue-red": {
         "role": "status",
         "displayName": "Issue Red",
@@ -57,8 +114,16 @@
           "#fff5f5"
         ]
       },
-      "unsaved-amber": { "role": "status", "displayName": "Unsaved Amber", "canonical": "#d97706" },
-      "clear-green": { "role": "status", "displayName": "Clear Green", "canonical": "#16794c" }
+      "unsaved-amber": {
+        "role": "status",
+        "displayName": "Unsaved Amber",
+        "canonical": "#d97706"
+      },
+      "all-clear-green": {
+        "role": "status",
+        "displayName": "All-Clear Green",
+        "canonical": "#16794c"
+      }
     },
     "typographyMeta": {
       "title": {
@@ -67,205 +132,209 @@
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Brand name, screen name, panel titles."
+        "purpose": "Product name, screen name, Components heading."
       },
-      "body": { "displayName": "Body", "purpose": "Base size of the toolbar and panels." },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Base size of the panels."
+      },
       "body-sm": {
-        "displayName": "Body small",
-        "purpose": "Controls, field labels, section titles, notes, issues."
+        "displayName": "Body sm",
+        "purpose": "Buttons, menu items, field text and labels, notes, component rows."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Group headings, counts, descriptions, status line, paths."
+        "purpose": "Section headings inside panels: Content, Props, Issues."
       },
-      "annotation": {
-        "displayName": "Annotation",
-        "purpose": "Region names, name tab, monograms, issue stamp."
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Descriptions, counts, status line, tooltips, unavailability reasons."
       },
-      "code": {
-        "displayName": "Code",
-        "purpose": "Inline code in descriptions, JSON fields, part names."
+      "tab": {
+        "displayName": "Tab",
+        "purpose": "The selection name tab and the drag ghost."
+      },
+      "mono-heading": {
+        "displayName": "Mono heading",
+        "purpose": "Component category headings."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Ids, parent lines, issue paths, prop names, inline code; region names at 11px."
       }
     },
     "shadows": [
       {
-        "name": "sheet",
-        "value": "0 0 0 1px rgb(10 10 10 / 0.08), 0 6px 20px rgb(10 10 10 / 0.08)",
-        "purpose": "The canvas sheet."
+        "name": "hard-ink",
+        "value": "1.5px 1.5px 0 #1d1c19",
+        "purpose": "Save while dirty and the selection name tab only."
       },
       {
-        "name": "menu",
-        "value": "0 8px 24px rgb(10 10 10 / 0.1)",
-        "purpose": "Dropdowns and menus in a portal."
+        "name": "selected-region-ring",
+        "value": "0 0 0 1px #1d1c19",
+        "purpose": "Doubles a selected region's solid ink border to 2px."
       },
       {
-        "name": "drag-ghost",
-        "value": "0 8px 20px rgb(10 10 10 / 0.18)",
-        "purpose": "What follows the pointer while dragging."
+        "name": "issue-inset",
+        "value": "inset 0 0 0 1px rgb(212 47 47 / 0.7)",
+        "purpose": "Table parts with issues."
       },
       {
-        "name": "segment-thumb",
-        "value": "0 1px 2px rgb(10 10 10 / 0.14)",
-        "purpose": "Active thumb of the layout control."
-      },
-      {
-        "name": "focus-halo",
-        "value": "0 0 0 3px #e0e0e0",
-        "purpose": "Outside a focused field, with a graphite border."
+        "name": "field-focus-ring",
+        "value": "0 0 0 3px rgb(31 92 69 / 0.3)",
+        "purpose": "Focus ring on fields, with a green border."
       }
     ],
     "motion": [
       {
-        "name": "fast",
+        "name": "sb-fast",
         "value": "120ms ease-out",
-        "purpose": "Background, border, outline and colour state changes. 0ms under reduced motion."
+        "purpose": "Canvas outline and border colour transitions; 0ms under prefers-reduced-motion."
+      },
+      {
+        "name": "colors",
+        "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Tailwind transition-colors on buttons and the switch track; transform on the switch thumb."
       }
     ],
     "breakpoints": [
       {
-        "name": "toolbar-collapse",
-        "value": "1200px",
-        "purpose": "Below: Export, Live view and new-screen collapse to icons."
-      },
-      {
-        "name": "brand-hide",
-        "value": "1180px",
-        "purpose": "Below: brand name hides, logo stays."
-      },
-      {
         "name": "narrow-panels",
         "value": "1100px",
-        "purpose": "Below: side panels narrow to 248px and 288px."
+        "purpose": "Side panels 248px and 288px instead of 300px and 320px."
+      },
+      {
+        "name": "brand-collapse",
+        "value": "1180px",
+        "purpose": "Product name hides behind the logo square."
+      },
+      {
+        "name": "toolbar-collapse",
+        "value": "1200px",
+        "purpose": "Toolbar gaps tighten; Export and Live view become icon buttons."
       }
     ]
   },
   "components": [
     {
-      "name": "Save Button",
-      "kind": "button",
-      "refersTo": "button-primary",
-      "description": "The one primary action: graphite fill, white label.",
-      "html": "<button class=\"ds-btn-primary\">Save</button>",
-      "css": ".ds-btn-primary { height: 34px; padding: 0 14px; font: 500 13px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #ffffff; background: #0a0a0a; border: 1px solid #0a0a0a; border-radius: 6px; cursor: pointer; transition: background-color 120ms ease-out; } .ds-btn-primary:hover { background: #262626; } .ds-btn-primary:focus-visible { outline: 2px solid #0a0a0a; outline-offset: 2px; } .ds-btn-primary:disabled { color: #8a8a8a; background: #ececec; border-color: #ececec; }"
-    },
-    {
       "name": "Outline Button",
       "kind": "button",
       "refersTo": "button-outline",
-      "description": "Every secondary action in the toolbar, panels and error fallbacks.",
-      "html": "<button class=\"ds-btn-outline\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2\"/><path d=\"M7 11l5 5l5 -5\"/><path d=\"M12 4l0 12\"/></svg>Export</button>",
-      "css": ".ds-btn-outline { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; font: 500 13px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0a0a0a; background: #ffffff; border: 1px solid #d4d4d4; border-radius: 6px; cursor: pointer; transition: background-color 120ms ease-out; } .ds-btn-outline:hover { background: #f5f5f5; } .ds-btn-outline:focus-visible { outline: 2px solid #0a0a0a; outline-offset: 2px; } .ds-btn-outline:disabled { color: #9a9a9a; border-color: #eaeaea; }"
+      "description": "The everyday ink-bordered button: Export, Live view, undo/redo, move, delete.",
+      "html": "<button class=\"ds-btn\">Export</button>",
+      "css": ".ds-btn{font-family:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;font-size:13px;font-weight:500;color:#1d1c19;background:#f8f6f0;border:1px solid #1d1c19;border-radius:2px;cursor:pointer;transition:background-color .15s}.ds-btn:hover{background:#e8e3d6}.ds-btn:focus-visible{outline:2px solid #1f5c45;outline-offset:2px}"
     },
     {
-      "name": "Field",
+      "name": "Save Button",
+      "kind": "button",
+      "refersTo": "button-save",
+      "description": "The one yellow call to action, with the hard ink shadow, while there are unsaved changes; desk and shadowless when clean.",
+      "html": "<button class=\"ds-save\">Save</button> <button class=\"ds-save\" disabled>Save</button>",
+      "css": ".ds-save{font-family:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;height:34px;padding:0 12px;font-size:13px;font-weight:500;color:#1d1c19;background:#ffd84d;border:1px solid #1d1c19;border-radius:2px;box-shadow:1.5px 1.5px 0 #1d1c19;cursor:pointer}.ds-save:hover:enabled{filter:brightness(.95)}.ds-save:focus-visible{outline:2px solid #1f5c45;outline-offset:2px}.ds-save:disabled{background:#e8e3d6;border-color:rgb(29 28 25/.3);color:rgb(29 28 25/.4);box-shadow:none;cursor:default}"
+    },
+    {
+      "name": "Text Field",
       "kind": "input",
-      "refersTo": "input-field",
-      "description": "Props panel text field with label and muted description.",
-      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Text</span><span class=\"ds-field-desc\">Sets <code class=\"ds-code\">width: 100%</code></span><input class=\"ds-field-input\" value=\"Send invite\"></label>",
-      "css": ".ds-field { display: block; width: 260px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-field-label { display: block; margin-bottom: 2px; font-size: 13px; font-weight: 500; color: #0a0a0a; } .ds-field-desc { display: block; margin-bottom: 6px; font-size: 12px; color: #5c5c5c; } .ds-code { padding: 1px 4px; font-family: ui-monospace, monospace; font-size: 12px; color: #0a0a0a; background: #f0f0f0; border-radius: 4px; } .ds-field-input { box-sizing: border-box; width: 100%; height: 32px; padding: 0 10px; font: 13px inherit; color: #0a0a0a; background: #ffffff; border: 1px solid #d4d4d4; border-radius: 6px; outline: 0; transition: border-color 120ms ease-out; } .ds-field-input:focus { border-color: #0a0a0a; box-shadow: 0 0 0 3px #e0e0e0; }"
+      "refersTo": "field",
+      "description": "Panel-filled, ink-bordered field with a green focus ring.",
+      "html": "<input class=\"ds-field\" placeholder=\"Send invite\">",
+      "css": ".ds-field{font-family:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;width:100%;height:32px;padding:0 10px;font-size:13px;color:#1d1c19;background:#f8f6f0;border:1px solid #1d1c19;border-radius:2px;outline:none}.ds-field::placeholder{color:#666153}.ds-field:focus-visible{border-color:#1f5c45;box-shadow:0 0 0 3px rgb(31 92 69/.3)}"
     },
     {
-      "name": "Enum Chips",
+      "name": "Prop Chips",
       "kind": "chip",
       "refersTo": "chip",
-      "description": "Pill chips for enum props; selected is graphite.",
-      "html": "<div class=\"ds-chips\"><span class=\"ds-chip\">xs</span><span class=\"ds-chip ds-chip-on\">sm</span><span class=\"ds-chip\">md</span><span class=\"ds-chip\">lg</span></div>",
-      "css": ".ds-chips { display: flex; gap: 4px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-chip { padding: 3px 10px; font-size: 12px; line-height: 1.4; color: #5c5c5c; background: #ffffff; border: 1px solid #d4d4d4; border-radius: 999px; cursor: pointer; transition: background-color 120ms ease-out, border-color 120ms ease-out; } .ds-chip:hover { color: #0a0a0a; border-color: #8a8a8a; } .ds-chip-on, .ds-chip-on:hover { color: #ffffff; background: #0a0a0a; border-color: #0a0a0a; }"
+      "description": "Pill chips for enum props; the chosen one is drafting green.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\">xs</button><button class=\"ds-chip\" aria-checked=\"true\">sm</button><button class=\"ds-chip\">md</button></div>",
+      "css": ".ds-chips{display:flex;gap:4px}.ds-chip{font-family:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;padding:2px 10px;font-size:12px;color:#1d1c19;background:#f8f6f0;border:1px solid #1d1c19;border-radius:999px;cursor:pointer}.ds-chip:hover{background:#e8e3d6}.ds-chip[aria-checked=true]{background:#1f5c45;color:#f3f0e8}.ds-chip:focus-visible{outline:2px solid #1f5c45;outline-offset:1px}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "nav",
+      "refersTo": "segment-selected",
+      "description": "Layout and device switches: a desk well with an ink border, chosen item on panel.",
+      "html": "<div class=\"ds-seg\" role=\"radiogroup\"><button role=\"radio\" aria-checked=\"false\">Single column</button><button role=\"radio\" aria-checked=\"true\">Sidebar</button><button role=\"radio\" aria-checked=\"false\">Two columns</button></div>",
+      "css": ".ds-seg{display:inline-flex;gap:2px;padding:2px;background:#e8e3d6;border:1px solid #1d1c19;border-radius:2px}.ds-seg button{font-family:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;padding:4px 10px;font-size:13px;color:#666153;background:none;border:0;border-radius:1px;cursor:pointer}.ds-seg button:hover{color:#1d1c19}.ds-seg button[aria-checked=true]{background:#f8f6f0;color:#1d1c19;font-weight:600}"
+    },
+    {
+      "name": "Switch",
+      "kind": "custom",
+      "refersTo": "switch-on",
+      "description": "Boolean props: green track when on, desk when off, ink outline.",
+      "html": "<span class=\"ds-switch\"></span> <span class=\"ds-switch\" data-on></span>",
+      "css": ".ds-switch{display:inline-flex;align-items:center;width:32px;height:18px;background:#e8e3d6;border:1px solid #1d1c19;border-radius:999px;box-sizing:border-box}.ds-switch::after{content:'';width:12px;height:12px;margin-left:2px;background:#f3f0e8;border:1px solid #1d1c19;border-radius:999px;box-sizing:border-box;transition:transform .15s}.ds-switch[data-on]{background:#1f5c45}.ds-switch[data-on]::after{transform:translateX(14px);border-color:#f3f0e8}"
     },
     {
       "name": "Component Row",
       "kind": "custom",
-      "refersTo": "list-row",
-      "description": "A catalog entry: monogram, name, quiet plus.",
-      "html": "<button class=\"ds-row\"><span class=\"ds-mono\">Ca</span><span>Card</span><svg class=\"ds-plus\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 5l0 14\"/><path d=\"M5 12l14 0\"/></svg></button>",
-      "css": ".ds-row { display: flex; align-items: center; gap: 10px; width: 260px; padding: 6px 8px; font: 13.5px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0a0a0a; text-align: left; background: transparent; border: 0; border-radius: 6px; cursor: pointer; transition: background-color 120ms ease-out; } .ds-row:hover { background: #f5f5f5; } .ds-row:focus-visible { outline: 2px solid #0a0a0a; outline-offset: -2px; } .ds-mono { display: grid; place-items: center; width: 28px; height: 28px; font-size: 11px; font-weight: 600; color: #5c5c5c; background: #ffffff; border: 1px solid #d4d4d4; border-radius: 6px; } .ds-plus { margin-left: auto; color: #5c5c5c; } .ds-row:hover .ds-plus { color: #0a0a0a; }"
+      "refersTo": "component-row-current",
+      "description": "Component list rows: names with a quiet plus; the current or hovered row is yellow, menus are not.",
+      "html": "<div class=\"ds-rows\"><h3>Buttons <span>1</span></h3><button class=\"ds-row\" data-current>Button<span>+</span></button><button class=\"ds-row\">Card<span>+</span></button></div>",
+      "css": ".ds-rows{width:260px;background:#f8f6f0}.ds-rows h3{font-family:'IBM Plex Mono',ui-monospace,monospace;display:flex;justify-content:space-between;margin:0 8px 4px;font-size:11px;font-weight:600}.ds-rows h3 span{font-weight:400;color:#666153}.ds-row{font-family:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;display:flex;width:100%;align-items:center;padding:6px 8px;font-size:13.5px;color:#1d1c19;background:none;border:0;border-radius:2px;cursor:pointer;text-align:left}.ds-row span{margin-left:auto;color:#666153}.ds-row:hover,.ds-row[data-current]{background:#ffd84d}.ds-row:hover span{color:#1d1c19}"
     },
     {
-      "name": "Selected Node",
+      "name": "Selection Name Tab",
       "kind": "custom",
       "refersTo": "name-tab",
-      "description": "Signature: 2px graphite outline with a graphite name tab on its top-right.",
-      "html": "<div class=\"ds-node\"><span class=\"ds-tab\">Button · n8</span><button class=\"ds-canvas-btn\">Send invite</button></div>",
-      "css": ".ds-node { position: relative; display: inline-block; margin-top: 28px; outline: 2px solid #0a0a0a; outline-offset: 3px; } .ds-tab { position: absolute; right: -5px; bottom: calc(100% + 5px); padding: 2px 8px; font: 500 11px/16px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #ffffff; white-space: nowrap; background: #0a0a0a; border-radius: 4px 4px 0 0; } .ds-canvas-btn { padding: 8px 18px; font: 600 14px system-ui, sans-serif; color: #ffffff; background: #228be6; border: 0; border-radius: 4px; }"
-    },
-    {
-      "name": "Region",
-      "kind": "card",
-      "refersTo": "canvas-sheet",
-      "description": "Dashed editable region with its name top-right; selected turns solid graphite.",
-      "html": "<div class=\"ds-well\"><div class=\"ds-region\"><span class=\"ds-region-name\">header</span><p class=\"ds-hint\">Empty. Add a component from the list.</p></div></div>",
-      "css": ".ds-well { padding: 28px; background: #f2f2f2; } .ds-region { position: relative; min-height: 88px; padding: 34px 16px 16px; background: #ffffff; border: 1px dashed #c8c8c8; border-radius: 8px; cursor: pointer; transition: border-color 120ms ease-out; } .ds-region:hover { border-color: #8a8a8a; } .ds-region:focus-visible { outline: 2px solid #0a0a0a; outline-offset: 2px; } .ds-region-name { position: absolute; top: 8px; right: 10px; font: 500 11px/1.2 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #5c5c5c; } .ds-hint { margin: 0; padding: 10px 12px; font: 12px system-ui, sans-serif; color: #5c5c5c; border: 1px dashed #d4d4d4; border-radius: 6px; }"
-    },
-    {
-      "name": "Issues Dock",
-      "kind": "custom",
-      "refersTo": "count-stamp",
-      "description": "Issue count pill and one actionable issue.",
-      "html": "<section class=\"ds-issues\"><div class=\"ds-issues-head\"><strong>Issues</strong><span class=\"ds-count\">1</span></div><button class=\"ds-issue\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#d42f2f\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 9v4\"/><path d=\"M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z\"/><path d=\"M12 16h.01\"/></svg><span><span class=\"ds-msg\">Unknown prop \"colour\".</span><span class=\"ds-sug\">Did you mean \"color\"?</span><code class=\"ds-path\">regions.main[0].props.colour</code></span></button></section>",
-      "css": ".ds-issues { width: 300px; padding: 12px 8px 8px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0a0a0a; background: #fafafa; border-top: 1px solid #eaeaea; } .ds-issues-head { display: flex; align-items: center; gap: 8px; padding: 0 8px 6px; font-size: 13px; } .ds-count { min-width: 20px; padding: 0 8px; font-size: 12px; font-weight: 600; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; color: #ffffff; background: #d42f2f; border-radius: 999px; } .ds-issue { display: flex; gap: 10px; width: 100%; padding: 8px; font: inherit; color: inherit; text-align: left; background: transparent; border: 0; border-radius: 6px; cursor: pointer; transition: background-color 120ms ease-out; } .ds-issue:hover { background: #ececec; } .ds-issue svg { flex: none; margin-top: 2px; } .ds-msg, .ds-sug { display: block; font-size: 13px; line-height: 1.45; } .ds-sug { font-weight: 600; } .ds-path { display: block; margin-top: 2px; font-size: 12px; color: #5c5c5c; }"
+      "description": "The selected node's ink outline and its yellow, ink-bordered, hard-shadowed name tab, on the white sheet.",
+      "html": "<div class=\"ds-sheet\"><div class=\"ds-sel\"><span class=\"ds-tab\">Button · n8</span><span class=\"ds-mock\">Send invite</span></div></div>",
+      "css": ".ds-sheet{padding:28px 20px 20px;background:#fff;outline:1.5px solid #1d1c19;border-radius:2px}.ds-sel{position:relative;display:inline-block;outline:2px solid #1d1c19;outline-offset:2px;border-radius:4px}.ds-tab{font-family:'IBM Plex Sans',ui-sans-serif,system-ui,sans-serif;position:absolute;right:-4px;bottom:calc(100% + 2px);padding:1px 6px;font-size:11px;font-weight:600;line-height:14px;color:#1d1c19;white-space:nowrap;background:#ffd84d;border:1px solid #1d1c19;border-radius:2px;box-shadow:1.5px 1.5px 0 #1d1c19}.ds-mock{display:inline-block;padding:8px 18px;font:600 14px system-ui;color:#fff;background:#228be6;border-radius:4px}"
     }
   ],
   "narrative": {
-    "northStar": "Graphite",
-    "overview": "The builder is a quiet white workbench. Its chrome is black, white and grey, so the only hue on screen comes from the design system's components on the canvas. White panels sit on a near-white ground around a grey canvas well; a white sheet with a soft shadow holds the screen. Black is the accent and is spent on very little: Save, the selected node's outline and name tab, selected chips and switches that are on.\n\nDensity is that of a desktop tool: 14px body, 13px controls, 12px meta, compact rows, 1px borders. Headings are sentence case and semibold. Nothing uses caps, letter-spacing or a second typeface; code is the only other face.\n\nThe canvas belongs to the design system. The builder's Mantine theme is empty, and chrome styles are scoped to the toolbar, the panels and portal dropdowns, so a Mantine component on the canvas looks the way it does in the real app.",
+    "northStar": "The Drafting Table",
+    "overview": "The builder is a drafting table. Warm paper panels, ink lines and a dot-grid desk frame a white sheet that lies flat on the desk like a drawing; the screen being built on that sheet, rendered by the real design system (Mantine in v1), is the only thing in full colour. Everything the builder draws itself is ink on paper: 1px ink outlines on panels, fields, buttons, chips and pills, small corners (2px), and no blur anywhere.\n\nOn top of the drafting table sits a measured dose of neo-brutalism: exactly two marks carry a hard, unblurred 1.5px ink offset shadow, and a highlighter yellow points at the one thing to look at. Attention is rationed. Drafting green carries state (on, selected, focused), red is only for issues, amber only for unsaved, and the yellow is never decoration.\n\nThe system has two stylesheets with a hard border between them. The panels are Tailwind v4 on shadcn-derived Radix primitives, styled through tokens in `src/ui/theme.css`. The canvas is an iframe (ADR 28) whose document receives Mantine's CSS, the Plex font faces and `src/canvas/canvas.css`, and nothing else. Tailwind never enters the frame; Mantine never styles the panels (ADR 29).",
     "keyCharacteristics": [
-      "Black, white and grey chrome; colour only on the canvas and in status signals.",
-      "Black accent with white ink, used for selection and the one primary action.",
-      "System sans throughout, five sizes between 11px and 17px, weights 400, 500 and 600.",
-      "6px radii, 1px hairlines and control borders, flat panels.",
-      "A dashed outline means \"editable target\", a solid black one means \"selected\"."
+      "Paper, panel and desk tones in warm greys; ink for text and every outline.",
+      "1px ink outlines instead of fills or shadows to separate things.",
+      "Highlighter yellow on exactly three things; hard shadows on exactly two.",
+      "Drafting green for on-states and focus rings.",
+      "IBM Plex Sans for the interface, IBM Plex Mono for small labels and ids, self-hosted.",
+      "Dense, 13–14px interface type; a three-column workbench around a dot-grid desk."
     ],
     "rules": [
       {
-        "name": "The Only Hue Rule",
-        "body": "The chrome has no hue of its own. Any colour other than the three status colours comes from the design system on the canvas.",
+        "name": "The Highlighter Rule",
+        "body": "Highlighter yellow (with ink text) marks exactly three things: the Save button while there are unsaved changes, the selected node's name tab on the canvas (and its drag ghost), and the current or hovered row in the component list. Menus, selects, the Open combobox and every other hover use the desk tone. A fourth yellow thing means one of the three stops working.",
         "section": "colors"
       },
       {
-        "name": "The One Dark Thing Rule",
-        "body": "Graphite fills appear only on Save, the selected node's name tab, selected chips, switches that are on and the logo. If two graphite fills compete for attention outside those, one is wrong.",
+        "name": "The Ink Line Rule",
+        "body": "Separation is a 1px ink line: panel edges, the top bar's bottom edge, field and button borders, chip and pill outlines, menu and popover borders. Inside a panel, sections split with ink at 25% (props sections) or full ink (the docks at the bottom of each side panel).",
         "section": "colors"
       },
       {
-        "name": "The Status Is Small Rule",
-        "body": "Red, amber and green mark state at small sizes (icons, dots, counts, borders, one line of text). They never fill a panel or a button.",
+        "name": "The Status Means Status Rule",
+        "body": "Red, amber and the all-clear green appear only for issues, unsaved changes and the all-clear line. Drafting green is state, not success.",
         "section": "colors"
       },
       {
-        "name": "The Sentence Case Rule",
-        "body": "Headings, group names and labels are sentence case at their natural tracking. No uppercase labels, no letter-spacing.",
+        "name": "The Mono Margin Rule",
+        "body": "Mono is for things that are names in the spec (ids, prop names, region names, paths, categories), never for running text or buttons.",
         "section": "typography"
       },
       {
-        "name": "The Tabular Count Rule",
-        "body": "Counts, ids and issue numbers use `tabular-nums`.",
-        "section": "typography"
-      },
-      {
-        "name": "The Backtick Rule",
-        "body": "Text from the catalog that contains backtick spans renders them as inline `<code>` (light grey fill, 4px radius), never as raw backticks.",
-        "section": "typography"
-      },
-      {
-        "name": "The Resting Flat Rule",
-        "body": "Panels, rows, buttons and chips have no shadow. A shadow means the thing floats (menu, drag) or is the work (sheet).",
+        "name": "The Two Shadows Rule",
+        "body": "Hard offset shadows sit only on Save (dirty) and the selection name tab, 1.5px, no blur, ink. When Save is clean it drops to the desk tone and loses its shadow.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "**Do** keep `createTheme({})` empty and style chrome only through builder.css and `classNames` scoped to the toolbar, panels and portal dropdowns.",
-      "**Do** use graphite for selection and the single primary action, and white ink on it.",
-      "**Do** use Tabler icons, 14px inside inputs and small marks, 16px in buttons and lists.",
-      "**Do** keep status colours small: icons, dots, counts, borders, one line of text.",
-      "**Do** give new controls the 2px graphite focus outline (or graphite border plus focus halo for inputs).",
-      "**Do** show why something is unavailable in visible text, linked to the control."
+      "**Do** take colours from the tokens in `src/ui/theme.css` (`ink`, `paper`, `panel`, `desk`, `highlight`, `primary`, `muted-foreground`, `danger`) and keep the frame's `--sb-*` copies in `canvas.css` equal to them.",
+      "**Do** separate with 1px ink lines and step tone between paper, panel and desk instead of adding shadows.",
+      "**Do** use drafting green for on-states, selected chips and every focus ring.",
+      "**Do** use the desk tone for hover and for the highlighted item in menus, selects and comboboxes.",
+      "**Do** put new building blocks in `src/ui/` as native-extending primitives, and give a new panel a domain hook plus presentational views.",
+      "**Do** keep motion to 120ms ease-out colour and outline transitions on the canvas, and zero under `prefers-reduced-motion`."
     ],
     "donts": [
-      "**Don't** change Mantine theme defaults or style anything inside a region; the canvas must match the real app.",
-      "**Don't** add a hue to the chrome: no blue accent, no tinted panels, no gradients.",
-      "**Don't** use a dark toolbar or dark panels.",
-      "**Don't** use uppercase labels, letter-spacing, or a second sans or display face.",
-      "**Don't** add shadows to panels, rows, buttons or chips."
+      "**Don't** add a fourth yellow thing: no yellow menu items, badges, banners or hovers beyond the component list.",
+      "**Don't** add hard offset shadows anywhere but Save (dirty) and the selection name tab, and don't blur any shadow.",
+      "**Don't** let Tailwind classes or `theme.css` into the canvas frame, and don't import Mantine's CSS or provider into the panels; Mantine renders only inside the frame and on the live view page.",
+      "**Don't** style the design system's components with the builder's fonts or tokens; Plex in the frame is for chrome only.",
+      "**Don't** use red, amber or the all-clear green for anything but issues, unsaved changes and the all-clear line.",
+      "**Don't** add monogram badges or icons to component rows; rows are names with a quiet \"+\".",
+      "**Don't** give the canvas sheet a shadow; it is framed by a 1.5px ink outline and lies flat on the desk."
     ]
   }
 }

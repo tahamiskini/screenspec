@@ -68,8 +68,21 @@ Read test failures in full. Don't pipe test output through `tail` or `grep` to d
   only through commands. Data from the dev API (saved screens) goes through TanStack Query
   (`src/screens-queries.ts`); don't load it with hand-written effects.
 - **Keys come from data** (node ids, names), never the array index, unless the list never reorders.
-- **Composition over configuration.** Prefer small components and children over one component with many
-  props. Some repetition is better than the wrong abstraction.
+- **Composition over configuration.** Prefer small components, children, compound components and slot props
+  (`leftSection={<Icon />}`) over one component with many props or boolean flags (`hasHeader`, `headerIcon`).
+  More than 7 or 8 props, or several boolean flags, means split it. Some repetition is better than the wrong
+  abstraction.
+- **UI primitives (`src/ui/`) extend native elements.** Type props as `ComponentPropsWithRef<'button'>` (or the
+  matching element), spread the rest onto the element, and set safe defaults (`type="button"`). Controls use
+  `value` and `onChange` (or Radix's `checked`/`onCheckedChange`), not custom callback names. Primitives never
+  import the store, the dev API or other app code.
+- **Logic in hooks, rendering in components.** Store selectors, derived lists and rules live in small domain
+  hooks next to the panel (`useIssues()`). Containers wire hooks to presentational components; keep state as
+  local as possible and lift it only when siblings share it.
+- **One order inside a component:** hooks and state, derived values, event handlers, effects, early returns
+  (loading, error, empty), then JSX. Early returns instead of nested ternaries.
+- **Semantic HTML and keyboard support.** Use `button`, `nav`, `main`, `section` with a heading and `dialog`,
+  never a clickable `div`. Widgets handle focus, Escape, Enter and arrow keys, with the right `aria-*`.
 - **Tests:** test behaviour through the store, commands and rendered output, mostly integration; don't
   chase coverage.
 

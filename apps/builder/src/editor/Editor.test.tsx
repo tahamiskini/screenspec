@@ -59,7 +59,7 @@ describe('generated controls', () => {
     // Select has callbacks (a function type becomes "opaque"), which are listed, not editable.
     await builder.user.click(screen.getByRole('button', { name: 'Add Select' }));
     expect(screen.getByRole('heading', { name: 'Set in code' })).toBeTruthy();
-    expect(screen.getByText('onChange').closest('.in-code')).toBeTruthy();
+    expect(screen.getByText('onChange').closest('ul')).toBeTruthy();
     expect(screen.queryByRole('switch', { name: /^onChange/ })).toBeNull();
   });
 });
@@ -318,10 +318,9 @@ describe('the canvas width', () => {
   it('fits the well to start with, and switches to a device width', async () => {
     const builder = renderBuilder();
     expect(frameWidth()).toBe('100%');
-    expect(within(widthSwitch()).getByRole('radio', { name: /^Fit/ })).toHaveProperty(
-      'checked',
-      true,
-    );
+    expect(
+      within(widthSwitch()).getByRole('radio', { name: /^Fit/ }).getAttribute('aria-checked'),
+    ).toBe('true');
 
     await builder.user.click(within(widthSwitch()).getByRole('radio', { name: /^Phone/ }));
     expect(frameWidth()).toBe('375px');
@@ -343,10 +342,11 @@ describe('the canvas width', () => {
 
     renderBuilder();
     expect(frameWidth()).toBe('768px');
-    expect(within(widthSwitch()).getByRole('radio', { name: /^Tablet/ })).toHaveProperty(
-      'checked',
-      true,
-    );
+    expect(
+      within(widthSwitch())
+        .getByRole('radio', { name: /^Tablet/ })
+        .getAttribute('aria-checked'),
+    ).toBe('true');
   });
 });
 

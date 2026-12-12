@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { Catalog } from '@screen-builder/catalog';
 import { createFileStore } from '@screen-builder/screens-store';
 import { validate } from '@screen-builder/spec';
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { handleScreens } from './src/dev-api.ts';
@@ -58,6 +59,6 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 }
 
 export default defineConfig({
-  plugins: [react(), screensApi()],
+  plugins: [tailwindcss(), react(), screensApi()],
   server: { port: 5180 },
 });

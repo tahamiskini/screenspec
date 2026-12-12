@@ -36,3 +36,4 @@ and describe what revision 1 decided under "Alternatives considered".
 | 26  | [`agent-docs` and `diff`: a marked block, and catalog diffs in `catalog`](0026-agent-docs-and-diff.md) | new      |
 | 27  | [Several design systems at once](0027-several-design-systems.md)                                       | proposed |
 | 28  | [The canvas renders in an iframe, with device widths](0028-canvas-in-an-iframe.md)                     | new      |
+| 29  | [The builder's panels use shadcn/ui on Tailwind](0029-panels-on-shadcn.md)                             | new      |
