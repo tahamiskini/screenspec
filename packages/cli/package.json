@@ -17,6 +17,7 @@
     "@screen-builder/extract-ts": "workspace:*",
     "@screen-builder/storybook-source": "workspace:*",
     "@screen-builder/adapter-mantine": "workspace:*",
+    "@screen-builder/adapter-shadcn": "workspace:*",
     "@screen-builder/screens-store": "workspace:*"
   }
 }

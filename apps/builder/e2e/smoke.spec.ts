@@ -173,3 +173,46 @@ test('Tailwind styles the panels and never reaches the canvas frame', async ({ p
     parentHasTailwind: true,
   });
 });
+
+test("a second design system's styles stay in the canvas frame and the panels keep their own", async ({
+  page,
+}) => {
+  await page.goto('/');
+  const parentTokens = () =>
+    page.evaluate(() => {
+      const root = getComputedStyle(document.documentElement);
+      const sheets = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]);
+      return {
+        paper: root.getPropertyValue('--paper').trim(),
+        ink: root.getPropertyValue('--ink').trim(),
+        primary: root.getPropertyValue('--primary').trim(),
+        hasThemeRules: sheets.some((rule) => rule.cssText.includes('shadcn-theme')),
+      };
+    });
+  const before = await parentTokens();
+  expect(before.hasThemeRules).toBe(false);
+
+  await page.getByRole('combobox', { name: 'Open a saved screen' }).click();
+  await page.getByRole('option', { name: /shadcn-login/ }).click();
+  const signIn = canvas(page).getByRole('button', { name: 'Sign in' });
+  await expect(signIn).toBeVisible();
+
+  // The frame has shadcn's theme and Tailwind, and none of the builder's own tokens.
+  const frame = await page.evaluate(() => {
+    const frameDocument =
+      document.querySelector<HTMLIFrameElement>('iframe.canvas-frame')?.contentDocument;
+    const theme = frameDocument?.querySelector('.shadcn-theme');
+    const button = frameDocument?.querySelector('button');
+    return {
+      primary: theme ? getComputedStyle(theme).getPropertyValue('--primary').trim() : null,
+      ink: theme ? getComputedStyle(theme).getPropertyValue('--ink').trim() : null,
+      buttonBackground: button ? getComputedStyle(button).backgroundColor : null,
+    };
+  });
+  expect(frame.primary).toBe('oklch(0.205 0 0)');
+  expect(frame.ink).toBe('');
+  expect(frame.buttonBackground).not.toBe('rgba(0, 0, 0, 0)');
+
+  // The panels did not change.
+  expect(await parentTokens()).toEqual(before);
+});

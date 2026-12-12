@@ -1,0 +1,402 @@
+{
+  "components": {
+    "Badge": {
+      "category": "Data display",
+      "description": "A small label for status or a count.",
+      "examples": [],
+      "module": "@/components/ui/badge",
+      "name": "Badge",
+      "origin": {
+        "file": "props.ts",
+        "symbol": "Badge"
+      },
+      "props": {
+        "variant": {
+          "default": {
+            "value": "default"
+          },
+          "description": "The look of the badge.",
+          "origin": {
+            "declaredIn": "BadgeDocs",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "default",
+              "destructive",
+              "ghost",
+              "link",
+              "outline",
+              "secondary"
+            ]
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "text",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "Button": {
+      "category": "Buttons",
+      "description": "Triggers an action. Six variants and a range of sizes.",
+      "examples": [],
+      "module": "@/components/ui/button",
+      "name": "Button",
+      "origin": {
+        "file": "props.ts",
+        "symbol": "Button"
+      },
+      "props": {
+        "disabled": {
+          "origin": {
+            "declaredIn": "ButtonHTMLAttributes",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "size": {
+          "default": {
+            "value": "default"
+          },
+          "description": "The height and padding of the button.",
+          "origin": {
+            "declaredIn": "ButtonDocs",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "default",
+              "icon",
+              "icon-lg",
+              "icon-sm",
+              "icon-xs",
+              "lg",
+              "sm",
+              "xs"
+            ]
+          }
+        },
+        "type": {
+          "origin": {
+            "declaredIn": "ButtonHTMLAttributes",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "button",
+              "reset",
+              "submit"
+            ]
+          }
+        },
+        "variant": {
+          "default": {
+            "value": "default"
+          },
+          "description": "The look of the button.",
+          "origin": {
+            "declaredIn": "ButtonDocs",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "default",
+              "destructive",
+              "ghost",
+              "link",
+              "outline",
+              "secondary"
+            ]
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "text",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "Card": {
+      "category": "Containers",
+      "containment": {
+        "children": [
+          "CardHeader",
+          "CardContent",
+          "CardFooter"
+        ]
+      },
+      "description": "A bordered surface that groups related content.",
+      "examples": [],
+      "module": "@/components/ui/card",
+      "name": "Card",
+      "origin": {
+        "file": "(unknown)",
+        "symbol": "Card"
+      },
+      "props": {},
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "CardContent": {
+      "category": "Containers",
+      "containment": {
+        "parents": [
+          "Card"
+        ]
+      },
+      "description": "The body of a card.",
+      "examples": [],
+      "module": "@/components/ui/card",
+      "name": "CardContent",
+      "origin": {
+        "file": "(unknown)",
+        "symbol": "CardContent"
+      },
+      "props": {},
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "CardFooter": {
+      "category": "Containers",
+      "containment": {
+        "parents": [
+          "Card"
+        ]
+      },
+      "description": "The bottom of a card, for its actions.",
+      "examples": [],
+      "module": "@/components/ui/card",
+      "name": "CardFooter",
+      "origin": {
+        "file": "(unknown)",
+        "symbol": "CardFooter"
+      },
+      "props": {},
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "CardHeader": {
+      "category": "Containers",
+      "containment": {
+        "children": [
+          "CardTitle"
+        ],
+        "parents": [
+          "Card"
+        ]
+      },
+      "description": "The top of a card: its title.",
+      "examples": [],
+      "module": "@/components/ui/card",
+      "name": "CardHeader",
+      "origin": {
+        "file": "(unknown)",
+        "symbol": "CardHeader"
+      },
+      "props": {},
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "CardTitle": {
+      "category": "Containers",
+      "containment": {
+        "parents": [
+          "CardHeader"
+        ]
+      },
+      "description": "The heading of a card.",
+      "examples": [],
+      "module": "@/components/ui/card",
+      "name": "CardTitle",
+      "origin": {
+        "file": "(unknown)",
+        "symbol": "CardTitle"
+      },
+      "props": {},
+      "slots": {
+        "children": {
+          "accepts": "text",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "Input": {
+      "category": "Inputs",
+      "description": "A single-line text field. Pair it with a Label.",
+      "examples": [],
+      "module": "@/components/ui/input",
+      "name": "Input",
+      "origin": {
+        "file": "(unknown)",
+        "symbol": "Input"
+      },
+      "props": {
+        "disabled": {
+          "origin": {
+            "declaredIn": "InputHTMLAttributes",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "id": {
+          "origin": {
+            "declaredIn": "HTMLAttributes",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "placeholder": {
+          "origin": {
+            "declaredIn": "InputHTMLAttributes",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "readOnly": {
+          "origin": {
+            "declaredIn": "InputHTMLAttributes",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "required": {
+          "origin": {
+            "declaredIn": "InputHTMLAttributes",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "type": {
+          "origin": {
+            "declaredIn": "InputHTMLAttributes",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "button",
+              "checkbox",
+              "color",
+              "date",
+              "datetime-local",
+              "email",
+              "file",
+              "hidden",
+              "image",
+              "month",
+              "number",
+              "password",
+              "radio",
+              "range",
+              "reset",
+              "search",
+              "submit",
+              "tel",
+              "text",
+              "time",
+              "url",
+              "week"
+            ]
+          }
+        }
+      },
+      "slots": {}
+    },
+    "Label": {
+      "category": "Inputs",
+      "description": "The caption of a form field. `htmlFor` names the field it labels.",
+      "examples": [],
+      "module": "@/components/ui/label",
+      "name": "Label",
+      "origin": {
+        "file": "(unknown)",
+        "symbol": "Label"
+      },
+      "props": {
+        "htmlFor": {
+          "origin": {
+            "declaredIn": "LabelHTMLAttributes",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "text",
+          "multiple": true,
+          "required": false
+        }
+      }
+    }
+  },
+  "designSystem": {
+    "name": "shadcn",
+    "source": "local:@/components/ui",
+    "version": "new-york-v4-023e3242"
+  },
+  "irVersion": 2,
+  "types": {}
+}

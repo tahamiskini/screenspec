@@ -1,0 +1,28 @@
+{
+  "name": "@screen-builder/adapter-shadcn",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "shadcn/ui adapter: acquire, identify, discover, curation file and component map",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./components": "./src/component-map.ts",
+    "./frame.css": "./src/frame.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@screen-builder/catalog": "workspace:*",
+    "@screen-builder/extract-ts": "workspace:*",
+    "@types/react": "19.3.3",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "radix-ui": "1.8.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.1",
+    "tailwindcss": "4.3.4"
+  }
+}

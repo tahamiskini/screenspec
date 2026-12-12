@@ -106,6 +106,7 @@ A pnpm workspace. Arrows are the only allowed dependencies, enforced by each pac
 | `packages/extract-ts`       | Walks TypeScript types and produces IR types                                                                  | `catalog`, `typescript`                            |
 | `packages/storybook-source` | Reads a built Storybook index and its story files. Returns components, categories, descriptions, example args | `catalog`, `typescript`, `zod`                     |
 | `packages/adapter-mantine`  | Acquire, discover and identify Mantine. Its curation file and its component map                               | `extract-ts`                                       |
+| `packages/adapter-shadcn`   | The committed shadcn/ui components, identified by style and hash. Its curation file and its component map     | `extract-ts`                                       |
 | `packages/screens-store`    | Reads, writes and lists `screens/*.screen.json`. Safe file names                                              | `spec`                                             |
 | `packages/cli`              | `extract`, `validate`, `export`, `schema`, `diff`, `agent-docs`                                               | everything above                                   |
 | `packages/mcp-server`       | Loads a committed catalog and the screens folder, serves the tools                                            | `catalog`, `spec`, `screens-store`                 |

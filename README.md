@@ -120,6 +120,7 @@ packages/
   extract-ts         TypeScript types → IR
   storybook-source   reads a built Storybook
   adapter-mantine    the Mantine adapter, curation file and component map
+  adapter-shadcn     the shadcn/ui adapter: committed components, curation file and component map
   screens-store      saved screens in screens/
   cli                extract, validate, export, schema, diff, agent-docs
   mcp-server         tools for AI coding agents

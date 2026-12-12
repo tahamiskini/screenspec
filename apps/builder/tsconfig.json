@@ -5,6 +5,8 @@
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "types": ["node", "vite/client"]
+    "types": ["node", "vite/client"],
+    // The golden TSX exports import components the way a project that uses shadcn/ui does
+    "paths": { "@/components/ui/*": ["../../packages/adapter-shadcn/ui/*"] }
   }
 }

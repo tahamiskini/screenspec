@@ -16,6 +16,7 @@
     "test:watch": "vitest",
     "cli": "node packages/cli/src/main.ts",
     "extract": "pnpm --filter @screen-builder/storybook index && node packages/cli/src/main.ts extract --ds mantine",
+    "extract:shadcn": "node packages/cli/src/main.ts extract --ds shadcn",
     "lint": "biome check .",
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit -p . && pnpm -r --parallel typecheck",

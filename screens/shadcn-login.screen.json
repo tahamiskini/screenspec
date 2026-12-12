@@ -1,0 +1,104 @@
+{
+  "designSystem": {
+    "name": "shadcn",
+    "version": "new-york-v4-023e3242"
+  },
+  "layout": "single-column",
+  "name": "Shadcn login",
+  "regions": {
+    "main": [
+      {
+        "id": "n1",
+        "component": "Card",
+        "slots": {
+          "children": [
+            {
+              "id": "n2",
+              "component": "CardHeader",
+              "slots": {
+                "children": [
+                  {
+                    "id": "n3",
+                    "component": "CardTitle",
+                    "slots": {
+                      "children": [
+                        "Sign in"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "n4",
+              "component": "CardContent",
+              "slots": {
+                "children": [
+                  {
+                    "id": "n5",
+                    "component": "Label",
+                    "props": {
+                      "htmlFor": "email"
+                    },
+                    "slots": {
+                      "children": [
+                        "Email"
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n6",
+                    "component": "Input",
+                    "props": {
+                      "id": "email",
+                      "type": "email",
+                      "placeholder": "you@example.com"
+                    }
+                  },
+                  {
+                    "id": "n7",
+                    "component": "Label",
+                    "props": {
+                      "htmlFor": "password"
+                    },
+                    "slots": {
+                      "children": [
+                        "Password"
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n8",
+                    "component": "Input",
+                    "props": {
+                      "id": "password",
+                      "type": "password"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "n9",
+              "component": "CardFooter",
+              "slots": {
+                "children": [
+                  {
+                    "id": "n10",
+                    "component": "Button",
+                    "slots": {
+                      "children": [
+                        "Sign in"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "specVersion": 1
+}

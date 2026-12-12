@@ -183,3 +183,20 @@ source files into a project, variants come from `cva`, and there is no semver. T
 3. **The IR import change:** part of step 1.
 4. **Changing a screen's design system:** no; make a new screen.
 5. **The second design system** is shadcn/ui, because it is the most different source.
+
+## Step 2 findings (ADR 3 check)
+
+The shadcn/ui adapter touched only its package, one `SOURCES` entry, one registry entry, the boundary
+rules, dependencies, its generated catalog and one doc line each, plus these, recorded as ADR 3 asks:
+
+1. **Builder `tsconfig.json`** maps `@/components/ui/*` to the adapter's `ui/`, so the golden TSX export
+   compiles the way a user project would. An adapter-supplied alias would keep this out of the builder.
+2. **`export.golden.test.ts`** was hard-wired to Mantine; it now picks the catalog and map by the screen's
+   design system (test code only).
+3. **Curation can't set a category or a default.** Categories came only from Storybook. The adapter sets
+   them in `extract()`; a `category` field on `ComponentOverride` would be cleaner.
+4. **`PropsEntry` wants an exported props type**, and **cva variants include `null`.** Both solved inside
+   the adapter (`props.ts`), with no core change.
+5. **`--ds` takes one name**, so `pnpm extract:shadcn` sits next to `pnpm extract`.
+6. **Specs can't express spacing between siblings.** shadcn relies on gap utilities in the user's markup,
+   so Label and Input stack with no gap on the canvas. A layout gap in the spec is a separate decision.

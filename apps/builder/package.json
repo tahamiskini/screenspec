@@ -18,6 +18,7 @@
     "@mantine/core": "9.9.0",
     "@mantine/hooks": "9.9.0",
     "@screen-builder/adapter-mantine": "workspace:*",
+    "@screen-builder/adapter-shadcn": "workspace:*",
     "@screen-builder/catalog": "workspace:*",
     "@screen-builder/screens-store": "workspace:*",
     "@screen-builder/spec": "workspace:*",

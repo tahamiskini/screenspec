@@ -15,5 +15,12 @@ export const designSystems = createDesignSystemSource({
       ]);
       return { componentMap: mantineMap, frameCss: styles.default };
     },
+    shadcn: async () => {
+      const [{ shadcnMap }, styles] = await Promise.all([
+        import('@screen-builder/adapter-shadcn/components'),
+        import('@screen-builder/adapter-shadcn/frame.css?inline'),
+      ]);
+      return { componentMap: shadcnMap, frameCss: styles.default };
+    },
   },
 });
