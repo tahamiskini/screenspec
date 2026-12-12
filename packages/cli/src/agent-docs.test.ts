@@ -8,8 +8,8 @@ import {
 } from './agent-docs.ts';
 
 const options: AgentDocsOptions = {
-  designSystem: { name: 'mantine', version: '9.9.0' },
-  catalog: 'catalogs/mantine@9.9.0',
+  designSystems: [{ name: 'mantine', version: '9.9.0' }],
+  catalogs: 'catalogs',
   screens: 'screens',
   mcpServer: 'packages/mcp-server/src/main.ts',
 };
@@ -21,13 +21,27 @@ describe('agentDocsBlock', () => {
     expect(block.startsWith(`${BLOCK_START}\n`)).toBe(true);
     expect(block.endsWith(BLOCK_END)).toBe(true);
     expect(block).toContain(
-      'claude mcp add screen-builder -- node packages/mcp-server/src/main.ts --catalog catalogs/mantine@9.9.0 --screens screens',
+      'claude mcp add screen-builder -- node packages/mcp-server/src/main.ts --catalogs catalogs --screens screens',
     );
     for (const tool of ['list_screens', 'get_screen', 'get_component', 'validate_spec']) {
       expect(block).toContain(`\`${tool}\``);
     }
     expect(block).toContain('mantine 9.9.0');
     expect(block).not.toContain('\r');
+  });
+
+  it('names every design system when there are several', () => {
+    const several = agentDocsBlock({
+      ...options,
+      designSystems: [
+        { name: 'mantine', version: '9.9.0' },
+        { name: 'shop', version: '2.0.0' },
+      ],
+    });
+    expect(several).toContain('real mantine 9.9.0, shop 2.0.0 components');
+    expect(several).toContain('pass `designSystem`');
+    expect(several).toContain('The design systems are mantine 9.9.0, shop 2.0.0.');
+    expect(block).not.toContain('pass `designSystem`');
   });
 
   it('quotes paths that need it', () => {

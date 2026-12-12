@@ -2,11 +2,11 @@ import type { Catalog, ComponentDef, ImportRef } from '@screen-builder/catalog';
 import type { ImportTable } from './export-tsx.ts';
 
 /**
- * How to import one component, from the catalog's npm source and the component's symbol ("Table.Tr" is
- * `Table` with member `Tr`).
+ * How to import one component, from its own `module` or else the catalog's npm source, and the component's
+ * symbol ("Table.Tr" is `Table` with member `Tr`).
  */
 export function componentImport(catalog: Catalog, component: ComponentDef): ImportRef {
-  const from = catalog.designSystem.source.replace(/^npm:/, '');
+  const from = component.module ?? catalog.designSystem.source.replace(/^npm:/, '');
   const [name = component.name, member] = component.origin.symbol.split('.');
   return { from, name, ...(member ? { member } : {}) };
 }

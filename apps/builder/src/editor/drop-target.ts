@@ -8,7 +8,7 @@ import {
   type Spec,
   type SpecNode,
 } from '@screen-builder/spec';
-import { addCommandAt, componentSlot, whyNotAt } from './new-node.ts';
+import { addCommandAt, componentSlot, type DesignSystemParts, whyNotAt } from './new-node.ts';
 
 /** What is being dragged: a component from the list (a new node), or a node already on the canvas. */
 export type Dragged =
@@ -113,13 +113,13 @@ export function dropTarget(
  */
 export function dropCommand(
   spec: Spec,
-  catalog: Catalog,
+  designSystem: DesignSystemParts,
   dragged: Dragged,
   target: Extract<DropTarget, { valid: true }>,
 ): Command | undefined {
   const { container, index } = target;
   if (dragged.kind === 'new') {
-    return addCommandAt(spec, catalog, { container, index }, dragged.component);
+    return addCommandAt(spec, designSystem, { container, index }, dragged.component);
   }
   const found = findNode(spec, dragged.nodeId);
   if (!found) return undefined;

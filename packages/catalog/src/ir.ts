@@ -1,5 +1,8 @@
-/** Version of the catalog IR format. Bumped on any breaking change to these types. */
-export const IR_VERSION = 1;
+/**
+ * Version of the catalog IR format. Bumped on any change to these types that readers must know about.
+ * 2: `ComponentDef.module`, an optional per-component import module.
+ */
+export const IR_VERSION = 2;
 
 /** A plain JSON value that a prop can hold as a default or an example. */
 export type Literal = string | number | boolean | null;
@@ -29,6 +32,11 @@ export interface ComponentDef {
   /** Group shown in the builder, e.g. "Inputs" from the Storybook title "Inputs/Button". */
   readonly category?: string;
   readonly description?: string;
+  /**
+   * The module this component is imported from, when that isn't the design system's `source`, e.g.
+   * `@/components/ui/button` for a design system with one module per component. Absent means `source`.
+   */
+  readonly module?: string;
   /** Plain data settings. Anything renderable is a slot instead. */
   readonly props: Readonly<Record<string, PropDef>>;
   /** Places that hold text or other components, e.g. "children", "leftSection". */

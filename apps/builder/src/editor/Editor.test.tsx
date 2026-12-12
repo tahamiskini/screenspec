@@ -151,7 +151,7 @@ describe('save and reload', () => {
 
     const second = renderBuilder({ store: first.store });
     await second.user.click(screen.getByRole('combobox', { name: 'Open a saved screen' }));
-    await second.user.click(await screen.findByRole('option', { name: 'hello' }));
+    await second.user.click(await screen.findByRole('option', { name: /^hello/ }));
 
     await waitFor(() => expect(status()).toBe('Opened hello'));
     expect(canvas().getByRole('heading', { name: 'Hello' })).toBeTruthy();
@@ -286,7 +286,7 @@ describe('drag and drop', () => {
 
 describe('the canvas frame', () => {
   it('renders a Select dropdown into the frame, not the page', async () => {
-    const builder = renderBuilder({ mantineEnv: 'default' });
+    const builder = renderBuilder({ env: 'default' });
     await addToMain(builder, 'Select');
     builder.editor
       .getState()

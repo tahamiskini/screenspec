@@ -1,10 +1,22 @@
 import { SCREEN_NAME } from '@screen-builder/screens-store/browser';
+import type { Spec } from '@screen-builder/spec';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { emptySpec } from '../catalog.ts';
+import {
+  prepareDesignSystem,
+  useDesignSystemSource,
+  useDesignSystemState,
+} from '../design-system-context.tsx';
+import { designSystemId, emptySpec, parseDesignSystemId } from '../design-system-source.ts';
 import { useEditor, useEditorStore } from '../editor/EditorContext.tsx';
 import { isDirty } from '../editor/editor-store.ts';
+import {
+  defaultChoice,
+  readLastDesignSystem,
+  writeLastDesignSystem,
+} from '../last-design-system.ts';
 import { loadScreen, useSaveScreen, useScreenList } from '../screens-queries.ts';
+import { useWorkspace } from '../workspace-context.ts';
 import { downloadText } from './download-text.ts';
 import { type ExportFormat, exportFile } from './export-file.ts';
 import { type ActionStatus, statusLabel } from './status.ts';
@@ -16,6 +28,9 @@ import { type ActionStatus, statusLabel } from './status.ts';
 export function useToolbar() {
   const store = useEditorStore();
   const queryClient = useQueryClient();
+  const source = useDesignSystemSource();
+  const { switchTo, notice } = useWorkspace();
+  const designSystem = useDesignSystemState();
   const screenList = useScreenList();
   const saveScreen = useSaveScreen();
   const screenName = useEditor((state) => state.screenName);
@@ -26,7 +41,18 @@ export function useToolbar() {
   const canRedo = useEditor((state) => state.future.length > 0);
   const openRequest = useRef(0);
   const nameRef = useRef<HTMLInputElement>(null);
-  const [status, setStatus] = useState<ActionStatus>();
+  const [status, setStatus] = useState<ActionStatus | undefined>(() =>
+    notice ? { text: notice, spec: store.getState().spec } : undefined,
+  );
+
+  // The design systems New offers, the last used one first.
+  const defaultNew = defaultChoice(source.forNewScreens, readLastDesignSystem());
+  const newChoices = [defaultNew, ...source.forNewScreens.filter((id) => id !== defaultNew)]
+    .filter((id) => id !== undefined)
+    .map((id) => {
+      const { name, version } = parseDesignSystemId(id);
+      return { id, label: `${name} ${version}` };
+    });
 
   const nameValid = SCREEN_NAME.test(screenName);
   const label = statusLabel(status, spec, dirty, screenName);
@@ -51,14 +77,31 @@ export function useToolbar() {
     }
   }
 
+  /**
+   * Shows a screen: in this editor when it uses the design system the editor is for, otherwise in a fresh
+   * editor (a new store, so undo history and selection don't carry over). The design system is loaded
+   * first, so the switch never shows a loading state; a failed load shows its message in the editor.
+   */
+  async function show(request: number, name: string, spec: Spec, notice?: string) {
+    const id = designSystemId(spec.designSystem);
+    writeLastDesignSystem(spec.designSystem.name);
+    if (id === designSystemId(store.getState().spec.designSystem)) {
+      store.getState().open(name, spec);
+      return;
+    }
+    await prepareDesignSystem(queryClient, source, id).catch(() => undefined);
+    if (request === openRequest.current)
+      switchTo({ id, name, spec, ...(notice ? { notice } : {}) });
+  }
+
   async function open(name: string) {
     if (isDirty(store.getState()) && !window.confirm('Discard unsaved changes?')) return;
     const request = ++openRequest.current;
     try {
       const loaded = await loadScreen(queryClient, name);
       if (request !== openRequest.current) return;
-      store.getState().open(name, loaded.spec);
-      report(`Opened ${name}`);
+      await show(request, name, loaded.spec, `Opened ${name}`);
+      if (request === openRequest.current) report(`Opened ${name}`);
     } catch (error) {
       if (request === openRequest.current) {
         report(error instanceof Error ? error.message : String(error), true);
@@ -66,16 +109,17 @@ export function useToolbar() {
     }
   }
 
-  function create() {
+  async function create(id: string) {
     if (isDirty(store.getState()) && !window.confirm('Discard unsaved changes?')) return;
-    openRequest.current++;
-    store.getState().open('', emptySpec());
-    setStatus(undefined);
+    const request = ++openRequest.current;
+    await show(request, '', emptySpec(id));
+    if (request === openRequest.current) setStatus(undefined);
   }
 
   function download(format: ExportFormat) {
     const { spec, issues, screenName } = store.getState();
-    downloadText(exportFile(format, { spec, issues, screenName }));
+    const imports = 'componentMap' in designSystem ? designSystem.componentMap.components : {};
+    downloadText(exportFile(format, { spec, issues, screenName, imports }));
   }
 
   return {
@@ -88,7 +132,12 @@ export function useToolbar() {
     canRedo,
     label,
     saving: saveScreen.isPending,
-    savedScreens: screenList.data?.map((screen) => screen.name) ?? [],
+    savedScreens:
+      screenList.data?.map(({ name, designSystem }) => ({
+        name,
+        designSystem: `${designSystem.name} ${designSystem.version}`,
+      })) ?? [],
+    newChoices,
     savedScreensError: screenList.error?.message,
     refreshSavedScreens: () => void screenList.refetch(),
     setScreenName: (name: string) => store.getState().setScreenName(name),
@@ -97,7 +146,7 @@ export function useToolbar() {
     redo: () => store.getState().redo(),
     save: () => void save(),
     open: (name: string) => void open(name),
-    create,
+    create: (id: string) => void create(id),
     download,
   };
 }

@@ -1,10 +1,11 @@
-import { IconArrowBackUp, IconArrowForwardUp, IconFilePlus } from '@tabler/icons-react';
+import { IconArrowBackUp, IconArrowForwardUp } from '@tabler/icons-react';
 import { MOD_KEY } from '../editor/keys.ts';
 import { Button } from '../ui/button.tsx';
 import { DropdownMenuItem } from '../ui/dropdown-menu.tsx';
 import { Input } from '../ui/input.tsx';
 import { useMediaQuery } from '../ui/use-media-query.ts';
 import { EXPORT_FORMATS } from './export-file.ts';
+import { NewScreen } from './NewScreen.tsx';
 import { OpenScreen } from './OpenScreen.tsx';
 import {
   Brand,
@@ -47,16 +48,12 @@ export function Toolbar() {
       <div className="ml-auto flex min-w-0 items-center gap-2 max-[1200px]:gap-1.5">
         <OpenScreen
           className="flex-[0_1_200px]"
-          names={toolbar.savedScreens}
+          screens={toolbar.savedScreens}
           emptyMessage={toolbar.savedScreensError ?? 'No saved screens yet'}
           onOpenChange={(open) => open && toolbar.refreshSavedScreens()}
           onValueChange={toolbar.open}
         />
-        <Tip label="New screen">
-          <Button size="icon" aria-label="New screen" onClick={toolbar.create}>
-            <IconFilePlus size={16} stroke={1.75} aria-hidden />
-          </Button>
-        </Tip>
+        <NewScreen choices={toolbar.newChoices} onCreate={toolbar.create} />
         <LayoutSwitch value={toolbar.layout} onValueChange={toolbar.setLayout} />
         <ToolbarDivider />
         <Tip label={`Undo (${MOD_KEY}+Z)`}>

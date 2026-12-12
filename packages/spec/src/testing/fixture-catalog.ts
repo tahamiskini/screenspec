@@ -9,7 +9,7 @@ const origin = (symbol: string) => ({ file: 'fixture.d.ts', symbol });
 
 /** A small catalog shaped like Mantine's, for tests. */
 export const fixtureCatalog: Catalog = {
-  irVersion: 1,
+  irVersion: 2,
   designSystem: { name: 'mantine', version: '9.9.0', source: 'test' },
   types: {},
   components: {

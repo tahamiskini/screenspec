@@ -1,6 +1,11 @@
 import { SCREEN_NAME } from '@screen-builder/screens-store/browser';
-import { type Spec, type SpecIssue, toMarkdown, toTsx } from '@screen-builder/spec';
-import { componentMap } from '../catalog.ts';
+import {
+  type ImportTable,
+  type Spec,
+  type SpecIssue,
+  toMarkdown,
+  toTsx,
+} from '@screen-builder/spec';
 
 /** The export formats offered in the toolbar. */
 export type ExportFormat = 'markdown' | 'tsx' | 'json';
@@ -18,6 +23,8 @@ export interface ExportInput {
   readonly issues: readonly SpecIssue[];
   /** The screen's file name, empty until it is named. */
   readonly screenName: string;
+  /** How to import each component, from the design system's component map (`componentMap.components`). */
+  readonly imports: ImportTable;
 }
 
 /** An export ready to download. */
@@ -54,7 +61,7 @@ export function exportFile(format: ExportFormat, input: ExportInput): ExportedFi
     case 'tsx':
       return {
         filename: `${base}.tsx`,
-        text: toTsx(input.spec, componentMap.components),
+        text: toTsx(input.spec, input.imports),
         mimeType: 'text/plain',
       };
     case 'json':

@@ -6,7 +6,8 @@
   "description": "Screen spec format, layouts, validator, edit commands, Markdown and TSX export",
   "license": "MIT",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."

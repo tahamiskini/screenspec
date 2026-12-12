@@ -1,8 +1,7 @@
 import type { ComponentDef } from '@screen-builder/catalog';
-import { catalog } from '../catalog.ts';
 import { useComponentDrag } from '../editor/dnd.tsx';
 import { AddsTo, CaseGroup, CaseHeader, CaseRow, CaseSearch } from './case-view.tsx';
-import { COMPONENT_COUNT, useComponentCase } from './use-component-case.ts';
+import { useComponentCase } from './use-component-case.ts';
 
 /** The catalog's components by category, as a compact list: click to add, drag to place. */
 export function ComponentCase() {
@@ -10,10 +9,7 @@ export function ComponentCase() {
 
   return (
     <div className="case flex min-h-0 flex-1 flex-col">
-      <CaseHeader
-        title="Components"
-        note={`${catalog.designSystem.name} ${catalog.designSystem.version} · ${COMPONENT_COUNT}`}
-      />
+      <CaseHeader title="Components" note={`${list.title} · ${list.count}`} />
       <CaseSearch
         aria-label="Filter components"
         placeholder="Search components"

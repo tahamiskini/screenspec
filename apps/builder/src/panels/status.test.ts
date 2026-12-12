@@ -1,6 +1,6 @@
 import type { Spec } from '@screen-builder/spec';
 import { describe, expect, it } from 'vitest';
-import { emptySpec } from '../catalog.ts';
+import { emptySpec } from '../testing/mantine.ts';
 import { type ActionStatus, statusLabel } from './status.ts';
 
 const spec: Spec = emptySpec();

@@ -1,10 +1,12 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { Catalog } from '@screen-builder/catalog';
-import { createMemoryStore } from '@screen-builder/screens-store';
-import { type Spec, validate } from '@screen-builder/spec';
+import { createLookupValidator, createMemoryStore } from '@screen-builder/screens-store';
+import type { Spec } from '@screen-builder/spec';
+import { acmeCatalog, acmeSpec } from '@screen-builder/spec/testing';
 import { describe, expect, it } from 'vitest';
 import catalogJson from '../../../catalogs/mantine@9.9.0/catalog.json' with { type: 'json' };
+import { findCatalog } from './catalog-set.ts';
 import { createServer } from './server.ts';
 
 const catalog = catalogJson as unknown as Catalog;
@@ -39,13 +41,22 @@ const draft: Spec = {
   },
 };
 
-async function connect() {
+interface ConnectOptions {
+  readonly catalogs?: readonly Catalog[];
+  readonly files?: Record<string, string>;
+}
+
+/** A server over the given catalogs (default: Mantine) and screens, with a client connected to it. */
+async function connect({
+  catalogs = [catalog],
+  files = { login: JSON.stringify(login), draft: JSON.stringify(draft) },
+}: ConnectOptions = {}) {
   const store = createMemoryStore(
-    { login: JSON.stringify(login), draft: JSON.stringify(draft) },
-    (spec) => validate(spec, catalog),
+    files,
+    createLookupValidator((id) => findCatalog(catalogs, id)),
   );
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-  await createServer({ catalog, store }).connect(serverSide);
+  await createServer({ catalogs, store }).connect(serverSide);
   const client = new Client({ name: 'test', version: '0.0.0' });
   await client.connect(clientSide);
   const call = async (name: string, args: Record<string, unknown> = {}) => {
@@ -214,5 +225,173 @@ describe('MCP server', () => {
     expect(data.valid).toBe(false);
     expect(data.issues[0].path).toBe('regions.main[0].props.variant');
     expect((await call('validate_spec', { spec: 'not a spec' })).data.valid).toBe(false);
+  });
+});
+
+describe('MCP server with several design systems', () => {
+  const home = acmeSpec;
+  const gone: Spec = {
+    ...acmeSpec,
+    name: 'Gone',
+    designSystem: { name: 'acme', version: '2.0.0' },
+  };
+  const files = {
+    login: JSON.stringify(login),
+    draft: JSON.stringify(draft),
+    home: JSON.stringify(home),
+    gone: JSON.stringify(gone),
+  };
+  const both = () => connect({ catalogs: [catalog, acmeCatalog], files });
+
+  it('names every design system in its instructions and tool descriptions', async () => {
+    const { client } = await both();
+    expect(client.getInstructions()).toContain('mantine 9.9.0');
+    expect(client.getInstructions()).toContain('acme 1.0.0');
+    const { tools } = await client.listTools();
+    const getComponentTool = tools.find((tool) => tool.name === 'get_component');
+    expect(getComponentTool?.description).toContain('acme 1.0.0, mantine 9.9.0');
+    expect(JSON.stringify(getComponentTool?.inputSchema)).toContain('designSystem');
+  });
+
+  it('lists each screen with its design system, checked against its own catalog', async () => {
+    const { data } = await (await both()).call('list_screens');
+    expect(
+      data.map((screen: Record<string, unknown>) => [
+        screen.name,
+        screen.designSystem,
+        screen.issueCount,
+      ]),
+    ).toEqual([
+      ['draft', { name: 'mantine', version: '9.9.0' }, 1],
+      ['gone', { name: 'acme', version: '2.0.0' }, 1],
+      ['home', { name: 'acme', version: '1.0.0' }, 0],
+      ['login', { name: 'mantine', version: '9.9.0' }, 0],
+    ]);
+  });
+
+  it('never reports a catalog mismatch for a screen of a loaded design system', async () => {
+    const { call } = await both();
+    for (const name of ['home', 'login']) {
+      expect((await call('get_screen', { name })).data.issues).toEqual([]);
+    }
+  });
+
+  it('reports a screen whose catalog is not loaded as an issue, not an error', async () => {
+    const { call, callText } = await both();
+    const { isError, data } = await call('get_screen', { name: 'gone' });
+    expect(isError).toBe(false);
+    expect(data.issues).toEqual([
+      expect.objectContaining({
+        path: 'designSystem',
+        message: expect.stringContaining('no catalog acme@2.0.0 is loaded'),
+      }),
+    ]);
+    expect(await callText('get_screen', { name: 'gone', format: 'markdown' })).toContain(
+      'acme@2.0.0',
+    );
+    expect(await callText('get_screen', { name: 'gone', format: 'tsx' })).toMatch(
+      /^\/\* Imports are missing: no catalog acme@2\.0\.0 is loaded/,
+    );
+  });
+
+  it('writes TSX imports from the screen’s own catalog, one per module', async () => {
+    const tsx = await (await both()).callText('get_screen', { name: 'home', format: 'tsx' });
+    expect(tsx).toContain("import { Heading, Panel } from '@acme/ui';");
+    expect(tsx).toContain("import { Chip } from '@acme/ui/chip';");
+  });
+
+  it('validates a spec against the catalog it names', async () => {
+    const { call } = await both();
+    expect((await call('validate_spec', { spec: home })).data).toEqual({ valid: true, issues: [] });
+    expect((await call('validate_spec', { spec: login })).data.valid).toBe(true);
+    const wrong = await call('validate_spec', { spec: { ...home, regions: login.regions } });
+    expect(wrong.data.issues[0].code).toBe('unknown_component');
+    const missing = await call('validate_spec', { spec: gone });
+    expect(missing.isError).toBe(false);
+    expect(missing.data).toEqual({
+      valid: false,
+      issues: [expect.objectContaining({ path: 'designSystem' })],
+    });
+  });
+
+  it('needs designSystem for components, and lists the choices when it is left out', async () => {
+    const { call } = await both();
+    for (const tool of ['list_components', 'get_component']) {
+      const { isError, data } = await call(tool, { name: 'Button' });
+      expect(isError).toBe(true);
+      expect(data.code).toBe('design_system_required');
+      expect(data.message).toContain('acme@1.0.0, mantine@9.9.0');
+    }
+  });
+
+  it.each([
+    ['a bare name', 'acme', "import { Chip } from '@acme/ui/chip';", 'Chip'],
+    ['a name and version', 'mantine@9.9.0', "import { Button } from '@mantine/core';", 'Button'],
+  ])('describes a component of %s', async (_label, designSystem, importLine, name) => {
+    const { call } = await both();
+    const { isError, data } = await call('get_component', { name, designSystem });
+    expect(isError).toBe(false);
+    expect(data.import).toBe(importLine);
+    expect(data.designSystem).toBe(designSystem.includes('@') ? designSystem : 'acme@1.0.0');
+  });
+
+  it('lists the components of the chosen design system only', async () => {
+    const { call } = await both();
+    const { data } = await call('list_components', { designSystem: 'acme' });
+    expect(data.map((component: { name: string }) => component.name)).toEqual([
+      'Panel',
+      'Heading',
+      'Chip',
+    ]);
+  });
+
+  it('suggests a component only from the chosen design system', async () => {
+    const { call } = await both();
+    const { isError, data } = await call('get_component', { name: 'Button', designSystem: 'acme' });
+    expect(isError).toBe(true);
+    expect(data.code).toBe('unknown_component');
+    expect(data.message).toContain('Components: Panel, Heading, Chip.');
+  });
+
+  it('rejects a design system that is not loaded, listing the ones that are', async () => {
+    const { isError, data } = await (await both()).call('list_components', {
+      designSystem: 'acme@9.9.9',
+    });
+    expect(isError).toBe(true);
+    expect(data.code).toBe('unknown_design_system');
+    expect(data.message).toContain('Loaded: acme@1.0.0, mantine@9.9.0');
+  });
+
+  it('takes the newest version of a design system for a bare name', async () => {
+    const acme2: Catalog = {
+      ...acmeCatalog,
+      designSystem: { ...acmeCatalog.designSystem, version: '1.10.0' },
+    };
+    const { call } = await connect({ catalogs: [acmeCatalog, acme2], files: {} });
+    // Two versions of one design system: nothing to choose between by name, so it can be left out.
+    const { data } = await call('get_component', { name: 'Chip' });
+    expect(data.designSystem).toBe('acme@1.10.0');
+    expect(
+      (await call('get_component', { name: 'Chip', designSystem: 'acme@1.0.0' })).data.designSystem,
+    ).toBe('acme@1.0.0');
+  });
+});
+
+describe('MCP server with a single catalog', () => {
+  it('works without designSystem, as before', async () => {
+    const { call } = await connect({ catalogs: [catalog] });
+    expect((await call('get_component', { name: 'Button' })).isError).toBe(false);
+    expect((await call('list_components')).isError).toBe(false);
+  });
+
+  it('flags a screen of a design system that is not loaded', async () => {
+    const files = { home: JSON.stringify(acmeSpec) };
+    const { call } = await connect({ catalogs: [catalog], files });
+    expect((await call('get_screen', { name: 'home' })).data.issues).toEqual([
+      expect.objectContaining({
+        path: 'designSystem',
+        message: expect.stringContaining('Loaded: mantine@9.9.0'),
+      }),
+    ]);
   });
 });

@@ -40,6 +40,8 @@ export interface EditorState {
 export type EditorStore = ReturnType<typeof createEditorStore>;
 
 export interface EditorOptions {
+  /** The saved file name the screen starts with. Empty (the default) for a screen never saved. */
+  readonly screenName?: string;
   /** Checks the spec after every change. */
   readonly validate?: (spec: Spec) => SpecIssue[];
   /** Injectable so tests control undo merging. */
@@ -49,7 +51,7 @@ export interface EditorOptions {
 /** One store per editor. */
 export function createEditorStore(
   spec: Spec,
-  { validate = () => [], now = Date.now }: EditorOptions = {},
+  { validate = () => [], now = Date.now, screenName: initialName = '' }: EditorOptions = {},
 ) {
   /** Every spec change goes through this, so issues never go stale. */
   const withSpec = (next: Spec) => {
@@ -65,7 +67,7 @@ export function createEditorStore(
 
   return createStore<EditorState>()((set, get) => ({
     ...withSpec(spec),
-    screenName: '',
+    screenName: initialName,
     selection: null,
     past: [],
     future: [],

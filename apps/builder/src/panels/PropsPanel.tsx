@@ -2,7 +2,7 @@ import type { PropDef, PropDefault } from '@screen-builder/catalog';
 import type { PropValue, SlotItem, SpecIssue } from '@screen-builder/spec';
 import { IconArrowDown, IconArrowUp, IconTrash } from '@tabler/icons-react';
 import { memo } from 'react';
-import { catalog } from '../catalog.ts';
+import { useDesignSystem } from '../design-system-context.tsx';
 import { useEditor } from '../editor/EditorContext.tsx';
 import { MOD_KEY } from '../editor/keys.ts';
 import { Field, FieldDescription, FieldLabel } from '../ui/field.tsx';
@@ -206,6 +206,7 @@ function UnknownNodePanel({
   component: string;
   issues: readonly SpecIssue[];
 }) {
+  const { catalog } = useDesignSystem();
   const suggestion = issues.find((issue) => issue.code === 'unknown_component')?.suggestion;
   return (
     <div className="pb-4">

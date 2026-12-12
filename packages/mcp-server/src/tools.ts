@@ -7,23 +7,19 @@ import {
   type Result,
   typeText,
 } from '@screen-builder/catalog';
-import type {
-  SavedScreen,
-  ScreenSummary,
-  ScreensStore,
-  StoreError,
-} from '@screen-builder/screens-store';
 import {
-  allowedValues,
-  closest,
-  componentImport,
-  type SpecIssue,
-  validate,
-} from '@screen-builder/spec';
+  createLookupValidator,
+  type SavedScreen,
+  type ScreenSummary,
+  type ScreensStore,
+  type StoreError,
+} from '@screen-builder/screens-store';
+import { allowedValues, closest, componentImport, type SpecIssue } from '@screen-builder/spec';
+import { catalogId, type DesignSystemError, findCatalog } from './catalog-set.ts';
 
 /** An expected problem with a tool call, written for the agent to fix in one try. */
 export interface ToolError {
-  readonly code: StoreError['code'] | 'unknown_component';
+  readonly code: StoreError['code'] | DesignSystemError['code'] | 'unknown_component';
   readonly message: string;
   readonly issues?: readonly SpecIssue[];
 }
@@ -51,6 +47,8 @@ export interface PropDetails {
 /** Everything an agent needs to use one component correctly. */
 export interface ComponentDetails {
   readonly name: string;
+  /** The catalog it comes from, e.g. "mantine@9.9.0". */
+  readonly designSystem: string;
   readonly import: string;
   /** How to write it in JSX, e.g. "Table.Tr" for the part named "TableTr". */
   readonly element: string;
@@ -103,6 +101,7 @@ export function getComponent(catalog: Catalog, name: string): Result<ComponentDe
   }
   return ok({
     name: component.name,
+    designSystem: catalogId(catalog),
     import: importLine(catalog, component),
     element: component.origin.symbol,
     ...(component.category && { category: component.category }),
@@ -116,11 +115,12 @@ export function getComponent(catalog: Catalog, name: string): Result<ComponentDe
   });
 }
 
+/** Checks a spec against the loaded catalog it names. A spec naming one that isn't loaded gets one issue. */
 export function validateSpec(
-  catalog: Catalog,
+  catalogs: readonly Catalog[],
   spec: unknown,
 ): { valid: boolean; issues: SpecIssue[] } {
-  const issues = validate(spec, catalog);
+  const issues = createLookupValidator((id) => findCatalog(catalogs, id))(spec);
   return { valid: issues.length === 0, issues };
 }
 

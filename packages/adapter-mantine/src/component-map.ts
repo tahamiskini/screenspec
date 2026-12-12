@@ -3,7 +3,6 @@ import {
   Button,
   Card,
   Checkbox,
-  MantineProvider,
   PasswordInput,
   Select,
   Table,
@@ -13,6 +12,7 @@ import {
 } from '@mantine/core';
 import type { ComponentMap, ComponentMapEntry, StarterItem } from '@screen-builder/catalog';
 import type { ElementType } from 'react';
+import { MantineFrameProvider } from './frame-provider.tsx';
 
 const core = (name: string, member?: string) => ({
   from: '@mantine/core',
@@ -58,7 +58,7 @@ const tableCell = (
 /** Mantine components for the canvas, live view and TSX export. Safe to load in a browser. */
 export const mantineMap: ComponentMap<ElementType> = {
   designSystem: 'mantine',
-  provider: MantineProvider,
+  provider: MantineFrameProvider,
   components: {
     Card: {
       render: Card,

@@ -1,24 +1,45 @@
+import type { Spec } from '@screen-builder/spec';
 import { validate } from '@screen-builder/spec';
 import { createContext, type ReactNode, useContext, useState } from 'react';
 import { useStore } from 'zustand';
-import { catalog, emptySpec } from '../catalog.ts';
+import { DesignSystemProvider, type UnavailableDesignSystem } from '../design-system-context.tsx';
+import type { LoadedDesignSystem } from '../design-system-source.ts';
 import { createEditorStore, type EditorState, type EditorStore } from './editor-store.ts';
 
 const EditorContext = createContext<EditorStore | null>(null);
 
-/** Creates one editor store for the components inside, or uses the given one (tests drive it directly). */
+/** The screen an editor starts with. */
+export interface InitialScreen {
+  /** The saved file name, or empty for a new screen. */
+  readonly name: string;
+  readonly spec: Spec;
+}
+
+/**
+ * Creates one editor store for the components inside and shares the screen's design system with them. The store checks specs against that design system's catalog.
+ * Give it a `key` of the catalog id: opening a screen of another design system then makes a fresh store.
+ */
 export function EditorProvider({
   children,
-  store: given,
+  designSystem,
+  initial,
 }: {
   children: ReactNode;
-  store?: EditorStore;
+  designSystem: LoadedDesignSystem | UnavailableDesignSystem;
+  initial: InitialScreen;
 }) {
-  const [created] = useState(() =>
-    createEditorStore(emptySpec(), { validate: (spec) => validate(spec, catalog) }),
+  const [store] = useState(() =>
+    createEditorStore(initial.spec, {
+      screenName: initial.name,
+      validate:
+        'catalog' in designSystem ? (spec) => validate(spec, designSystem.catalog) : undefined,
+    }),
   );
-  const store = given ?? created;
-  return <EditorContext.Provider value={store}>{children}</EditorContext.Provider>;
+  return (
+    <DesignSystemProvider value={designSystem}>
+      <EditorContext.Provider value={store}>{children}</EditorContext.Provider>
+    </DesignSystemProvider>
+  );
 }
 
 /** Reads a slice of the editor state. Components re-render only when their slice changes. */

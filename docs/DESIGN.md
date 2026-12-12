@@ -135,7 +135,7 @@ The only design-system-specific code the builder and exporter need. It's plain d
 ```ts
 export const mantineMap: ComponentMap = {
   designSystem: 'mantine',
-  provider: MantineProvider, // wraps the canvas
+  provider: MantineFrameProvider, // wraps the canvas; gets `frameDocument` and `env`
   components: {
     Button: { render: Button, import: { from: '@mantine/core', name: 'Button' } },
     TableThead: {
@@ -158,6 +158,9 @@ A test checks that every
 catalog component has an entry and every entry is in the catalog. The map is a separate, browser-safe entry
 (`@screen-builder/adapter-mantine/components`), because the adapter's main entry loads the TypeScript
 compiler. `screens-store` has a `/browser` entry for the same reason (names and types, no file access).
+The builder loads a map lazily from its registry (`apps/builder/src/design-systems.ts`, [ADR 27](adr/0027-several-design-systems.md)),
+which also supplies the design system's CSS for the canvas frame next to the map; the map's `provider` receives the frame's
+document, so its theme, root element and dropdowns live in the frame.
 
 ### Generated files (committed)
 
@@ -179,7 +182,7 @@ upstream, and how that changed the curated result.
 
 ```ts
 interface Catalog {
-  irVersion: 1;
+  irVersion: 2;
   designSystem: { name: string; version: string; source: string };
   components: Record<string, ComponentDef>;
   /** Named types shared by several props (e.g. a spacing scale), so outputs don't repeat them. */
@@ -190,6 +193,7 @@ interface ComponentDef {
   name: string; // "Button", "TableThead", "CardSection"
   category?: string; // "Inputs", from the Storybook title "Inputs/Button"
   description?: string;
+  module?: string; // where to import it from, when not the design system's `source` (one module per component)
   props: Record<string, PropDef>; // plain data only
   slots: Record<string, SlotDef>; // anything renderable
   containment?: { parents?: string[]; children?: string[] };
@@ -436,6 +440,14 @@ props panel redraws only the edited node. Quick edits to the same prop merge int
 use small immutable helpers (`updateNode`, `insertNode`, `removeNode`, `moveNode`) that copy only the changed
 path, and spec types are `readonly`.
 
+**One catalog per screen** ([ADR 27](adr/0027-several-design-systems.md)). The builder finds catalogs with a lazy
+`import.meta.glob` over `catalogs/*/catalog.json` and component maps in a registry of lazy loaders by design system
+name. A screen's `designSystem` picks the pair, loaded through TanStack Query and shared through context
+(`useDesignSystem()`); the editor is keyed by `name@version`, so a screen of another design system gets a fresh
+store. A screen whose catalog or map is missing shows a message instead of the canvas while the toolbar keeps
+working; one pinned to an older version than the installed one opens with a note. _New_ asks which design system
+when there is more than one.
+
 **Server data goes through TanStack Query.** Saved screens (the list, a screen to open or view, saving) come
 from the dev API through TanStack Query: loading and error states, refetching, and no out-of-order results.
 The edited screen itself stays in the Zustand store; only commands change it.
@@ -547,18 +559,21 @@ tooling.
 
 ## 13. MCP server
 
-stdio transport: `screen-builder-mcp --catalog catalogs/mantine@9.9.0 --screens screens/`.
+stdio transport: `screen-builder-mcp --catalogs catalogs --screens screens/`. `--catalogs` serves every catalog in the folder;
+`--catalog <folder>` (one catalog) still works and serves only that one.
 
-| Tool              | Input                                              | Output                                                                                              |
-| ----------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `list_screens`    | none                                               | name, title, layout and issue count for every saved screen                                          |
-| `get_screen`      | `{ name, format?: 'json' \| 'markdown' \| 'tsx' }` | the screen in that format (default JSON), plus its current issues                                   |
-| `list_components` | none                                               | name, category, one-line description and slot names (short, to save context)                        |
-| `get_component`   | `{ name }`                                         | import and JSX element; props with types, allowed values and defaults; slots; containment; examples |
-| `validate_spec`   | `{ spec }`                                         | `{ valid, issues: SpecIssue[] }`                                                                    |
+| Tool              | Input                                              | Output                                                                                                      |
+| ----------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `list_screens`    | none                                               | name, title, layout, design system and issue count for every saved screen (checked against its own catalog) |
+| `get_screen`      | `{ name, format?: 'json' \| 'markdown' \| 'tsx' }` | the screen in that format (default JSON), plus its current issues                                           |
+| `list_components` | `{ designSystem? }`                                | name, category, one-line description and slot names (short, to save context)                                |
+| `get_component`   | `{ name, designSystem? }`                          | import and JSX element; props with types, allowed values and defaults; slots; containment; examples         |
+| `validate_spec`   | `{ spec }`                                         | `{ valid, issues: SpecIssue[] }`, checked against the catalog the spec names                                |
 
 The intended agent flow, stated in the tool descriptions: `list_screens` → `get_screen` → `get_component` for
-anything unfamiliar → write the code → `validate_spec` on anything changed. Screens are read-only through MCP in
+anything unfamiliar → write the code → `validate_spec` on anything changed. `designSystem` is a name (its newest loaded version) or `name@version`; it can be left out only when one design system is
+loaded, and otherwise the error lists the choices. A spec whose catalog isn't loaded gets one `designSystem` issue, not an
+error. Screens are read-only through MCP in
 v1. Contract tests run the server with an in-memory MCP client against fixture screens.
 
 `get_screen` returns JSON, Markdown or TSX. The server has no component map (it may not depend on an adapter), so its TSX imports come from the catalog: the npm source plus each component's symbol, `Table.Tr` being `Table` with member `Tr`. A test in the Mantine adapter checks that this matches the component map. `get_component` flattens each prop
@@ -692,8 +707,8 @@ Drag and drop (§10) is done in M3: from the list, moving nodes, table parts, ke
 **Open questions, with the default I'll use unless you say otherwise**
 
 1. Package scope and names: `@screen-builder/*`.
-2. One catalog per MCP server process. Several design systems means several server entries. A proposal to
-   change this is in §19 ([ADR 27](adr/0027-several-design-systems.md), not yet accepted).
+2. One MCP server serves every catalog it is given (`--catalogs`); each screen is checked against the catalog it
+   names ([ADR 27](adr/0027-several-design-systems.md), §19).
 3. License for this project: MIT, matching Mantine.
 4. The v0 spike: moved to `spike/v0/` in M0, never published, deleted after M1.
 5. Hosted demo: the builder needs its dev API to save. A public demo would be the live view pages built as a
@@ -702,16 +717,16 @@ Drag and drop (§10) is done in M3: from the list, moving nodes, table parts, ke
 
 ## 19. Several design systems at once (proposed)
 
-Status: **proposal for review**, from [ADR 27](adr/0027-several-design-systems.md). Nothing here is built yet.
+Status: step 1 is built, from [ADR 27](adr/0027-several-design-systems.md). Step 2, the shadcn/ui adapter, is not.
 
-v1 never names a design system in the core, but the builder and the MCP server still load exactly one
-catalog. The plan lets them use every catalog in `catalogs/`, choosing one per screen from its
+v1 never names a design system in the core. The builder and the MCP server used to load exactly one
+catalog; they now use every catalog in `catalogs/`, choosing one per screen from its
 `designSystem` field, in two steps:
 
 1. **Several catalogs, no new design system.** Proven with a second tiny fixture catalog in tests.
 2. **The shadcn/ui adapter**, whose diff should touch only its own package and two registry lines.
 
-| Part       | Today                                                    | Proposed                                                                                                                                                            |
+| Part       | Before step 1                                            | Step 1 (built)                                                                                                                                                      |
 | ---------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Builder    | Imports `mantine@9.9.0` and `mantineMap` in `catalog.ts` | Lists catalogs with a lazy `import.meta.glob`; a registry of lazy component map loaders by name; both passed to the editor through context, keyed by `name@version` |
 | New screen | Always Mantine                                           | Asks which design system when there is more than one                                                                                                                |

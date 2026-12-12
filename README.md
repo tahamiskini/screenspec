@@ -76,7 +76,7 @@ Hand it to an agent: add the MCP server to Claude Code from the repository root,
 saved screen.
 
 ```bash
-claude mcp add screen-builder -- node packages/mcp-server/src/main.ts --catalog catalogs/mantine@9.9.0 --screens screens
+claude mcp add screen-builder -- node packages/mcp-server/src/main.ts --catalogs catalogs --screens screens
 ```
 
 The server offers five read-only tools: `list_screens`, `get_screen`, `list_components`, `get_component` and

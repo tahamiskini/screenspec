@@ -8,10 +8,10 @@ export const BLOCK_END = '<!-- screen-builder:end -->';
 
 /** What goes into the block. All paths are relative to the folder of the file the block is written to. */
 export interface AgentDocsOptions {
-  /** The design system the catalog describes, e.g. `{ name: 'mantine', version: '9.9.0' }`. */
-  readonly designSystem: { readonly name: string; readonly version: string };
-  /** The catalog folder, e.g. `catalogs/mantine@9.9.0`. */
-  readonly catalog: string;
+  /** The design systems the catalogs describe, e.g. `[{ name: 'mantine', version: '9.9.0' }]`. At least one. */
+  readonly designSystems: readonly { readonly name: string; readonly version: string }[];
+  /** The folder of catalog folders the server loads, e.g. `catalogs`. */
+  readonly catalogs: string;
   /** The screens folder, e.g. `screens`. */
   readonly screens: string;
   /** The MCP server's entry file, e.g. `packages/mcp-server/src/main.ts`. */
@@ -25,18 +25,20 @@ function shellPath(value: string): string {
 
 /** The marked Markdown block (LF line endings, no trailing newline) that tells an agent how to use Screen Builder. */
 export function agentDocsBlock(options: AgentDocsOptions): string {
-  const { name, version } = options.designSystem;
+  const { designSystems } = options;
+  const several = designSystems.length > 1;
+  const list = designSystems.map(({ name, version }) => `${name} ${version}`).join(', ');
   const command = [
     'claude mcp add screen-builder -- node',
     shellPath(options.mcpServer),
-    `--catalog ${shellPath(options.catalog)}`,
+    `--catalogs ${shellPath(options.catalogs)}`,
     `--screens ${shellPath(options.screens)}`,
   ].join(' ');
   return [
     BLOCK_START,
     '## Screen Builder',
     '',
-    `Screens for this project are designed in Screen Builder as JSON specs of real ${name} ${version} components, and served to coding agents over MCP.`,
+    `Screens for this project are designed in Screen Builder as JSON specs of real ${list} components, and served to coding agents over MCP.`,
     '',
     'Add the MCP server once (from this folder):',
     '',
@@ -48,7 +50,7 @@ export function agentDocsBlock(options: AgentDocsOptions): string {
     '',
     '1. `list_screens` to see the saved screens.',
     '2. `get_screen` to read one (JSON, Markdown or TSX).',
-    '3. `get_component` for any component you do not know, before you use it.',
+    `3. \`get_component\` for any component you do not know, before you use it${several ? ' (pass `designSystem`, since several are loaded)' : ''}.`,
     '4. Implement the screen with the real components.',
     '5. `validate_spec` on any spec you changed.',
     '',
@@ -56,7 +58,9 @@ export function agentDocsBlock(options: AgentDocsOptions): string {
     '',
     '- Use only the props and values `get_component` lists. Do not invent props or values.',
     '- Specs are the source of truth for what a screen contains. Ask before changing one.',
-    `- The design system is ${name} ${version}. Specs are pinned to that version.`,
+    several
+      ? `- The design systems are ${list}. Each spec names its own in \`designSystem\`: use that one, and that version.`
+      : `- The design system is ${list}. Specs are pinned to that version.`,
     BLOCK_END,
   ].join('\n');
 }

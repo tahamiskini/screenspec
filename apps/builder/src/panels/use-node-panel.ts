@@ -1,6 +1,6 @@
 import type { PropDef } from '@screen-builder/catalog';
 import { findNode, type SpecIssue } from '@screen-builder/spec';
-import { catalog } from '../catalog.ts';
+import { useDesignSystem } from '../design-system-context.tsx';
 import { describeContainer } from '../editor/describe.ts';
 import { useEditor, useIssues } from '../editor/EditorContext.tsx';
 
@@ -22,6 +22,7 @@ export function useNodePanel(id: string) {
     return container ? describeContainer(state.spec, container) : '';
   });
   const run = useEditor((state) => state.run);
+  const { catalog } = useDesignSystem();
   const issues = useIssues().filter((issue) => issue.nodeId === id);
   const def = node ? catalog.components[node.component] : undefined;
 

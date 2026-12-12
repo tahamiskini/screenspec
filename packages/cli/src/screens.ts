@@ -1,12 +1,11 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { type Catalog, err, ok, type Result, stableStringify } from '@screen-builder/catalog';
-import { createFileStore } from '@screen-builder/screens-store';
+import { createFileStore, readCatalog, readCatalogFolder } from '@screen-builder/screens-store';
 import {
   catalogImports,
   type Spec,
   type SpecIssue,
-  SUPPORTED_IR_VERSION,
   toJsonSchema,
   toMarkdown,
   toTsx,
@@ -38,38 +37,6 @@ export interface CheckedScreen {
 /** Narrows a flag value to an export format. */
 export function isExportFormat(value: string): value is ExportFormat {
   return (EXPORT_FORMATS as readonly string[]).includes(value);
-}
-
-/** Reads `catalog.json` from a catalog folder such as `catalogs/mantine@9.9.0`. */
-export function readCatalogFolder(folder: string): Result<Catalog, string> {
-  const file = path.join(folder, 'catalog.json');
-  let catalog: Catalog;
-  try {
-    catalog = JSON.parse(readFileSync(file, 'utf8')) as Catalog;
-  } catch (error) {
-    const reason = (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'not found' : String(error);
-    return err(
-      `No catalog at ${file} (${reason}). Run \`pnpm extract\`, or pass a catalog folder or --catalogs.`,
-    );
-  }
-  if (catalog.irVersion !== SUPPORTED_IR_VERSION) {
-    return err(
-      `${file} uses catalog format ${String(catalog.irVersion)}, but this CLI reads format ${SUPPORTED_IR_VERSION}. Re-run the extract command.`,
-    );
-  }
-  return ok(catalog);
-}
-
-/**
- * Reads `<catalogs>/<name>@<version>/catalog.json`. The name and version come from a screen file, so they
- * must stay inside the catalogs folder.
- */
-export function readCatalog(catalogsDir: string, id: string): Result<Catalog, string> {
-  if (!/^[\w.-]+@[\w.-]+$/.test(id)) {
-    return err(`"${id}" is not a catalog id like mantine@9.9.0.`);
-  }
-  const catalog = readCatalogFolder(path.join(catalogsDir, id));
-  return catalog.ok ? catalog : err(catalog.error.replace('No catalog at', `No catalog ${id} at`));
 }
 
 /** A catalog named on the command line: a folder that holds `catalog.json`, or an id under `catalogsDir`. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { catalog, emptySpec } from '../catalog.ts';
+import { catalog, emptySpec, mantine } from '../testing/mantine.ts';
 import { describeTarget, regionOf } from './describe.ts';
 import { createEditorStore } from './editor-store.ts';
 import { insertTarget, newNode } from './new-node.ts';
@@ -8,7 +8,7 @@ function buildLogin() {
   const store = createEditorStore(emptySpec('Login'));
   const add = (component: string) => {
     const { spec, selection, run } = store.getState();
-    const node = newNode(spec, catalog, component);
+    const node = newNode(spec, mantine, component);
     run({ type: 'addNode', node, ...insertTarget(spec, catalog, selection) });
     return node.id ?? '';
   };

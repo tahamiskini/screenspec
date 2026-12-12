@@ -1,6 +1,6 @@
 # 27. Several design systems at once
 
-Status: **proposed** (draft for review, not accepted) · Date: 2026-12-11
+Status: accepted · Date: 2026-12-11 (accepted 2026-12-12)
 
 ## Context
 
@@ -62,9 +62,15 @@ catalog. Anything else it needs is recorded as a design flaw, as ADR 3 asks.
   versions stay for screens pinned to them (ADR 13).
 - **The screen list** already returns each screen's design system (`GET /api/screens`); the _Open_ menu
   shows it next to the title.
-- **CSS is the hard part.** The builder's own panels use Mantine, and the canvas renders in the same document
-  (DESIGN.md §10). shadcn/ui needs Tailwind, whose reset (preflight) restyles every element on the page,
-  Mantine's panels included. Lazy loading doesn't help once both are loaded. See open question 1.
+- **CSS is settled by ADR 28 and ADR 29.** The canvas renders in an iframe, so each design system's global
+  CSS (Mantine's, or Tailwind's reset for shadcn/ui) is written into the frame only. The builder's own panels
+  use shadcn/ui on Tailwind in the parent document and never share a stylesheet with the canvas. A design
+  system's frame CSS comes from its component map entry, next to its `provider`.
+- **Old catalog versions:** a screen pinned to an older version than the installed design system (say
+  `mantine@9.8.0` with 9.9.0 installed) opens and edits normally. It validates against its own catalog; a
+  note above the canvas says "Pinned to 9.8.0, shown with 9.9.0" and names the upgrade command.
+- **A screen keeps its design system.** The builder never converts a screen to another one: almost no
+  props carry over. A new screen is the way.
 
 ### Dev API
 
@@ -128,11 +134,11 @@ source files into a project, variants come from `cva`, and there is no semver. T
   `provider` is a wrapper element carrying the theme's CSS variables.
 - **No Storybook.** `storybook-source` already falls back to the curation file's list, so skipping it
   proves that path too. A shadcn Storybook can come later.
-- **Likely core change: imports.** `componentImport` builds every import from one npm source
+- **Core change in step 1: imports.** `componentImport` builds every import from one npm source
   (`@mantine/core`) plus a symbol. shadcn has one module per component (`@/components/ui/button`), and
-  compound parts are separate exports, not `Card.Header`. The IR probably needs an optional per-component
-  module (an `irVersion` bump). This is the kind of flaw ADR 3 asks to record; doing it in step 1 keeps
-  step 2 clean.
+  compound parts are separate exports, not `Card.Header`. The IR gets an optional per-component module
+  (an `irVersion` bump) in step 1, so step 2 touches only the adapter. This is the flaw ADR 3 asks to
+  record.
 
 ### Tests
 
@@ -169,19 +175,11 @@ source files into a project, variants come from `cva`, and there is no semver. T
   an argument. That is the bulk of step 1.
 - `.mcp.json` and `agent-docs` blocks move to `--catalogs`; old `--catalog` setups keep working.
 - The dev API, the MCP server and the CLI read catalogs the same way, from one function in `screens-store`.
-- Until open question 1 is settled, a second design system with global CSS can't render in the builder.
 
-## Open questions
+## Resolved questions
 
-1. **Style isolation.** Options: (a) move the canvas into an iframe (DESIGN.md §10 already lists it for v2),
-   which isolates styles fully but means dnd-kit drags and the measured overlay must cross the frame; (b) keep
-   one document, load Tailwind without its global reset, inside a cascade layer and scoped to the canvas;
-   (c) Shadow DOM, which Mantine's portals (menus, popovers) handle badly. Suggested: a short spike of (b)
-   first, with (a) as the fallback.
-2. **Old catalog versions in the builder.** A screen pinned to `mantine@9.8.0` validates against that catalog
-   but renders with the installed Mantine's map. Show a note "pinned to 9.8.0, rendered with 9.9.0, run
-   `pnpm cli diff`", or refuse to edit until upgraded?
-3. **The IR import change** above: accept it as part of step 1, or find a way to express shadcn's imports
-   in today's IR?
-4. **Should a screen ever change design system** in the builder? Suggested no: a new screen is the way, since
-   almost no props carry over.
+1. **Style isolation:** the canvas iframe (ADR 28). The spike options (b) and (c) are no longer needed.
+2. **Old catalog versions:** open with a note, as above; editing is never blocked.
+3. **The IR import change:** part of step 1.
+4. **Changing a screen's design system:** no; make a new screen.
+5. **The second design system** is shadcn/ui, because it is the most different source.

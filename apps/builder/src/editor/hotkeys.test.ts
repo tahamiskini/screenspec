@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptySpec } from '../catalog.ts';
+import { emptySpec } from '../testing/mantine.ts';
 import { createEditorStore } from './editor-store.ts';
 import { hotkeyAction, isTypingTarget, type KeyPress, runHotkeyAction } from './hotkeys.ts';
 

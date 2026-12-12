@@ -1,6 +1,6 @@
 import { findNode, validate } from '@screen-builder/spec';
 import { describe, expect, it } from 'vitest';
-import { catalog, emptySpec } from '../catalog.ts';
+import { catalog, emptySpec, mantine } from '../testing/mantine.ts';
 import { createEditorStore, isDirty, MERGE_WINDOW_MS } from './editor-store.ts';
 import { addCommand, insertTarget, newNode } from './new-node.ts';
 
@@ -15,7 +15,7 @@ function setup() {
   };
   const add = (component: string) => {
     const { spec, selection } = store.getState();
-    const node = newNode(spec, catalog, component);
+    const node = newNode(spec, mantine, component);
     store.getState().run({ type: 'addNode', node, ...insertTarget(spec, catalog, selection) });
     return node.id ?? '';
   };
@@ -116,7 +116,7 @@ describe('editor store', () => {
     // n8, n9 are the body cells; adding after n9 widens the row past the two header cells
     store.getState().select({ kind: 'node', id: 'n9' });
     const { spec, selection } = store.getState();
-    store.getState().run(addCommand(spec, catalog, selection, 'TableTd'));
+    store.getState().run(addCommand(spec, mantine, selection, 'TableTd'));
 
     expect(findNode(store.getState().spec, 'n10')?.node.component).toBe('TableTd');
     expect(findNode(store.getState().spec, 'n11')?.node.component).toBe('TableTh');

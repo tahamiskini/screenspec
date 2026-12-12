@@ -14,8 +14,11 @@ import {
   type Spec,
   type SpecNode,
 } from '@screen-builder/spec';
-import { componentMap } from '../catalog.ts';
+import type { LoadedDesignSystem } from '../design-system-source.ts';
 import type { Selection } from './editor-store.ts';
+
+/** The parts of a design system that adding a component needs: what is allowed, and what to start from. */
+export type DesignSystemParts = Pick<LoadedDesignSystem, 'catalog' | 'componentMap'>;
 
 /** Where a clicked component goes, and at which index. */
 export interface InsertTarget {
@@ -53,11 +56,12 @@ export function insertTarget(
  */
 export function addCommand(
   spec: Spec,
-  catalog: Catalog,
+  designSystem: DesignSystemParts,
   selection: Selection,
   component: string,
 ): Command {
-  return addCommandAt(spec, catalog, insertTarget(spec, catalog, selection, component), component);
+  const target = insertTarget(spec, designSystem.catalog, selection, component);
+  return addCommandAt(spec, designSystem, target, component);
 }
 
 /**
@@ -68,23 +72,23 @@ export function addCommand(
  */
 export function addCommandAt(
   spec: Spec,
-  catalog: Catalog,
+  designSystem: DesignSystemParts,
   target: InsertTarget,
   component: string,
 ): Command {
-  const node = newNode(spec, catalog, component);
+  const node = newNode(spec, designSystem, component);
   const add: Command = { type: 'addNode', node, ...target };
-  const header = componentMap.components[component]?.headerCell;
+  const header = designSystem.componentMap.components[component]?.headerCell;
   if (header === undefined) return add;
   const withCell = applyCommand(spec, add);
-  const extra = headerCellFor(withCell, catalog, node.id, header);
+  const extra = headerCellFor(withCell, designSystem, node.id, header);
   return extra ? { type: 'batch', commands: [add, extra] } : add;
 }
 
 /** An `addNode` for a header cell at the new cell's column, when the row of `cellId` outgrew it. */
 function headerCellFor(
   spec: Spec,
-  catalog: Catalog,
+  designSystem: DesignSystemParts,
   cellId: string | undefined,
   header: string,
 ): Command | undefined {
@@ -105,7 +109,7 @@ function headerCellFor(
   return {
     type: 'addNode',
     container: { nodeId: headerRow.node.id ?? '', slot: headerSlot },
-    node: newNode(spec, catalog, header),
+    node: newNode(spec, designSystem, header),
     index: nodeIndexes[position] ?? headerItems.length,
   };
 }
@@ -201,7 +205,11 @@ export function whyNotAt(
  * example (from Storybook), plus the component map's starter content (e.g. a table's head and body), or
  * else from its name as text.
  */
-export function newNode(spec: Spec, catalog: Catalog, component: string): SpecNode {
+export function newNode(
+  spec: Spec,
+  { catalog, componentMap }: DesignSystemParts,
+  component: string,
+): SpecNode {
   const def = catalog.components[component];
   let next = Number(nextNodeId(spec).slice(1));
   const id = () => `n${next++}`;

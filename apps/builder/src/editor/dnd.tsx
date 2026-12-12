@@ -13,7 +13,8 @@ import {
 import { findNode } from '@screen-builder/spec';
 import { type HTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { NodeDrag } from '../canvas/Canvas.tsx';
-import { catalog } from '../catalog.ts';
+import { useDesignSystem } from '../design-system-context.tsx';
+import type { LoadedDesignSystem } from '../design-system-source.ts';
 import { describeContainer } from './describe.ts';
 import {
   type Axis,
@@ -64,6 +65,7 @@ interface Hover {
 export function DragAndDrop({ children }: { children: ReactNode }) {
   const store = useEditorStore();
   const frame = useFrame();
+  const designSystem = useDesignSystem();
   const [hover, setHover] = useState<Hover | null>(null);
   // What the screen reader hears. Written by the drag handlers, which dnd-kit runs just before it asks
   // for the announcement of the same event.
@@ -80,7 +82,10 @@ export function DragAndDrop({ children }: { children: ReactNode }) {
     if (!dragged) return null;
     const point = pointerOf(event, frame);
     lastPoint.current = point;
-    const next = { dragged, target: point ? targetAt(store, dragged, point, frame) : undefined };
+    const next = {
+      dragged,
+      target: point ? targetAt(store, designSystem, dragged, point, frame) : undefined,
+    };
     hoverRef.current = next;
     setHover(next);
     return next;
@@ -104,7 +109,7 @@ export function DragAndDrop({ children }: { children: ReactNode }) {
       outcome.current = `${name} was not ${verb}. ${target?.reason ?? 'It was not over the screen.'}`;
       return;
     }
-    const command = dropCommand(spec, catalog, dragged, target);
+    const command = dropCommand(spec, designSystem, dragged, target);
     if (!command) {
       outcome.current = `${name} stays where it was.`;
       return;
@@ -126,7 +131,7 @@ export function DragAndDrop({ children }: { children: ReactNode }) {
       if (!current || !point) return;
       const next = {
         dragged: current.dragged,
-        target: targetAt(store, current.dragged, point, frame),
+        target: targetAt(store, designSystem, current.dragged, point, frame),
       };
       hoverRef.current = next;
       setHover(next);
@@ -154,7 +159,7 @@ export function DragAndDrop({ children }: { children: ReactNode }) {
       cancelAnimationFrame(animation);
       for (const body of bodies) body.classList.remove('is-dragging');
     };
-  }, [dragging, store, frame]);
+  }, [dragging, store, designSystem, frame]);
 
   const denied = hover !== null && !hover.target?.valid;
   useEffect(() => {
@@ -337,6 +342,7 @@ function bodiesOf(frame: FrameHandle | null): HTMLElement[] {
 
 function targetAt(
   store: EditorStore,
+  { catalog }: LoadedDesignSystem,
   dragged: Dragged,
   point: Point,
   frame: FrameHandle | null,

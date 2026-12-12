@@ -1,6 +1,6 @@
 import { applyCommand, findNode, type Spec, validate } from '@screen-builder/spec';
 import { describe, expect, it } from 'vitest';
-import { catalog, emptySpec } from '../catalog.ts';
+import { catalog, emptySpec, mantine } from '../testing/mantine.ts';
 import {
   type Dragged,
   type DropGeometry,
@@ -205,7 +205,7 @@ describe('dropTarget in a table', () => {
   const spec = applyCommand(emptySpec(), {
     type: 'addNode',
     container: { region: 'main' },
-    node: newNode(emptySpec(), catalog, 'Table'),
+    node: newNode(emptySpec(), mantine, 'Table'),
   });
   const geometry: DropGeometry = {
     regions: new Map([['main', rect(0, 0, 400, 300)]]),
@@ -266,7 +266,7 @@ describe('dropCommand', () => {
   const valid = (dragged: Dragged, point: { x: number; y: number }) => {
     const target = dropTarget(spec, catalog, dragged, point, geometry);
     if (!target?.valid) throw new Error('expected a valid target');
-    return dropCommand(spec, catalog, dragged, target);
+    return dropCommand(spec, mantine, dragged, target);
   };
 
   it('adds a new component at the dropped place', () => {
@@ -328,7 +328,7 @@ describe('a drop in the editor store', () => {
     store.getState().run({
       type: 'addNode',
       container: { region: 'main' },
-      node: newNode(emptySpec(), catalog, 'Table'),
+      node: newNode(emptySpec(), mantine, 'Table'),
     });
     return store;
   };
@@ -339,7 +339,7 @@ describe('a drop in the editor store', () => {
     const store = table();
     const before = store.getState().spec;
     const dragged: Dragged = { kind: 'new', component: 'TableTd' };
-    const command = dropCommand(before, catalog, dragged, {
+    const command = dropCommand(before, mantine, dragged, {
       valid: true,
       container: { nodeId: 'n7', slot: 'children' },
       index: 1,
@@ -365,7 +365,7 @@ describe('a drop in the editor store', () => {
     const before = store.getState().spec;
     const command = dropCommand(
       before,
-      catalog,
+      mantine,
       { kind: 'move', nodeId: 'n9' },
       { valid: true, container: { nodeId: 'n7', slot: 'children' }, index: 0, zone },
     );

@@ -10,7 +10,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
-    "start": "node src/main.ts --catalog ../../catalogs/mantine@9.9.0 --screens ../../screens"
+    "start": "node src/main.ts --catalogs ../../catalogs --screens ../../screens"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

@@ -2,8 +2,8 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { readCatalogFolder } from '@screen-builder/screens-store';
 import { afterAll, describe, expect, it } from 'vitest';
-import { readCatalogFolder } from './screens.ts';
 import { checkUpgrade, formatUpgrade } from './upgrade.ts';
 
 const ROOT = path.join(import.meta.dirname, '../../..');
@@ -122,16 +122,16 @@ describe('diff command', () => {
 describe('agent-docs command', () => {
   const scratch = mkdtempSync(path.join(tmpdir(), 'agent-docs-'));
   afterAll(() => rmSync(scratch, { recursive: true, force: true }));
-  const catalogFolder = path.join(FIXTURE, 'catalogs/acme@1.0.0');
+  const catalogsFolder = path.join(FIXTURE, 'catalogs');
   const docs = (file: string, ...more: string[]) =>
-    cli(['agent-docs', '--file', file, '--catalog', catalogFolder, ...more], scratch);
+    cli(['agent-docs', '--file', file, '--catalogs', catalogsFolder, ...more], scratch);
 
   it('creates the file, changes nothing on a second run, and --check agrees', () => {
     const file = path.join(scratch, 'AGENTS.md');
     expect(docs(file).code).toBe(0);
     const first = readFileSync(file, 'utf8');
-    expect(first).toContain('acme 1.0.0');
-    expect(first).toContain(`--catalog ${catalogFolder}`);
+    expect(first).toContain('acme 1.0.0, acme 2.0.0');
+    expect(first).toContain(`--catalogs ${catalogsFolder}`);
     expect(first).toContain(`node ${MAIN.replace('cli/src/main.ts', 'mcp-server/src/main.ts')}`);
     expect(docs(file).out).toContain('already up to date');
     expect(readFileSync(file, 'utf8')).toBe(first);

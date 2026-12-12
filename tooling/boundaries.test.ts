@@ -4,7 +4,7 @@
  * *declarations*, so a boundary can't be crossed by adding a line to a package.json.
  */
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const ALLOWED: Record<string, string[]> = {
@@ -96,5 +96,29 @@ describe('pinned versions', () => {
       .filter(([dep]) => !dep.startsWith(SCOPE))
       .filter(([, range]) => !/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(range));
     expect(loose).toEqual([]);
+  });
+});
+
+describe('design system names in the builder (ADR 3, ADR 27)', () => {
+  const src = join(root, 'apps/builder/src');
+  /** Sources the builder ships: not tests, test helpers, golden files or the registry, which names them. */
+  const shipped = (readdirSync(src, { recursive: true }) as string[])
+    .filter((file) => /\.tsx?$/.test(file))
+    .filter(
+      (file) => !/\.test\.tsx?$|^testing[\\/]|^__golden__[\\/]|^design-systems\.ts$/.test(file),
+    );
+  const names = readdirSync(join(root, 'catalogs')).map((folder) => folder.split('@')[0] ?? '');
+
+  it('finds the sources and the design systems it checks', () => {
+    expect(shipped).toContain(
+      'design-systems.ts'.replace('design-systems', 'design-system-source'),
+    );
+    expect(names).toContain('mantine');
+  });
+
+  it.each(shipped)('%s names no design system', (file) => {
+    const text = readFileSync(join(src, file), 'utf8');
+    const found = names.filter((name) => new RegExp(`\\b${name}\\b`, 'i').test(text));
+    expect(found, `${relative(root, join(src, file))} must stay design-system neutral`).toEqual([]);
   });
 });

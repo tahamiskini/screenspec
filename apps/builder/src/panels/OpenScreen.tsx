@@ -4,18 +4,24 @@ import { cn } from '../ui/cn.ts';
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '../ui/command.tsx';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover.tsx';
 
+/** One saved screen in the list: its file name and the design system it uses, e.g. "acme 1.0.0". */
+export interface SavedScreenItem {
+  readonly name: string;
+  readonly designSystem: string;
+}
+
 /**
- * A searchable list of names in a popover. Choosing one calls `onValueChange` with it; the control never
- * shows a chosen value, since it opens things rather than selecting one.
+ * A searchable list of saved screens in a popover. Choosing one calls `onValueChange` with its name; the
+ * control never shows a chosen value, since it opens things rather than selecting one.
  */
 export function OpenScreen({
-  names,
+  screens,
   emptyMessage,
   onValueChange,
   onOpenChange,
   className,
 }: {
-  names: readonly string[];
+  screens: readonly SavedScreenItem[];
   emptyMessage: string;
   onValueChange: (name: string) => void;
   onOpenChange?: (open: boolean) => void;
@@ -51,16 +57,18 @@ export function OpenScreen({
           <CommandInput aria-label="Search saved screens" placeholder="Search saved screens" />
           <CommandList>
             <CommandEmpty>{emptyMessage}</CommandEmpty>
-            {names.map((name) => (
+            {screens.map(({ name, designSystem }) => (
               <CommandItem
                 key={name}
                 value={name}
+                keywords={[designSystem]}
                 onSelect={() => {
                   setOpen(false);
                   onValueChange(name);
                 }}
               >
                 {name}
+                <span className="ml-auto text-xs text-muted-foreground">{designSystem}</span>
               </CommandItem>
             ))}
           </CommandList>

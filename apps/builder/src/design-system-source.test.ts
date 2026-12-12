@@ -1,0 +1,86 @@
+import { acmeCatalog, fixtureCatalog } from '@screen-builder/spec/testing';
+import { describe, expect, it } from 'vitest';
+import {
+  createDesignSystemSource,
+  designSystemId,
+  emptySpec,
+  type MapModule,
+  parseDesignSystemId,
+} from './design-system-source.ts';
+
+const map = { componentMap: { designSystem: 'x', components: {} }, frameCss: '.x{}' } as MapModule;
+const catalog = (id: string) => async () => ({ ...fixtureCatalog, designSystem: { id } });
+const file = (id: string) => `../../../catalogs/${id}/catalog.json`;
+
+const source = createDesignSystemSource({
+  catalogs: {
+    [file('mantine@9.9.0')]: async () => fixtureCatalog,
+    [file('mantine@9.10.0')]: async () => fixtureCatalog,
+    [file('mantine@9.8.0')]: catalog('mantine@9.8.0'),
+    [file('acme@1.0.0')]: async () => acmeCatalog,
+    [file('orphan@2.0.0')]: async () => fixtureCatalog,
+    [file('stale@1.0.0')]: async () => ({ ...fixtureCatalog, irVersion: 1 }),
+  },
+  maps: { mantine: async () => map, acme: async () => map, stale: async () => map },
+});
+
+describe('design system ids', () => {
+  it.each([
+    ['mantine@9.9.0', { name: 'mantine', version: '9.9.0' }],
+    ['shadcn@new-york-4f2a', { name: 'shadcn', version: 'new-york-4f2a' }],
+  ])('%s', (id, parts) => {
+    expect(parseDesignSystemId(id)).toEqual(parts);
+    expect(designSystemId(parts)).toBe(id);
+  });
+
+  it('starts a new screen pinned to the id', () => {
+    expect(emptySpec('acme@1.0.0', 'Home')).toMatchObject({
+      name: 'Home',
+      designSystem: { name: 'acme', version: '1.0.0' },
+    });
+  });
+});
+
+describe('catalog ids', () => {
+  it('lists every catalog, versions in numeric order', () => {
+    expect(source.catalogIds).toEqual([
+      'acme@1.0.0',
+      'mantine@9.8.0',
+      'mantine@9.9.0',
+      'mantine@9.10.0',
+      'orphan@2.0.0',
+      'stale@1.0.0',
+    ]);
+  });
+
+  it('offers the newest catalog of each design system that has a component map, in registered order', () => {
+    expect(source.forNewScreens).toEqual(['mantine@9.10.0', 'acme@1.0.0', 'stale@1.0.0']);
+  });
+});
+
+describe('load', () => {
+  it('loads the catalog with its map, and takes the newest catalog as the installed version', async () => {
+    const loaded = await source.load('mantine@9.8.0');
+    expect(loaded).toMatchObject({
+      id: 'mantine@9.8.0',
+      frameCss: '.x{}',
+      installedVersion: '9.10.0',
+    });
+  });
+
+  it.each([
+    [
+      'a catalog that is not there',
+      'acme@2.0.0',
+      /uses acme 2\.0\.0\. There is no `catalogs\/acme@2\.0\.0` here/,
+    ],
+    [
+      'a catalog without a component map',
+      'orphan@2.0.0',
+      /No component map is registered for orphan/,
+    ],
+    ['a catalog in an old format', 'stale@1.0.0', /uses catalog format 1/],
+  ])('rejects with a message for %s', async (_label, id, message) => {
+    await expect(source.load(id)).rejects.toThrow(message);
+  });
+});

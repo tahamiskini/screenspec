@@ -3444,6 +3444,6 @@
     "source": "npm:@mantine/core",
     "version": "9.9.0"
   },
-  "irVersion": 1,
+  "irVersion": 2,
   "types": {}
 }

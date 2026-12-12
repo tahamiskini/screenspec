@@ -1,3 +1,4 @@
+export { chooseCatalog, describeCatalogs, findCatalog } from './catalog-set.ts';
 export type { Config } from './config.ts';
 export { parseConfig, USAGE } from './config.ts';
 export type { ServerOptions } from './server.ts';

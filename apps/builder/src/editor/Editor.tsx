@@ -1,14 +1,17 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { Canvas, type CanvasEditing } from '../canvas/Canvas.tsx';
+import { useDesignSystemState } from '../design-system-context.tsx';
 import { ErrorBoundary } from '../errors/ErrorBoundary.tsx';
 import { PanelFallback } from '../errors/PanelFallback.tsx';
 import { CanvasBar } from '../panels/CanvasBar.tsx';
 import { ComponentCase } from '../panels/ComponentCase.tsx';
 import { IssuesDock } from '../panels/IssuesDock.tsx';
+import { withCode } from '../panels/inline-code.tsx';
 import { PropsPanel } from '../panels/PropsPanel.tsx';
 import { Toolbar } from '../panels/Toolbar.tsx';
 import { TooltipProvider } from '../ui/tooltip.tsx';
 import { CanvasFrame } from './CanvasFrame.tsx';
+import { DesignSystemNote } from './DesignSystemNote.tsx';
 import { regionOf } from './describe.ts';
 import { DragAndDrop, useNodeDrag } from './dnd.tsx';
 import { useEditor, useEditorStore } from './EditorContext.tsx';
@@ -28,12 +31,42 @@ function Guarded({ panel, children }: { panel: string; children: ReactNode }) {
 
 /** The builder screen: toolbar, component case, canvas, props panel and issues. */
 export function Editor() {
+  const designSystem = useDesignSystemState();
   return (
     <TooltipProvider>
       <FrameProvider>
-        <EditorScreen />
+        {'catalog' in designSystem ? (
+          <EditorScreen />
+        ) : (
+          <UnavailableScreen message={designSystem.message} />
+        )}
       </FrameProvider>
     </TooltipProvider>
+  );
+}
+
+/**
+ * A screen whose catalog or component map is missing can't be shown, but the toolbar still works: the
+ * screen can be named, saved, and another one opened or started.
+ */
+function UnavailableScreen({ message }: { message: string }) {
+  return (
+    <div className="editor grid h-dvh grid-cols-[300px_minmax(0,1fr)_320px] grid-rows-[56px_minmax(0,1fr)]">
+      <Guarded panel="The toolbar">
+        <Toolbar />
+      </Guarded>
+      <main className="col-span-3 grid place-items-center bg-desk p-7">
+        <section
+          aria-labelledby="unavailable-heading"
+          className="max-w-[60ch] rounded-sm border border-ink bg-panel p-5"
+        >
+          <h2 id="unavailable-heading" className="m-0 mb-2 text-[15px] font-semibold">
+            This screen can’t be shown
+          </h2>
+          <p className="m-0 text-[13px] text-muted-foreground">{withCode(message)}</p>
+        </section>
+      </main>
+    </div>
   );
 }
 
@@ -100,6 +133,7 @@ function EditorScreen() {
           <Guarded panel="The canvas width">
             <CanvasBar />
           </Guarded>
+          <DesignSystemNote />
           {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape does the same from the keyboard */}
           <main
             className="forme min-h-0 flex-1 overflow-auto bg-desk bg-[radial-gradient(#c4bba7_1px,transparent_1.5px)] bg-size-[16px_16px] bg-local p-7 [scrollbar-gutter:stable_both-edges]"

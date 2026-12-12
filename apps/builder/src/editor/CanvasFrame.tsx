@@ -4,53 +4,31 @@ import mono600 from '@fontsource/ibm-plex-mono/600.css?inline';
 import sans400 from '@fontsource/ibm-plex-sans/400.css?inline';
 import sans500 from '@fontsource/ibm-plex-sans/500.css?inline';
 import sans600 from '@fontsource/ibm-plex-sans/600.css?inline';
-import {
-  createTheme,
-  type MantineColorSchemeManager,
-  MantineProvider,
-  Portal,
-} from '@mantine/core';
-import mantineStyles from '@mantine/core/styles.css?inline';
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import canvasStyles from '../canvas/canvas.css?inline';
+import { useDesignSystem } from '../design-system-context.tsx';
+import { DesignSystemRoot } from '../design-system-root.tsx';
 import { deviceById, frameLayout } from './device-width.ts';
 import { useDevice, useFrame, useSetFrame } from './frame-context.tsx';
 import { useWellSize } from './use-well-size.ts';
 
 /**
- * The design system's styles, the Plex fonts for the canvas chrome (a frame has its own font set, so the
- * page's fonts don't reach it) and the canvas's own styles, written into the frame's `head`.
+ * The Plex fonts for the canvas chrome (a frame has its own font set, so the page's fonts don't reach it)
+ * and the canvas's own styles. The design system's styles come first, in the frame's `head`.
  */
-const FRAME_STYLES =
-  mantineStyles + [sans400, sans500, sans600, mono400, mono500, mono600].join('') + canvasStyles;
+const CANVAS_STYLES =
+  [sans400, sans500, sans600, mono400, mono500, mono600].join('') + canvasStyles;
 
 /** The frame's empty page. The doctype keeps it out of quirks mode, and the attribute marks it as ready. */
 const FRAME_PAGE =
   '<!doctype html><html lang="en" data-canvas-frame><head><meta charset="utf-8"></head><body></body></html>';
 
 /**
- * Mantine's `env` for the canvas. Tests use "test", which renders dropdowns in place; the browser uses
- * "default", which renders them in the portal target, the frame's body.
+ * The `env` the canvas gives the design system's provider. Tests use "test", which renders floating
+ * content such as dropdowns in place; the browser uses "default", which renders it into the frame's body.
  */
 export const CanvasEnvContext = createContext<'default' | 'test'>('default');
-
-/** The frame's colour scheme is always light and nothing stores it. */
-const frameColorScheme: MantineColorSchemeManager = {
-  get: () => 'light',
-  set: () => {},
-  subscribe: () => {},
-  unsubscribe: () => {},
-  clear: () => {},
-};
 
 /**
  * Writes the empty page into the iframe's document, once, and returns the document. A browser may
@@ -70,7 +48,7 @@ function preparePage(element: HTMLIFrameElement): Document | null {
 /**
  * The canvas well's sheet: a same-origin iframe that the canvas is rendered into with a portal, so the
  * editor store, contexts and error boundaries stay shared (ADR 28). The design system's CSS and the
- * canvas CSS go into the frame's own document, and its Mantine provider and portals target that document.
+ * canvas CSS go into the frame's own document, and the design system's provider targets that document.
  * The frame is as tall as its content, so the well scrolls, and as wide as the chosen device. A device
  * wider than the well is scaled down with a transform; the sheet takes the scaled size.
  */
@@ -79,6 +57,7 @@ export function CanvasFrame({ children }: { children: ReactNode }) {
   const setFrame = useSetFrame();
   const [device] = useDevice();
   const env = useContext(CanvasEnvContext);
+  const { frameCss } = useDesignSystem();
   const [sheet, setSheet] = useState<HTMLDivElement | null>(null);
   const well = useWellSize(sheet);
   const [contentHeight, setContentHeight] = useState(0);
@@ -111,17 +90,6 @@ export function CanvasFrame({ children }: { children: ReactNode }) {
     return () => observer.disconnect();
   }, [frame]);
 
-  // useMemo for identity: a new theme object each render would re-render every Mantine component in the canvas.
-  const provider = useMemo(() => {
-    if (!frame) return null;
-    const { document: page } = frame;
-    // Mantine's own theme plus one change: dropdowns render into the frame's body, not the page's.
-    const theme = createTheme({
-      components: { Portal: Portal.extend({ defaultProps: { target: page.body } }) },
-    });
-    return { theme, getRootElement: () => page.documentElement };
-  }, [frame]);
-
   const layout = frameLayout(deviceById(device), well.width);
   const { scale } = layout;
   const height = Math.max(contentHeight, Math.ceil(well.height / scale));
@@ -149,26 +117,20 @@ export function CanvasFrame({ children }: { children: ReactNode }) {
         }}
       />
       <div className="frame-shield hidden absolute inset-0" aria-hidden="true" />
-      {frame &&
-        provider && [
-          createPortal(
-            <style data-canvas-styles="">{FRAME_STYLES}</style>,
-            frame.document.head,
-            'styles',
-          ),
-          createPortal(
-            <MantineProvider
-              theme={provider.theme}
-              getRootElement={provider.getRootElement}
-              colorSchemeManager={frameColorScheme}
-              env={env}
-            >
-              {children}
-            </MantineProvider>,
-            frame.document.body,
-            'canvas',
-          ),
-        ]}
+      {frame && [
+        createPortal(
+          <style data-canvas-styles="">{frameCss + CANVAS_STYLES}</style>,
+          frame.document.head,
+          'styles',
+        ),
+        createPortal(
+          <DesignSystemRoot frameDocument={frame.document} env={env}>
+            {children}
+          </DesignSystemRoot>,
+          frame.document.body,
+          'canvas',
+        ),
+      ]}
     </div>
   );
 }

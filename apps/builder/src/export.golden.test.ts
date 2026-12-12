@@ -7,7 +7,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { type Spec, toTsx, validate } from '@screen-builder/spec';
 import { describe, expect, it } from 'vitest';
-import { catalog, componentMap } from './catalog.ts';
+import { catalog, componentMap } from './testing/mantine.ts';
 
 const SCREENS = path.resolve(import.meta.dirname, '../../../screens');
 const SUFFIX = '.screen.json';

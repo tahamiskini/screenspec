@@ -20,7 +20,8 @@ import {
   useRef,
   useState,
 } from 'react';
-import { catalog, componentMap } from '../catalog.ts';
+import { useDesignSystem } from '../design-system-context.tsx';
+import type { LoadedDesignSystem } from '../design-system-source.ts';
 import type { E2eId } from '../e2e-ids.ts';
 import { NodeErrorBoundary } from './NodeErrorBoundary.tsx';
 
@@ -136,10 +137,11 @@ function useEditing(): CanvasEditing {
 /** Memoized on the node object: thanks to structural sharing, only edited nodes re-render. */
 const CanvasNode = memo(function CanvasNode({ node }: { node: SpecNode }) {
   const editing = useContext(EditingContext);
-  if (editing && node.id && componentMap.components[node.component]?.bare) {
+  const designSystem = useDesignSystem();
+  if (editing && node.id && designSystem.componentMap.components[node.component]?.bare) {
     return <BareNode node={node} id={node.id} />;
   }
-  const content = renderComponent(node, editing !== null);
+  const content = renderComponent(designSystem, node, editing !== null);
   if (!editing || !node.id) {
     return content;
   }
@@ -152,10 +154,11 @@ const CanvasNode = memo(function CanvasNode({ node }: { node: SpecNode }) {
  */
 function BareNode({ node, id }: { node: SpecNode; id: string }) {
   const editing = useEditing();
+  const designSystem = useDesignSystem();
   const selected = editing.useNodeSelected(id);
   const issues = editing.useIssueCount(id);
   const drag = editing.useNodeDrag(id);
-  return renderComponent(node, true, {
+  return renderComponent(designSystem, node, true, {
     ...drag.bodyProps,
     ref: drag.setNodeRef,
     className: 'node-bare',
@@ -304,7 +307,7 @@ function EditableNode({ node, id, content }: { node: SpecNode; id: string; conte
   const editing = useEditing();
   const selected = editing.useNodeSelected(id);
   const issues = editing.useIssueCount(id);
-  const entry = componentMap.components[node.component];
+  const entry = useDesignSystem().componentMap.components[node.component];
   const drag = editing.useNodeDrag(id);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: canvas selection; the props panel is the accessible editor
@@ -356,6 +359,7 @@ function EditableNode({ node, id, content }: { node: SpecNode; id: string; conte
 }
 
 function renderComponent(
+  { catalog, componentMap }: LoadedDesignSystem,
   node: SpecNode,
   editing: boolean,
   extra: Record<string, unknown> = {},

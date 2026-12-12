@@ -1,3 +1,10 @@
+export {
+  createCatalogsValidator,
+  createLookupValidator,
+  listCatalogIds,
+  readCatalog,
+  readCatalogFolder,
+} from './catalogs.ts';
 export type { FileStoreOptions } from './file-store.ts';
 export { createFileStore } from './file-store.ts';
 export { createMemoryStore } from './memory-store.ts';

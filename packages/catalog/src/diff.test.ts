@@ -24,7 +24,7 @@ const component = (name: string, overrides: Partial<ComponentDef> = {}): Compone
 });
 
 const base: Catalog = {
-  irVersion: 1,
+  irVersion: 2,
   designSystem: { name: 'acme', version: '1.0.0', source: 'test' },
   types: { Size: list('sm', 'md') },
   components: {

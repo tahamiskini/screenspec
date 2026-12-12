@@ -1,11 +1,15 @@
 #!/usr/bin/env node
 // Starts the MCP server on stdio. stdout carries only protocol messages; every log goes to stderr.
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { Catalog } from '@screen-builder/catalog';
-import { createFileStore } from '@screen-builder/screens-store';
-import { SUPPORTED_IR_VERSION, validate } from '@screen-builder/spec';
+import {
+  createFileStore,
+  createLookupValidator,
+  listCatalogIds,
+  readCatalog,
+  readCatalogFolder,
+} from '@screen-builder/screens-store';
+import { findCatalog } from './catalog-set.ts';
 import { parseConfig } from './config.ts';
 import { createServer } from './server.ts';
 
@@ -14,27 +18,38 @@ if (!config.ok) {
   console.error(config.error);
   process.exit(2);
 }
+const { catalogsDir, catalogDir, screensDir } = config.value;
 
-const catalogFile = path.join(config.value.catalogDir, 'catalog.json');
-let catalog: Catalog;
-try {
-  catalog = JSON.parse(readFileSync(catalogFile, 'utf8')) as Catalog;
-} catch (error) {
-  console.error(`Can't read the catalog at ${catalogFile}: ${(error as Error).message}`);
-  process.exit(1);
+const catalogs: Catalog[] = [];
+if (catalogDir) {
+  const loaded = readCatalogFolder(catalogDir);
+  if (!loaded.ok) {
+    console.error(loaded.error);
+    process.exit(1);
+  }
+  catalogs.push(loaded.value);
 }
-if (catalog.irVersion !== SUPPORTED_IR_VERSION) {
-  console.error(
-    `${catalogFile} uses catalog format ${String(catalog.irVersion)}, but this server reads format ${SUPPORTED_IR_VERSION}. Re-run the extract command.`,
-  );
-  process.exit(1);
+if (catalogsDir) {
+  const ids = listCatalogIds(catalogsDir);
+  if (ids.length === 0) {
+    console.error(`No catalogs in ${catalogsDir}. Run \`pnpm extract\` first.`);
+    process.exit(1);
+  }
+  for (const id of ids) {
+    const loaded = readCatalog(catalogsDir, id);
+    if (!loaded.ok) {
+      console.error(loaded.error);
+      process.exit(1);
+    }
+    catalogs.push(loaded.value);
+  }
 }
 
 const store = createFileStore({
-  dir: config.value.screensDir,
-  validate: (spec) => validate(spec, catalog),
+  dir: screensDir,
+  validate: createLookupValidator((id) => findCatalog(catalogs, id)),
 });
-await createServer({ catalog, store }).connect(new StdioServerTransport());
+await createServer({ catalogs, store }).connect(new StdioServerTransport());
 console.error(
-  `screen-builder MCP: ${catalog.designSystem.name} ${catalog.designSystem.version}, screens in ${config.value.screensDir}`,
+  `screen-builder MCP: ${catalogs.map((c) => `${c.designSystem.name} ${c.designSystem.version}`).join(', ')}; screens in ${screensDir}`,
 );

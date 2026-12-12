@@ -6,7 +6,11 @@ import type { Literal } from './ir.ts';
  */
 export interface ComponentMap<Render> {
   readonly designSystem: string;
-  /** Wraps the canvas and the live view, e.g. `MantineProvider`. */
+  /**
+   * Wraps the canvas and the live view. It is rendered with `children`, `frameDocument` (the document the
+   * screen is shown in, which its root element and floating content such as dropdowns must use) and `env`
+   * (`'test'` in jsdom tests, where floating content renders in place; otherwise `'default'`).
+   */
   readonly provider?: Render;
   readonly components: Readonly<Record<string, ComponentMapEntry<Render>>>;
 }
