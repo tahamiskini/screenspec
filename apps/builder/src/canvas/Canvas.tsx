@@ -237,14 +237,16 @@ function BareOverlay({ spec }: { spec: Spec }) {
       setMarks((previous) => (sameMarks(previous, next) ? previous : next));
       return targets;
     };
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    // The canvas may be in a frame, whose window has its own ResizeObserver and resize events.
+    const view = element.ownerDocument.defaultView ?? window;
+    const observer = view.ResizeObserver ? new view.ResizeObserver(measure) : null;
     observer?.observe(canvas);
     for (const target of measure()) observer?.observe(target);
-    window.addEventListener('resize', measure);
+    view.addEventListener('resize', measure);
     canvas.addEventListener('scroll', measure, true);
     return () => {
       observer?.disconnect();
-      window.removeEventListener('resize', measure);
+      view.removeEventListener('resize', measure);
       canvas.removeEventListener('scroll', measure, true);
     };
   }, [spec, selectedId, issueCounts]);

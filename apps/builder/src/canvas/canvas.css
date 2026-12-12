@@ -1,0 +1,248 @@
+/*
+ * What the canvas needs, and nothing the panels use. It is loaded twice: as a normal import by the builder
+ * page (the live view renders the canvas there, and the panels use these variables), and as text written
+ * into the canvas frame's document (editor/CanvasFrame.tsx), which has no other builder CSS.
+ */
+
+:root {
+  --sb-text: #0a0a0a;
+  --sb-muted: #5c5c5c;
+  --sb-accent: #0a0a0a;
+  --sb-accent-ink: #ffffff;
+  --sb-line-2: #d4d4d4;
+  --sb-danger: #d42f2f;
+  --sb-radius: 6px;
+  --sb-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --sb-fast: 120ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --sb-fast: 0ms;
+  }
+}
+
+/* The canvas frame's own page: a white sheet with the screen's padding. */
+html[data-canvas-frame] body {
+  margin: 0;
+  padding: 20px;
+  background: #ffffff;
+}
+
+.canvas {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.region {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+}
+
+.region-editing {
+  position: relative;
+  min-height: 88px;
+  padding-top: 34px;
+  cursor: pointer;
+  border: 1px dashed #c8c8c8;
+  border-radius: 8px;
+  transition: border-color var(--sb-fast);
+}
+
+.region-editing:hover {
+  border-color: #8a8a8a;
+}
+
+.region-editing:focus-visible {
+  outline: 2px solid var(--sb-accent);
+  outline-offset: 2px;
+}
+
+.region-editing[data-state="selected"] {
+  border-style: solid;
+  border-color: var(--sb-accent);
+  box-shadow: 0 0 0 1px var(--sb-accent);
+}
+
+.region-label {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  font-family: var(--sb-font);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--sb-muted);
+}
+
+.region-editing[data-state="selected"] > .region-label {
+  font-weight: 600;
+  color: var(--sb-text);
+}
+
+.empty-hint {
+  margin: 0;
+  padding: 10px 12px;
+  font-family: var(--sb-font);
+  font-size: 12px;
+  color: var(--sb-muted);
+  border: 1px dashed var(--sb-line-2);
+  border-radius: var(--sb-radius);
+}
+
+.node {
+  position: relative;
+  cursor: pointer;
+  outline: 1px dashed transparent;
+  outline-offset: 3px;
+  transition: outline-color var(--sb-fast);
+}
+
+.node:hover {
+  outline-color: #8a8a8a;
+}
+
+.node[data-selected],
+.node[data-selected]:hover {
+  outline: 2px solid var(--sb-accent);
+  outline-offset: 3px;
+}
+
+/* Table parts have no wrapper (see BareNode), so they are marked with outlines on themselves. */
+.node-bare {
+  cursor: pointer;
+  outline: 1px dashed transparent;
+  outline-offset: -1px;
+}
+
+.node-bare:hover {
+  outline-color: #8a8a8a;
+}
+
+.node-bare[data-issues] {
+  box-shadow: inset 0 0 0 1px rgb(212 47 47 / 0.7);
+}
+
+.node-bare[data-selected],
+.node-bare[data-selected]:hover {
+  outline: 2px solid var(--sb-accent);
+  outline-offset: -2px;
+}
+
+.node[data-unknown] {
+  outline: 1px dashed var(--sb-danger);
+}
+
+.node[data-inline] {
+  display: inline-block;
+  align-self: flex-start;
+  vertical-align: top;
+}
+
+/* The selected node's name, sitting on the top-right of its outline, clear of the text above on the left. */
+.name-tab {
+  position: absolute;
+  right: -5px;
+  bottom: calc(100% + 5px);
+  z-index: 2;
+  padding: 2px 8px;
+  font-family: var(--sb-font);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--sb-accent-ink);
+  white-space: nowrap;
+  background: var(--sb-accent);
+  border-radius: 4px 4px 0 0;
+  pointer-events: none;
+}
+
+/* Bare nodes (table parts) get their tab and stamp from one overlay layer (see BareOverlay). */
+.bare-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.bare-mark {
+  position: absolute;
+}
+
+.issue-stamp {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  z-index: 2;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  font-family: var(--sb-font);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  background: var(--sb-danger);
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+}
+
+.node-error {
+  padding: 8px 10px;
+  font-family: var(--sb-font);
+  font-size: 12px;
+  color: #a12222;
+  background: #fff5f5;
+  border: 1px solid #f0b8b8;
+  border-radius: var(--sb-radius);
+}
+
+/* After the .node rules it overrides: block components fill the region's width. */
+.region > .node:not([data-inline]),
+.region > .node-error {
+  align-self: stretch;
+}
+
+/* Drag and drop (see editor/dnd.tsx) */
+
+.node[data-dragging],
+.node-bare[data-dragging] {
+  opacity: 0.35;
+}
+
+body.is-dragging,
+body.is-dragging * {
+  cursor: grabbing;
+  user-select: none;
+}
+
+body.is-dragging[data-drop-denied],
+body.is-dragging[data-drop-denied] * {
+  cursor: not-allowed;
+}
+
+.drag-handle {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 -3px 0 4px;
+  padding: 0 1px;
+  color: inherit;
+  cursor: grab;
+  background: transparent;
+  border: 0;
+  border-radius: 2px;
+  pointer-events: auto;
+}
+
+.drag-handle:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 0;
+}

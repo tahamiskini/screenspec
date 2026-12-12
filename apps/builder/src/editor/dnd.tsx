@@ -4,6 +4,7 @@ import {
   type DragMoveEvent,
   DragOverlay,
   KeyboardSensor,
+  type Modifier,
   PointerSensor,
   useDraggable,
   useSensor,
@@ -29,9 +30,24 @@ import {
 } from './drop-target.ts';
 import { useEditor, useEditorStore } from './EditorContext.tsx';
 import type { EditorStore } from './editor-store.ts';
+import { type FrameHandle, useFrame } from './frame-context.tsx';
+import {
+  edgeScrollSpeed,
+  type FrameBox,
+  frameBox,
+  ghostTranslation,
+  pointToPage,
+  rectToPage,
+} from './frame-geometry.ts';
 
 /** The pointer must move this far before a press becomes a drag, so a plain click still selects. */
 const DRAG_DISTANCE = 4;
+
+/** Within this many pixels of the well's top or bottom edge, a drag scrolls it. */
+const SCROLL_ZONE = 64;
+
+/** The most the well scrolls in one animation frame. */
+const SCROLL_STEP = 18;
 
 /** What is being dragged and where a drop would land right now. */
 interface Hover {
@@ -48,6 +64,7 @@ interface Hover {
  */
 export function DragAndDrop({ children }: { children: ReactNode }) {
   const store = useEditorStore();
+  const frame = useFrame();
   const [hover, setHover] = useState<Hover | null>(null);
   // What the screen reader hears. Written by the drag handlers, which dnd-kit runs just before it asks
   // for the announcement of the same event.
@@ -62,9 +79,9 @@ export function DragAndDrop({ children }: { children: ReactNode }) {
   function follow(event: DragEvent): Hover | null {
     const dragged = draggedOf(event);
     if (!dragged) return null;
-    const point = pointerOf(event);
+    const point = pointerOf(event, frame);
     lastPoint.current = point;
-    const next = { dragged, target: point ? targetAt(store, dragged, point) : undefined };
+    const next = { dragged, target: point ? targetAt(store, dragged, point, frame) : undefined };
     hoverRef.current = next;
     setHover(next);
     return next;
@@ -100,31 +117,65 @@ export function DragAndDrop({ children }: { children: ReactNode }) {
   }
 
   const dragging = hover !== null;
-  // Effects: the DOM outside React (document scroll events, the body's cursor).
+  // Effects: the DOM outside React (scroll events, animation frames, the cursor classes on the bodies).
   useEffect(() => {
     if (!dragging) return;
-    // Autoscroll moves the content under a still pointer, so the target is worked out again.
+    // Scrolling moves the content under a still pointer, so the target is worked out again.
     const retarget = () => {
       const current = hoverRef.current;
       const point = lastPoint.current;
       if (!current || !point) return;
-      const next = { dragged: current.dragged, target: targetAt(store, current.dragged, point) };
+      const next = {
+        dragged: current.dragged,
+        target: targetAt(store, current.dragged, point, frame),
+      };
       hoverRef.current = next;
       setHover(next);
     };
     window.addEventListener('scroll', retarget, true);
-    document.body.classList.add('is-dragging');
+    // The canvas frame is as tall as its content, so the well around it is what scrolls. dnd-kit only
+    // scrolls the dragged item's own scroll parents, which never include the well.
+    const well = frame?.element.closest('[data-canvas-well]');
+    let animation = 0;
+    const scrollWell = () => {
+      const point = lastPoint.current;
+      if (well && point) {
+        const box = well.getBoundingClientRect();
+        if (point.x >= box.left && point.x <= box.right) {
+          well.scrollTop += edgeScrollSpeed(point.y, box.top, box.bottom, SCROLL_ZONE, SCROLL_STEP);
+        }
+      }
+      animation = requestAnimationFrame(scrollWell);
+    };
+    animation = requestAnimationFrame(scrollWell);
+    const bodies = bodiesOf(frame);
+    for (const body of bodies) body.classList.add('is-dragging');
     return () => {
       window.removeEventListener('scroll', retarget, true);
-      document.body.classList.remove('is-dragging');
+      cancelAnimationFrame(animation);
+      for (const body of bodies) body.classList.remove('is-dragging');
     };
-  }, [dragging, store]);
+  }, [dragging, store, frame]);
 
   const denied = hover !== null && !hover.target?.valid;
   useEffect(() => {
-    document.body.toggleAttribute('data-drop-denied', denied);
-    return () => document.body.removeAttribute('data-drop-denied');
-  }, [denied]);
+    const bodies = bodiesOf(frame);
+    for (const body of bodies) body.toggleAttribute('data-drop-denied', denied);
+    return () => {
+      for (const body of bodies) body.removeAttribute('data-drop-denied');
+    };
+  }, [denied, frame]);
+
+  // The ghost is measured where its source is. A source inside the frame is in the frame's pixels.
+  const moveGhost: Modifier = ({ transform, activatorEvent, activeNodeRect }) => {
+    if (!frame || !activeNodeRect || !startedInFrame(activatorEvent, frame)) return transform;
+    const shift = ghostTranslation(
+      transform,
+      { x: activeNodeRect.left, y: activeNodeRect.top },
+      measureFrame(frame),
+    );
+    return { ...transform, x: shift.x, y: shift.y };
+  };
 
   const announcements: Announcements = {
     onDragStart: ({ active }) => {
@@ -155,7 +206,7 @@ export function DragAndDrop({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-      <DragOverlay dropAnimation={null}>
+      <DragOverlay dropAnimation={null} modifiers={[moveGhost]}>
         {hover ? <Ghost dragged={hover.dragged} /> : null}
       </DragOverlay>
       {hover?.target && <DropIndicator target={hover.target} />}
@@ -255,43 +306,76 @@ function draggedOf(event: DragEvent): Dragged | undefined {
 }
 
 /**
- * Where the pointer is, in viewport coordinates. A keyboard drag has no pointer, so the dragged item's
- * top left corner (a little inside it) is the cursor: the line shows where its top edge would land.
+ * Where the pointer is, in the page's viewport coordinates. A keyboard drag has no pointer, so the
+ * dragged item's top left corner (a little inside it) is the cursor: the line shows where its top edge
+ * would land. A drag that started inside the canvas frame is measured in the frame's pixels.
  */
-function pointerOf(event: DragEvent): Point | undefined {
+function pointerOf(event: DragEvent, frame: FrameHandle | null): Point | undefined {
   const start = event.activatorEvent;
+  let point: Point | undefined;
   if (start && 'clientX' in start && 'clientY' in start) {
     const { clientX, clientY } = start as MouseEvent;
-    return { x: clientX + (event.delta?.x ?? 0), y: clientY + (event.delta?.y ?? 0) };
+    point = { x: clientX + (event.delta?.x ?? 0), y: clientY + (event.delta?.y ?? 0) };
+  } else {
+    const box = event.active.rect.current.translated;
+    point = box ? { x: box.left + 8, y: box.top + 8 } : undefined;
   }
-  const box = event.active.rect.current.translated;
-  return box ? { x: box.left + 8, y: box.top + 8 } : undefined;
+  return point && frame && startedInFrame(start, frame)
+    ? pointToPage(point, measureFrame(frame))
+    : point;
 }
 
-function targetAt(store: EditorStore, dragged: Dragged, point: Point): DropTarget | undefined {
-  return dropTarget(store.getState().spec, catalog, dragged, point, readGeometry(document));
+/** Whether a drag began inside the canvas frame, so its measurements are in the frame's pixels. */
+function startedInFrame(event: Event | null | undefined, frame: FrameHandle): boolean {
+  return (event?.target as Node | null)?.ownerDocument === frame.document;
 }
 
-/** The boxes of every canvas node and region, and how each node's siblings flow. */
-function readGeometry(root: ParentNode): DropGeometry {
+function measureFrame({ element }: FrameHandle): FrameBox {
+  return frameBox(element.getBoundingClientRect(), element.offsetWidth);
+}
+
+/** The bodies that show the drag cursor: the page's, and the canvas frame's. */
+function bodiesOf(frame: FrameHandle | null): HTMLElement[] {
+  return frame ? [document.body, frame.document.body] : [document.body];
+}
+
+function targetAt(
+  store: EditorStore,
+  dragged: Dragged,
+  point: Point,
+  frame: FrameHandle | null,
+): DropTarget | undefined {
+  return dropTarget(store.getState().spec, catalog, dragged, point, readGeometry(frame));
+}
+
+/**
+ * The boxes of every canvas node and region, and how each node's siblings flow, in the page's viewport
+ * coordinates. The canvas is inside the frame, so they are measured there and converted.
+ */
+function readGeometry(frame: FrameHandle | null): DropGeometry {
   const nodes = new Map<string, Rect>();
   const flows = new Map<string, Axis>();
+  const regions = new Map<string, Rect>();
+  if (!frame) return { nodes, regions, flows };
+  const box = measureFrame(frame);
+  const root = frame.document;
   for (const element of root.querySelectorAll('[data-dnd-node]')) {
     const id = element.getAttribute('data-dnd-node') ?? '';
-    nodes.set(id, rectOf(element));
+    nodes.set(id, rectOf(element, box));
     const parent = element.parentElement;
-    if (parent && flowsInRow(getComputedStyle(parent))) flows.set(id, 'x');
+    if (parent && flowsInRow((root.defaultView ?? window).getComputedStyle(parent))) {
+      flows.set(id, 'x');
+    }
   }
-  const regions = new Map<string, Rect>();
   for (const element of root.querySelectorAll('[data-dnd-region]')) {
-    regions.set(element.getAttribute('data-dnd-region') ?? '', rectOf(element));
+    regions.set(element.getAttribute('data-dnd-region') ?? '', rectOf(element, box));
   }
   return { nodes, regions, flows };
 }
 
-function rectOf(element: Element): Rect {
+function rectOf(element: Element, frame: FrameBox): Rect {
   const { left, top, width, height } = element.getBoundingClientRect();
-  return { left, top, width, height };
+  return rectToPage({ left, top, width, height }, frame);
 }
 
 function flowsInRow(style: CSSStyleDeclaration): boolean {

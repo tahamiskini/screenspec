@@ -46,6 +46,11 @@ export interface RenderBuilderOptions {
   readonly files?: Record<string, string>;
   /** Reuse a store, e.g. to render a fresh builder against screens saved by an earlier one. */
   readonly store?: ScreensStore;
+  /**
+   * Mantine's `env`. Tests use "test", which renders dropdowns in place; "default" renders them in the
+   * portal target, as the browser does.
+   */
+  readonly mantineEnv?: 'test' | 'default';
 }
 
 /**
@@ -76,7 +81,7 @@ export function renderBuilder(options: RenderBuilderOptions = {}) {
   const editor = createEditorStore(emptySpec(), { validate: (spec) => validate(spec, catalog) });
   const user = userEvent.setup();
   const result = render(
-    <MantineProvider theme={builderTheme} env="test">
+    <MantineProvider theme={builderTheme} env={options.mantineEnv ?? 'test'}>
       <QueryClientProvider client={createQueryClient()}>
         <EditorProvider store={editor}>
           <Editor />

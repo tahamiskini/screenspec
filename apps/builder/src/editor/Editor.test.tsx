@@ -2,21 +2,23 @@
 import { findNode } from '@screen-builder/spec';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { canvasDocument, canvasFrame, canvasQueries } from '../testing/canvas-queries.ts';
 import { renderBuilder } from '../testing/render-builder.tsx';
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.unstubAllGlobals();
 });
 
 type Builder = ReturnType<typeof renderBuilder>;
 
-const canvas = () => within(screen.getByRole('main', { name: 'Canvas' }));
+const canvas = canvasQueries;
 const status = () => document.querySelector('.status')?.textContent;
 
 /** Selects the main region and clicks "Add <component>" in the component list. */
 async function addToMain({ user }: Builder, component: string) {
-  await user.click(screen.getByRole('region', { name: 'Region main' }));
+  await user.click(canvas().getByRole('region', { name: 'Region main' }));
   await user.click(screen.getByRole('button', { name: `Add ${component}` }));
 }
 
@@ -76,7 +78,7 @@ describe('array props', () => {
     expect(node?.props?.data).toEqual(['Red', 'Green', 'Blue']);
 
     await builder.user.click(canvas().getByRole('combobox'));
-    const options = await screen.findAllByRole('option');
+    const options = await canvas().findAllByRole('option');
     expect(options.map((option) => option.textContent)).toEqual(['Red', 'Green', 'Blue']);
   });
 
@@ -108,7 +110,7 @@ describe('canvas markers', () => {
     builder.editor.getState().run({ type: 'setProp', nodeId: 'n8', prop: 'nope', value: 1 });
     expect(builder.editor.getState().issueCounts.get('n8')).toBeGreaterThan(0);
     await waitFor(() =>
-      expect(document.querySelector('.bare-overlay .issue-stamp')?.textContent).toBe('1'),
+      expect(canvasDocument().querySelector('.bare-overlay .issue-stamp')?.textContent).toBe('1'),
     );
   });
 });
@@ -222,16 +224,25 @@ describe('drag and drop', () => {
         x: left,
         y: top,
       }) as DOMRect;
-    return vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
-      this: Element,
-    ) {
+    const measure = function (this: Element) {
       const key =
         this.getAttribute('data-dnd-node') ??
         this.getAttribute('data-dnd-region') ??
         (this.classList.contains('drag-ghost') ? 'ghost' : null);
       const found = key ? boxes[key] : undefined;
       return box(found ?? [0, 0, 0, 0]);
-    });
+    };
+    // The canvas is in the frame, whose window has its own Element class.
+    const frameWindow = canvasFrame().contentWindow as Window & typeof globalThis;
+    const spies = [
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(measure),
+      vi.spyOn(frameWindow.Element.prototype, 'getBoundingClientRect').mockImplementation(measure),
+    ];
+    return {
+      mockRestore: () => {
+        for (const spy of spies) spy.mockRestore();
+      },
+    };
   }
 
   it('moves a node down with the keyboard: lift with Space, arrows, drop with Space', async () => {
@@ -270,6 +281,95 @@ describe('drag and drop', () => {
 
     await builder.user.click(screen.getByRole('button', { name: 'Undo' }));
     expect(order()).toEqual(['n1', 'n2']);
+  });
+});
+
+describe('the canvas frame', () => {
+  it('renders a Select dropdown into the frame, not the page', async () => {
+    const builder = renderBuilder({ mantineEnv: 'default' });
+    await addToMain(builder, 'Select');
+    builder.editor
+      .getState()
+      .run({ type: 'setProp', nodeId: 'n1', prop: 'data', value: ['Red', 'Green'] });
+    await builder.user.click(canvas().getByRole('combobox'));
+
+    // jsdom has no layout, so Mantine keeps the positioned dropdown at display: none.
+    const options = await canvas().findAllByRole('option', { hidden: true });
+    expect(options.map((option) => option.textContent)).toEqual(['Red', 'Green']);
+    const dropdown = options[0]?.closest('.mantine-Select-dropdown');
+    // Mantine's Portal puts it straight into its target, the frame's body, outside the canvas.
+    expect(dropdown?.parentElement).toBe(canvasDocument().body);
+    expect(screen.queryByText('Red')).toBeNull();
+  });
+
+  it('writes the design system and canvas styles into the frame only', async () => {
+    renderBuilder();
+    const styles = canvasDocument().querySelector('style[data-canvas-styles]');
+    expect(styles).toBeTruthy();
+    expect(document.querySelector('style[data-canvas-styles]')).toBeNull();
+    expect(canvasDocument().compatMode).toBe('CSS1Compat');
+  });
+});
+
+describe('the canvas width', () => {
+  const widthSwitch = () => screen.getByRole('radiogroup', { name: 'Canvas width' });
+  const frameWidth = () => canvasFrame().style.width;
+
+  it('fits the well to start with, and switches to a device width', async () => {
+    const builder = renderBuilder();
+    expect(frameWidth()).toBe('100%');
+    expect(within(widthSwitch()).getByRole('radio', { name: /^Fit/ })).toHaveProperty(
+      'checked',
+      true,
+    );
+
+    await builder.user.click(within(widthSwitch()).getByRole('radio', { name: /^Phone/ }));
+    expect(frameWidth()).toBe('375px');
+    await builder.user.click(within(widthSwitch()).getByRole('radio', { name: /^Tablet/ }));
+    expect(frameWidth()).toBe('768px');
+    await builder.user.click(within(widthSwitch()).getByRole('radio', { name: /^Desktop/ }));
+    expect(frameWidth()).toBe('1280px');
+    await builder.user.click(within(widthSwitch()).getByRole('radio', { name: /^Fit/ }));
+    expect(frameWidth()).toBe('100%');
+  });
+
+  it('is kept for the next start, and is not part of the screen', async () => {
+    const first = renderBuilder();
+    const specBefore = first.editor.getState().spec;
+    await first.user.click(within(widthSwitch()).getByRole('radio', { name: /^Tablet/ }));
+    expect(localStorage.getItem('screen-builder:device')).toBe('tablet');
+    expect(first.editor.getState().spec).toBe(specBefore);
+    cleanup();
+
+    renderBuilder();
+    expect(frameWidth()).toBe('768px');
+    expect(within(widthSwitch()).getByRole('radio', { name: /^Tablet/ })).toHaveProperty(
+      'checked',
+      true,
+    );
+  });
+});
+
+describe('shortcuts', () => {
+  it('undoes and redoes with focus in the canvas frame, and ignores typing in fields', async () => {
+    const builder = renderBuilder();
+    await addToMain(builder, 'Button');
+    const button = () => canvas().queryByRole('button', { name: 'Continue' });
+    canvas().getByRole('button', { name: 'Continue' }).focus();
+
+    await builder.user.keyboard('{Control>}z{/Control}');
+    expect(button()).toBeNull();
+    await builder.user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
+    expect(button()).toBeTruthy();
+
+    // Delete in a text field of the props panel edits the text, not the screen.
+    await builder.user.click(screen.getByRole('textbox', { name: 'Text' }));
+    await builder.user.keyboard('{Delete}');
+    expect(button()).toBeTruthy();
+
+    canvas().getByRole('button', { name: 'Continue' }).focus();
+    await builder.user.keyboard('{Delete}');
+    expect(button()).toBeNull();
   });
 });
 

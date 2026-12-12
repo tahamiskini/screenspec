@@ -1,24 +1,16 @@
 /* Graphite: black, white and grey chrome, so the only colour on screen is the screen being built. */
 
+/* The variables the canvas also uses (--sb-text, -muted, -accent, -font, -fast and others) are in canvas/canvas.css. */
 :root {
   --sb-app: #fafafa;
   --sb-panel: #ffffff;
   --sb-well: #f2f2f2;
   --sb-line: #eaeaea;
-  --sb-line-2: #d4d4d4;
-  --sb-text: #0a0a0a;
-  --sb-muted: #5c5c5c;
-  --sb-accent: #0a0a0a;
-  --sb-accent-ink: #ffffff;
   --sb-hover: #f5f5f5;
   --sb-soft: #ececec;
-  --sb-danger: #d42f2f;
   --sb-ok: #16794c;
   --sb-amber: #d97706;
   --sb-ring: #e0e0e0;
-  --sb-radius: 6px;
-  --sb-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --sb-fast: 120ms ease-out;
 }
 
 html,
@@ -29,7 +21,7 @@ body,
 
 /*
  * The chrome (toolbar and side panels) carries its own fonts, radii and focus colours as variables on
- * itself. The canvas shares Mantine's provider, so nothing here is set on :root or the theme.
+ * itself. The canvas lives in its own frame with its own provider, so nothing here reaches it.
  */
 .toolbar,
 .panel {
@@ -295,6 +287,7 @@ body,
   color: var(--sb-muted);
 }
 
+/* The canvas width control shows icons, with the names for screen readers and tooltips. */
 .tb-seg-label:hover {
   color: var(--sb-text);
 }
@@ -303,6 +296,14 @@ body,
 .tb-seg .tb-seg-label[data-active]:hover {
   font-weight: 600;
   color: var(--sb-text);
+}
+
+.tb-seg-label-icon {
+  padding: 6px 9px;
+}
+
+.tb-device {
+  display: flex;
 }
 
 .status {
@@ -581,17 +582,53 @@ body,
 
 /* Centre: the well and the sheet */
 
-.forme {
+.forme-column {
   grid-area: forme;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
-  padding: 28px;
-  overflow: auto;
+  min-width: 0;
   background: var(--sb-well);
 }
 
+/* Above the scrolling well, so it stays in view; the readout hangs off the control's right side. */
+.canvas-bar {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  padding: 10px 28px 0;
+}
+
+.canvas-bar-inner {
+  position: relative;
+}
+
+.canvas-readout {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 12px);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--sb-muted);
+  transform: translateY(-50%);
+}
+
+.forme {
+  flex: 1;
+  min-height: 0;
+  padding: 28px;
+  overflow: auto;
+  /* The scrollbar's room is kept, so a scaled canvas can't change its own size by making one appear. */
+  scrollbar-gutter: stable both-edges;
+  background: var(--sb-well);
+}
+
+/* The sheet holds the canvas frame; its box is the frame's size after scaling (see editor/CanvasFrame.tsx). */
 .sheet {
-  min-height: 100%;
-  padding: 20px;
+  position: relative;
+  margin-inline: auto;
+  overflow: hidden;
   background: #ffffff;
   border-radius: 10px;
   box-shadow:
@@ -599,186 +636,21 @@ body,
     0 6px 20px rgb(10 10 10 / 0.08);
 }
 
-.canvas {
-  position: relative;
-  display: grid;
-  align-content: start;
-  gap: 12px;
+.canvas-frame {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
 }
 
-.region {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  min-width: 0;
-  padding: 16px;
-}
-
-.region-editing {
-  position: relative;
-  min-height: 88px;
-  padding-top: 34px;
-  cursor: pointer;
-  border: 1px dashed #c8c8c8;
-  border-radius: 8px;
-  transition: border-color var(--sb-fast);
-}
-
-.region-editing:hover {
-  border-color: #8a8a8a;
-}
-
-.region-editing:focus-visible {
-  outline: 2px solid var(--sb-accent);
-  outline-offset: 2px;
-}
-
-.region-editing[data-state="selected"] {
-  border-style: solid;
-  border-color: var(--sb-accent);
-  box-shadow: 0 0 0 1px var(--sb-accent);
-}
-
-.region-label {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  font-family: var(--sb-font);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.2;
-  color: var(--sb-muted);
-}
-
-.region-editing[data-state="selected"] > .region-label {
-  font-weight: 600;
-  color: var(--sb-text);
-}
-
-.empty-hint {
-  margin: 0;
-  padding: 10px 12px;
-  font-family: var(--sb-font);
-  font-size: 12px;
-  color: var(--sb-muted);
-  border: 1px dashed var(--sb-line-2);
-  border-radius: var(--sb-radius);
-}
-
-.node {
-  position: relative;
-  cursor: pointer;
-  outline: 1px dashed transparent;
-  outline-offset: 3px;
-  transition: outline-color var(--sb-fast);
-}
-
-.node:hover {
-  outline-color: #8a8a8a;
-}
-
-.node[data-selected],
-.node[data-selected]:hover {
-  outline: 2px solid var(--sb-accent);
-  outline-offset: 3px;
-}
-
-/* Table parts have no wrapper (see BareNode), so they are marked with outlines on themselves. */
-.node-bare {
-  cursor: pointer;
-  outline: 1px dashed transparent;
-  outline-offset: -1px;
-}
-
-.node-bare:hover {
-  outline-color: #8a8a8a;
-}
-
-.node-bare[data-issues] {
-  box-shadow: inset 0 0 0 1px rgb(212 47 47 / 0.7);
-}
-
-.node-bare[data-selected],
-.node-bare[data-selected]:hover {
-  outline: 2px solid var(--sb-accent);
-  outline-offset: -2px;
-}
-
-.node[data-unknown] {
-  outline: 1px dashed var(--sb-danger);
-}
-
-.node[data-inline] {
-  display: inline-block;
-  align-self: flex-start;
-  vertical-align: top;
-}
-
-/* The selected node's name, sitting on the top-right of its outline, clear of the text above on the left. */
-.name-tab {
-  position: absolute;
-  right: -5px;
-  bottom: calc(100% + 5px);
-  z-index: 2;
-  padding: 2px 8px;
-  font-family: var(--sb-font);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 16px;
-  color: var(--sb-accent-ink);
-  white-space: nowrap;
-  background: var(--sb-accent);
-  border-radius: 4px 4px 0 0;
-  pointer-events: none;
-}
-
-/* Bare nodes (table parts) get their tab and stamp from one overlay layer (see BareOverlay). */
-.bare-overlay {
+/* Over the frame while dragging, so the pointer moves reach this page in every browser, not only Chromium. */
+.frame-shield {
   position: absolute;
   inset: 0;
-  z-index: 3;
-  pointer-events: none;
+  display: none;
 }
 
-.bare-mark {
-  position: absolute;
-}
-
-.issue-stamp {
-  position: absolute;
-  top: -9px;
-  right: -9px;
-  z-index: 2;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  font-family: var(--sb-font);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 14px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  color: #ffffff;
-  background: var(--sb-danger);
-  border: 2px solid #ffffff;
-  border-radius: 999px;
-}
-
-.node-error {
-  padding: 8px 10px;
-  font-family: var(--sb-font);
-  font-size: 12px;
-  color: #a12222;
-  background: #fff5f5;
-  border: 1px solid #f0b8b8;
-  border-radius: var(--sb-radius);
-}
-
-/* After the .node rules it overrides: block components fill the region's width. */
-.region > .node:not([data-inline]),
-.region > .node-error {
-  align-self: stretch;
+body.is-dragging .frame-shield {
+  display: block;
 }
 
 /* Right: props and issues */
@@ -1133,21 +1005,8 @@ input:checked + .switch-track {
 
 /* Drag and drop (see editor/dnd.tsx) */
 
-.node[data-dragging],
-.node-bare[data-dragging],
 .component-row[data-dragging] {
   opacity: 0.35;
-}
-
-body.is-dragging,
-body.is-dragging * {
-  cursor: grabbing;
-  user-select: none;
-}
-
-body.is-dragging[data-drop-denied],
-body.is-dragging[data-drop-denied] * {
-  cursor: not-allowed;
 }
 
 /* What follows the pointer: the name tab, over a faint box the size of the source. */
@@ -1169,24 +1028,6 @@ body.is-dragging[data-drop-denied] * {
 .drag-ghost[data-kind="move"] {
   background: rgb(255 255 255 / 0.4);
   border-style: dashed;
-}
-
-.drag-handle {
-  display: inline-flex;
-  align-items: center;
-  margin: 0 -3px 0 4px;
-  padding: 0 1px;
-  color: inherit;
-  cursor: grab;
-  background: transparent;
-  border: 0;
-  border-radius: 2px;
-  pointer-events: auto;
-}
-
-.drag-handle:focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: 0;
 }
 
 /* Over the page, in viewport coordinates, above the panels but below the drag ghost. */
@@ -1270,12 +1111,6 @@ body.is-dragging[data-drop-denied] * {
 .panel-error-message {
   color: var(--sb-muted);
   overflow-wrap: anywhere;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --sb-fast: 0ms;
-  }
 }
 
 @media (max-width: 1200px) {

@@ -1,4 +1,5 @@
 import '@mantine/core/styles.css';
+import './canvas/canvas.css';
 import './builder.css';
 import { Button, MantineProvider } from '@mantine/core';
 import { IconAlertTriangle } from '@tabler/icons-react';

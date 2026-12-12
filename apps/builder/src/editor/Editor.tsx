@@ -1,15 +1,18 @@
-import { useHotkeys } from '@mantine/hooks';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Canvas, type CanvasEditing } from '../canvas/Canvas.tsx';
 import { ErrorBoundary } from '../errors/ErrorBoundary.tsx';
 import { PanelFallback } from '../errors/PanelFallback.tsx';
+import { CanvasBar } from '../panels/CanvasBar.tsx';
 import { ComponentCase } from '../panels/ComponentCase.tsx';
 import { IssuesDock } from '../panels/IssuesDock.tsx';
 import { PropsPanel } from '../panels/PropsPanel.tsx';
 import { Toolbar } from '../panels/Toolbar.tsx';
+import { CanvasFrame } from './CanvasFrame.tsx';
 import { regionOf } from './describe.ts';
 import { DragAndDrop, useNodeDrag } from './dnd.tsx';
 import { useEditor, useEditorStore } from './EditorContext.tsx';
+import { FrameProvider, useFrame } from './frame-context.tsx';
+import { createHotkeyListener } from './hotkeys.ts';
 
 /** Wraps one region of the builder so that a crash there leaves the other regions usable. */
 function Guarded({ panel, children }: { panel: string; children: ReactNode }) {
@@ -24,7 +27,16 @@ function Guarded({ panel, children }: { panel: string; children: ReactNode }) {
 
 /** The builder screen: toolbar, component case, canvas, props panel and issues. */
 export function Editor() {
+  return (
+    <FrameProvider>
+      <EditorScreen />
+    </FrameProvider>
+  );
+}
+
+function EditorScreen() {
   const store = useEditorStore();
+  const frame = useFrame();
   const spec = useEditor((state) => state.spec);
 
   // Created once: the canvas's memoized nodes rely on its identity staying the same.
@@ -57,20 +69,15 @@ export function Editor() {
     onSelectRegion: (name) => store.getState().select({ kind: 'region', name }),
   }));
 
-  useHotkeys([
-    ['mod+Z', () => store.getState().undo()],
-    ['mod+shift+Z', () => store.getState().redo()],
-    ['Escape', () => store.getState().select(null)],
-    [
-      'Delete',
-      () => {
-        const { selection, run } = store.getState();
-        if (selection?.kind === 'node') {
-          run({ type: 'removeNode', nodeId: selection.id });
-        }
-      },
-    ],
-  ]);
+  // Effect: key presses in the page and in the canvas frame's document, which are separate event targets.
+  useEffect(() => {
+    const listener = createHotkeyListener(store);
+    const targets = frame ? [document, frame.document] : [document];
+    for (const target of targets) target.addEventListener('keydown', listener);
+    return () => {
+      for (const target of targets) target.removeEventListener('keydown', listener);
+    };
+  }, [store, frame]);
 
   return (
     <DragAndDrop>
@@ -83,22 +90,28 @@ export function Editor() {
             <ComponentCase />
           </Guarded>
         </aside>
-        {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape does the same from the keyboard */}
-        <main
-          className="forme"
-          aria-label="Canvas"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) {
-              store.getState().select(null);
-            }
-          }}
-        >
-          <div className="sheet">
+        <div className="forme-column" data-canvas-column="">
+          <Guarded panel="The canvas width">
+            <CanvasBar />
+          </Guarded>
+          {/* biome-ignore lint/a11y/useKeyWithClickEvents: Escape does the same from the keyboard */}
+          <main
+            className="forme"
+            data-canvas-well=""
+            aria-label="Canvas"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) {
+                store.getState().select(null);
+              }
+            }}
+          >
             <Guarded panel="The canvas">
-              <Canvas spec={spec} editing={editing} />
+              <CanvasFrame>
+                <Canvas spec={spec} editing={editing} />
+              </CanvasFrame>
             </Guarded>
-          </div>
-        </main>
+          </main>
+        </div>
         <aside className="panel panel-right" aria-label="Properties and issues">
           <div className="props-scroll">
             <Guarded panel="The props panel">

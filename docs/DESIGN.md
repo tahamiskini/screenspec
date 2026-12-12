@@ -494,8 +494,13 @@ is one undo step.
 **Isolation.** Each canvas node renders inside an error boundary. A component that throws on bad props shows
 an inline error instead of blanking the canvas. Each panel (toolbar, component list, canvas, props panel,
 issues) and the app as a whole have their own error boundary too, so one failing panel leaves the rest
-usable. The canvas renders in the same document in v1. An iframe is
-the v2 option once a second design system brings conflicting global styles.
+usable. Since v2 the canvas renders in a same-origin iframe through a React portal
+([ADR 28](adr/0028-canvas-in-an-iframe.md)): one React tree and one store, but the design system's CSS loads
+only in the frame, its portals (dropdowns) open there, and media queries follow the frame's width. A width
+switch above the canvas sets the frame to fit, phone (375px), tablet (768px) or desktop (1280px), scaled down
+when wider than the well; the choice is a view setting kept in `localStorage`, not part of the spec. Drags
+cross the frame through pure offset and scale maths (`editor/frame-geometry.ts`), and the editor's shortcuts
+listen in both documents.
 
 **Live view.** `/view/<screen>` renders a saved screen alone, read-only, with real components. It's the
 "render the JSON directly" option, useful for sharing and review.
@@ -687,9 +692,32 @@ Drag and drop (§10) is done in M3: from the list, moving nodes, table parts, ke
 **Open questions, with the default I'll use unless you say otherwise**
 
 1. Package scope and names: `@screen-builder/*`.
-2. One catalog per MCP server process. Several design systems means several server entries.
+2. One catalog per MCP server process. Several design systems means several server entries. A proposal to
+   change this is in §19 ([ADR 27](adr/0027-several-design-systems.md), not yet accepted).
 3. License for this project: MIT, matching Mantine.
 4. The v0 spike: moved to `spike/v0/` in M0, never published, deleted after M1.
 5. Hosted demo: the builder needs its dev API to save. A public demo would be the live view pages built as a
    static site, plus the GIF. Decide in M4.
 6. Storybook version and the exact files to read: confirmed from Storybook's documentation at the start of M2.
+
+## 19. Several design systems at once (proposed)
+
+Status: **proposal for review**, from [ADR 27](adr/0027-several-design-systems.md). Nothing here is built yet.
+
+v1 never names a design system in the core, but the builder and the MCP server still load exactly one
+catalog. The plan lets them use every catalog in `catalogs/`, choosing one per screen from its
+`designSystem` field, in two steps:
+
+1. **Several catalogs, no new design system.** Proven with a second tiny fixture catalog in tests.
+2. **The shadcn/ui adapter**, whose diff should touch only its own package and two registry lines.
+
+| Part       | Today                                                    | Proposed                                                                                                                                                            |
+| ---------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Builder    | Imports `mantine@9.9.0` and `mantineMap` in `catalog.ts` | Lists catalogs with a lazy `import.meta.glob`; a registry of lazy component map loaders by name; both passed to the editor through context, keyed by `name@version` |
+| New screen | Always Mantine                                           | Asks which design system when there is more than one                                                                                                                |
+| Dev API    | Validates every save against one fixed catalog           | Validates against the catalog the spec names; a missing catalog is an issue, not an error                                                                           |
+| MCP        | `--catalog`, one per process                             | `--catalogs <folder>`, one process; `get_component` and `list_components` take an optional `designSystem`                                                           |
+| CLI        | `SOURCES` has `mantine`                                  | One entry per adapter; `agent-docs` writes `--catalogs`                                                                                                             |
+
+The open questions are in ADR 27; the main one is keeping a second design system's global CSS (Tailwind for
+shadcn/ui) from restyling the builder's own Mantine panels.

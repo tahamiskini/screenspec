@@ -14,8 +14,10 @@ const screensDir = () => {
   return dir;
 };
 
-const canvas = (page: Page) => page.getByRole('main', { name: 'Canvas' });
-const mainRegion = (page: Page) => page.getByRole('region', { name: 'Region main' });
+/** The canvas is in an iframe (ADR 28), so its queries go through the frame. */
+const canvasFrame = (page: Page) => page.locator('iframe.canvas-frame');
+const canvas = (page: Page) => page.frameLocator('iframe.canvas-frame');
+const mainRegion = (page: Page) => canvas(page).getByRole('region', { name: 'Region main' });
 const status = (page: Page) => page.locator('.status');
 
 /** The draggable box in the component list for one component. */
@@ -86,7 +88,7 @@ test('builds, saves, reopens, views and exports a screen', async ({ page }) => {
   const card = canvas(page).locator('.mantine-Card-root');
   await expect(card).toBeVisible();
   await canvas(page).getByRole('button', { name: BUTTON }).click();
-  await dragTo(page, page.getByRole('button', { name: /^Move Button/ }), card);
+  await dragTo(page, canvas(page).getByRole('button', { name: /^Move Button/ }), card);
   await expect(card.getByRole('button', { name: BUTTON })).toBeVisible();
 
   // Undo the move, then redo it. The drop announces itself once the move has run.
@@ -95,6 +97,17 @@ test('builds, saves, reopens, views and exports a screen', async ({ page }) => {
   await expect(card.getByRole('button', { name: BUTTON })).toBeHidden();
   await page.getByRole('button', { name: 'Redo' }).click();
   await expect(card.getByRole('button', { name: BUTTON })).toBeVisible();
+
+  // At phone width the frame is 375px wide, and a drag from the list still lands in it.
+  const widths = page.getByRole('radiogroup', { name: 'Canvas width' });
+  await widths
+    .locator('label')
+    .filter({ hasText: /^Phone/ })
+    .click();
+  await expect(canvasFrame(page)).toHaveCSS('width', '375px');
+  await dragTo(page, listItem(page, 'Badge'), mainRegion(page), 'bottom');
+  await expect(page.getByRole('status')).toContainText('Added Badge into');
+  await expect(canvas(page).locator('.mantine-Badge-root')).toBeVisible();
 
   // Name the file and save.
   await page.getByRole('textbox', { name: 'Screen file name' }).fill(SCREEN);
@@ -117,6 +130,9 @@ test('builds, saves, reopens, views and exports a screen', async ({ page }) => {
     canvas(page).locator('.mantine-Card-root').getByRole('button', { name: BUTTON }),
   ).toBeVisible();
   await expect(status(page)).not.toHaveText('Unsaved changes');
+  // The width choice survives the reload.
+  await expect(page.getByRole('radio', { name: /^Phone/ })).toBeChecked();
+  await expect(canvasFrame(page)).toHaveCSS('width', '375px');
 
   // Export TSX while the screen is open.
   await page.getByRole('button', { name: 'Export' }).click();

@@ -26,6 +26,11 @@ table parts that can't have a wrapper element. Keyboard and screen reader users 
 - **Keyboard drag starts from a move handle**, not from the node: nodes contain real inputs where Space
   must type. Click-to-add and the move buttons remain.
 
+- **Since ADR 28 the canvas is in an iframe.** Boxes measured in the frame and the start point of drags that
+  begin there are converted to page coordinates (offset by the frame's position, divided by its scale)
+  before `dropTarget` sees them. The well's autoscroll is our own, since the well is not a scroll parent of
+  anything dnd-kit drags.
+
 ## Alternatives considered
 
 `@dnd-kit/react` (the newer rewrite, but pre-1.0 at the time and with a different API, so little to learn
