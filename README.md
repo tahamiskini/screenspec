@@ -9,11 +9,13 @@ property controls generated from the components' TypeScript types and Storybook 
 JSON specs. AI coding agents read those specs through an MCP server and implement them with the right
 components and props.
 
-> **Status: M4 next.** M3 is done: the builder has drag and drop, undo and redo, issues shown on the canvas,
-> a live view page, and Markdown, TSX and JSON exports from the toolbar and the CLI. A Playwright smoke test
+> **Status: M4 done, v2 next.** The builder has drag and drop, undo and redo, issues shown on the canvas, a
+> live view page, and Markdown, TSX and JSON exports from the toolbar and the CLI. The CLI also writes agent
+> instructions into a project (`agent-docs`) and compares catalog versions (`diff`). A Playwright smoke test
 > covers the full flow. The catalog has 10 Mantine components plus the `Card.Section` and `Table.*` parts.
-> [`apps/demo`](apps/demo) has two screens implemented through MCP: a login screen and a team members screen
-> with a form and a table. See the [milestones](docs/DESIGN.md#17-milestones).
+> [`apps/demo`](apps/demo) has two screens implemented through MCP, and
+> [docs/agent-session.md](docs/agent-session.md) records Claude Code implementing them in a fresh app. See
+> the [milestones](docs/DESIGN.md#17-milestones).
 
 ## How it works
 
