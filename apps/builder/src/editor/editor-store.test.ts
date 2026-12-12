@@ -79,6 +79,20 @@ describe('editor store', () => {
     expect(text(id)).toEqual(['Save']);
   });
 
+  it('merges quick typing into one text item of a slot, and undoes it', () => {
+    const { store, add, tick, text } = setup();
+    const id = add('Button');
+    for (const value of ['S', 'Sa', 'Sav']) {
+      tick(100);
+      store
+        .getState()
+        .run({ type: 'setSlotItemText', nodeId: id, slot: 'children', index: 0, text: value });
+    }
+    expect(text(id)).toEqual(['Sav']);
+    store.getState().undo();
+    expect(text(id)).toEqual(['Continue']);
+  });
+
   it('does not merge after a pause or in another field', () => {
     const { store, add, tick, text } = setup();
     const id = add('Button');

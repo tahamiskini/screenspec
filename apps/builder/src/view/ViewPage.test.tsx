@@ -5,7 +5,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DesignSystemSourceProvider } from '../design-system-context.tsx';
 import { acme } from '../testing/acme.tsx';
-import { mantine } from '../testing/mantine.ts';
+import { emptySpec, mantine } from '../testing/mantine.ts';
 import { setUpBuilderEnvironment } from '../testing/render-builder.tsx';
 import { ViewPage } from './ViewPage.tsx';
 
@@ -14,7 +14,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const rows = emptySpec('Rows');
+const rowsSpec = {
+  ...rows,
+  regions: {
+    ...rows.regions,
+    main: [
+      { id: 'n1', component: 'Title', slots: { children: ['Heading'] } },
+      { id: 'n2', component: 'Button', slots: { children: ['Go'] } },
+      { id: 'n3', component: 'Button', props: { fullWidth: true }, slots: { children: ['Wide'] } },
+    ],
+  },
+};
+
 const files = {
+  rows: JSON.stringify(rowsSpec),
   home: JSON.stringify(acmeSpec),
   gone: JSON.stringify({ ...acmeSpec, designSystem: { name: 'acme', version: '2.0.0' } }),
 };
@@ -39,6 +53,18 @@ describe('ViewPage', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Acme' })).toBeTruthy();
     expect(screen.getByText('New').closest('[data-acme-root]')).toBeTruthy();
+  });
+
+  it('wraps components like the builder canvas does, so only inline ones keep their size', async () => {
+    renderView('rows');
+
+    await screen.findByText('Heading');
+    const wrapper = (name: string) => screen.getByText(name).closest('.node-static');
+    expect(wrapper('Heading')?.hasAttribute('data-inline')).toBe(false);
+    expect(wrapper('Go')?.hasAttribute('data-inline')).toBe(true);
+    expect(wrapper('Wide')?.hasAttribute('data-inline')).toBe(false);
+    // Direct children of the region, where the stylesheet stretches the ones that are not inline.
+    expect(wrapper('Heading')?.parentElement?.classList.contains('region')).toBe(true);
   });
 
   it('says so when the screen’s catalog is missing', async () => {

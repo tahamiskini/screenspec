@@ -1,6 +1,13 @@
 import { LAYOUTS } from '@screen-builder/spec';
-import { IconDownload, IconExternalLink, IconLayoutDashboard } from '@tabler/icons-react';
-import type { ComponentPropsWithRef, ReactNode } from 'react';
+import {
+  IconColumns2,
+  IconDownload,
+  IconExternalLink,
+  IconLayoutDashboard,
+  IconLayoutSidebar,
+  IconSquare,
+} from '@tabler/icons-react';
+import type { ComponentPropsWithRef, ComponentType, ReactNode } from 'react';
 import { Button } from '../ui/button.tsx';
 import { cn } from '../ui/cn.ts';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../ui/dropdown-menu.tsx';
@@ -46,12 +53,23 @@ export function Tip({
   );
 }
 
-/** The screen layouts as a segmented control. */
+const LAYOUT_ICONS: Record<string, ComponentType<{ size?: number; stroke?: number }>> = {
+  'single-column': IconSquare,
+  sidebar: IconLayoutSidebar,
+  'two-column': IconColumns2,
+};
+
+/**
+ * The screen layouts as a segmented control. When `compact` each segment shows an icon (its name stays
+ * the accessible name and becomes the tooltip), so the control fits a narrow toolbar.
+ */
 export function LayoutSwitch({
   value,
+  compact,
   onValueChange,
 }: {
   value: string;
+  compact: boolean;
   onValueChange: (layout: string) => void;
 }) {
   return (
@@ -63,11 +81,20 @@ export function LayoutSwitch({
       onValueChange={(next) => next && onValueChange(next)}
       className="shrink-0 gap-0.5 rounded-sm border border-ink bg-desk p-0.5"
     >
-      {Object.values(LAYOUTS).map((layout) => (
-        <ToggleGroupItem key={layout.id} value={layout.id} className="rounded-[1px]">
-          {layout.label}
-        </ToggleGroupItem>
-      ))}
+      {Object.values(LAYOUTS).map((layout) => {
+        const Icon = LAYOUT_ICONS[layout.id] ?? IconSquare;
+        return (
+          <Tip key={layout.id} label={layout.label} disabled={!compact}>
+            <ToggleGroupItem
+              value={layout.id}
+              aria-label={compact ? layout.label : undefined}
+              className="rounded-[1px]"
+            >
+              {compact ? <Icon size={16} stroke={1.75} /> : layout.label}
+            </ToggleGroupItem>
+          </Tip>
+        );
+      })}
     </ToggleGroup>
   );
 }

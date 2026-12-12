@@ -57,7 +57,10 @@ describe('opening a screen of another design system', () => {
     const list = screen.getByRole('complementary', { name: 'Components' });
     expect(within(list).getByRole('button', { name: 'Add Panel' })).toBeTruthy();
     expect(within(list).queryByRole('button', { name: 'Add Button' })).toBeNull();
-    expect(within(list).getByText('acme 1.0.0 · 3')).toBeTruthy();
+    expect(within(list).getByText('acme').closest('[title]')?.getAttribute('title')).toBe(
+      'acme 1.0.0',
+    );
+    expect(within(list).getByText('· 3')).toBeTruthy();
     // Plain HTML elements, inside the acme provider.
     expect(canvas().getByRole('heading', { level: 1, name: 'Acme' })).toBeTruthy();
     expect(canvas().getByText('New').closest('[data-acme-root]')).toBeTruthy();
@@ -91,9 +94,9 @@ describe('opening a screen of another design system', () => {
     await builder.user.click(screen.getByRole('combobox', { name: 'Open a saved screen' }));
 
     const home = await screen.findByRole('option', { name: /^home/ });
-    expect(within(home).getByText('acme 1.0.0')).toBeTruthy();
+    expect(home.textContent).toBe('homeacme 1.0.0');
     const login = screen.getByRole('option', { name: /^login/ });
-    expect(within(login).getByText('mantine 9.9.0')).toBeTruthy();
+    expect(login.textContent).toBe('loginmantine 9.9.0');
   });
 });
 
@@ -195,5 +198,37 @@ describe('starting a new screen', () => {
     await builder.user.click(screen.getByRole('button', { name: 'New screen' }));
     expect(screen.queryByRole('menuitem')).toBeNull();
     expect(builder.editor.getState().spec.designSystem.name).toBe('mantine');
+  });
+});
+
+describe('design system labels', () => {
+  /** The name and the version as two elements, under one title that has the full id. */
+  const expectLabel = (scope: ReturnType<typeof within>, name: string, version: string) => {
+    const label = scope.getByText(name).closest('[title]');
+    expect(label?.getAttribute('title')).toBe(`${name} ${version}`);
+    expect(within(label as HTMLElement).getByText(version)).toBeTruthy();
+    // Read out as one id.
+    expect(label?.textContent).toBe(`${name} ${version}`);
+  };
+
+  it('shows the name and the version apart in the component list and the Open list', async () => {
+    const builder = renderBuilder({ files, designSystems: [mantine, acme] });
+    expectLabel(
+      within(screen.getByRole('complementary', { name: 'Components' })),
+      'mantine',
+      '9.9.0',
+    );
+
+    await builder.user.click(screen.getByRole('combobox', { name: 'Open a saved screen' }));
+    const option = await screen.findByRole('option', { name: /^home/ });
+    expect(option.getAttribute('aria-label') ?? option.textContent).toContain('acme 1.0.0');
+    expectLabel(within(option), 'acme', '1.0.0');
+  });
+
+  it('shows the name and the version apart in the New menu', async () => {
+    const builder = renderBuilder({ files, designSystems: [mantine, acme] });
+    await builder.user.click(screen.getByRole('button', { name: 'New screen' }));
+    const item = await screen.findByRole('menuitem', { name: /^mantine 9\.9\.0/ });
+    expectLabel(within(item), 'mantine', '9.9.0');
   });
 });

@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { cn } from '../ui/cn.ts';
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '../ui/command.tsx';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover.tsx';
+import { DesignSystemLabel } from './DesignSystemLabel.tsx';
 
-/** One saved screen in the list: its file name and the design system it uses, e.g. "acme 1.0.0". */
+/** One saved screen in the list: its file name and the design system it uses. */
 export interface SavedScreenItem {
   readonly name: string;
-  readonly designSystem: string;
+  readonly designSystem: { readonly name: string; readonly version: string };
 }
 
 /**
@@ -52,7 +53,7 @@ export function OpenScreen({
           <span className="truncate">Open a saved screen</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent>
+      <PopoverContent className="w-80">
         <Command>
           <CommandInput aria-label="Search saved screens" placeholder="Search saved screens" />
           <CommandList>
@@ -61,14 +62,18 @@ export function OpenScreen({
               <CommandItem
                 key={name}
                 value={name}
-                keywords={[designSystem]}
+                keywords={[designSystem.name, designSystem.version]}
                 onSelect={() => {
                   setOpen(false);
                   onValueChange(name);
                 }}
               >
-                {name}
-                <span className="ml-auto text-xs text-muted-foreground">{designSystem}</span>
+                <span className="min-w-0 truncate">{name}</span>
+                <DesignSystemLabel
+                  name={designSystem.name}
+                  version={designSystem.version}
+                  className="ml-auto text-xs"
+                />
               </CommandItem>
             ))}
           </CommandList>

@@ -32,6 +32,28 @@ export type Command =
       readonly slot: string;
       readonly text: string;
     }
+  /** Appends one text item to a slot, after whatever it holds. */
+  | {
+      readonly type: 'addSlotText';
+      readonly nodeId: string;
+      readonly slot: string;
+      readonly text: string;
+    }
+  /** Replaces the text item at `index` of a slot, leaving the slot's other items alone. */
+  | {
+      readonly type: 'setSlotItemText';
+      readonly nodeId: string;
+      readonly slot: string;
+      readonly index: number;
+      readonly text: string;
+    }
+  /** Removes the item at `index` of a slot. */
+  | {
+      readonly type: 'removeSlotItem';
+      readonly nodeId: string;
+      readonly slot: string;
+      readonly index: number;
+    }
   /** Several commands applied in order as one change, so one undo reverts them all. */
   | { readonly type: 'batch'; readonly commands: readonly Command[] }
   | { readonly type: 'setLayout'; readonly layout: string }
@@ -56,6 +78,27 @@ const HANDLERS: CommandHandlers = {
     updateNode(spec, nodeId, (node) => {
       const items: readonly SlotItem[] = text === '' ? [] : [text];
       return { ...node, slots: { ...node.slots, [slot]: items } };
+    }),
+  addSlotText: (spec, { nodeId, slot, text }) =>
+    updateNode(spec, nodeId, (node) => ({
+      ...node,
+      slots: { ...node.slots, [slot]: [...(node.slots?.[slot] ?? []), text] },
+    })),
+  setSlotItemText: (spec, { nodeId, slot, index, text }) =>
+    updateNode(spec, nodeId, (node) => {
+      const items = node.slots?.[slot] ?? [];
+      if (typeof items[index] !== 'string' || items[index] === text) {
+        return node;
+      }
+      return { ...node, slots: { ...node.slots, [slot]: items.with(index, text) } };
+    }),
+  removeSlotItem: (spec, { nodeId, slot, index }) =>
+    updateNode(spec, nodeId, (node) => {
+      const items = node.slots?.[slot] ?? [];
+      if (index < 0 || index >= items.length) {
+        return node;
+      }
+      return { ...node, slots: { ...node.slots, [slot]: items.filter((_, i) => i !== index) } };
     }),
   batch: (spec, { commands }) => commands.reduce(applyCommand, spec),
   setLayout: setLayout,

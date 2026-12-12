@@ -6,14 +6,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu.tsx';
+import { DesignSystemLabel } from './DesignSystemLabel.tsx';
 import { Tip } from './toolbar-parts.tsx';
 
 /** A design system a new screen can start from. */
 export interface NewScreenChoice {
   /** The catalog id, e.g. "acme@1.0.0". */
   readonly id: string;
-  /** What the menu shows, e.g. "acme 1.0.0". */
-  readonly label: string;
+  /** The design system's name and version, e.g. "acme" and "1.0.0". */
+  readonly name: string;
+  readonly version: string;
 }
 
 /**
@@ -48,8 +50,10 @@ export function NewScreen({
       <DropdownMenuContent aria-label="Design system for the new screen">
         {choices.map((choice, index) => (
           <DropdownMenuItem key={choice.id} onSelect={() => onCreate(choice.id)}>
-            {choice.label}
-            {index === 0 && <span className="text-muted-foreground">(last used)</span>}
+            <DesignSystemLabel name={choice.name} version={choice.version} />
+            {index === 0 && (
+              <span className="flex-none text-xs text-muted-foreground">(last used)</span>
+            )}
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

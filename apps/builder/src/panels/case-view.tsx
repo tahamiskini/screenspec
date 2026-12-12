@@ -2,12 +2,14 @@ import { IconArrowDownRight, IconPlus, IconSearch } from '@tabler/icons-react';
 import { type ComponentPropsWithRef, type ReactNode, useId } from 'react';
 import { cn } from '../ui/cn.ts';
 
-/** The panel's heading line: the title, and a quiet note on the right. */
-export function CaseHeader({ title, note }: { title: string; note: string }) {
+/** The panel's heading line: the title, and a quiet `note` on the right that gives way before the title. */
+export function CaseHeader({ title, note }: { title: string; note: ReactNode }) {
   return (
     <header className="flex items-baseline justify-between gap-2 px-4 pt-4 pb-2">
-      <h2 className="m-0 text-[15px] font-semibold">{title}</h2>
-      <span className="text-xs text-muted-foreground">{note}</span>
+      <h2 className="m-0 flex-none text-[15px] font-semibold">{title}</h2>
+      <div className="flex min-w-0 items-baseline gap-1.5 text-xs text-muted-foreground">
+        {note}
+      </div>
     </header>
   );
 }

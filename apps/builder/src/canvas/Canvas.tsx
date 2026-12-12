@@ -142,7 +142,18 @@ const CanvasNode = memo(function CanvasNode({ node }: { node: SpecNode }) {
     return <BareNode node={node} id={node.id} />;
   }
   const content = renderComponent(designSystem, node, editing !== null);
-  if (!editing || !node.id) {
+  if (!editing) {
+    // The read-only view needs the same box as the editing wrapper, or block components shrink to fit.
+    const entry = designSystem.componentMap.components[node.component];
+    return entry?.bare ? (
+      content
+    ) : (
+      <div className="node-static" data-inline={isInline(entry, node.props) || undefined}>
+        {content}
+      </div>
+    );
+  }
+  if (!node.id) {
     return content;
   }
   return <EditableNode node={node} id={node.id} content={content} />;

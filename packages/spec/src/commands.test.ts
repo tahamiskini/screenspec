@@ -111,6 +111,46 @@ describe('applyCommand', () => {
     expect(findNode(empty, 'n3')?.node.slots?.children).toEqual([]);
   });
 
+  it("adds, edits and removes one text item among a slot's other items", () => {
+    const added = applyCommand(loginSpec(), {
+      type: 'addSlotText',
+      nodeId: 'n2',
+      slot: 'children',
+      text: 'Hello',
+    });
+    const items = () => card(added).slots?.children ?? [];
+    expect(items().at(-1)).toBe('Hello');
+    expect(items().length).toBe((card().slots?.children ?? []).length + 1);
+    const index = items().length - 1;
+
+    const edited = applyCommand(added, {
+      type: 'setSlotItemText',
+      nodeId: 'n2',
+      slot: 'children',
+      index,
+      text: 'Hi',
+    });
+    expect(card(edited).slots?.children?.[index]).toBe('Hi');
+    // The other items keep their identity.
+    expect(findNode(edited, 'n3')?.node).toBe(findNode(added, 'n3')?.node);
+
+    const removed = applyCommand(edited, {
+      type: 'removeSlotItem',
+      nodeId: 'n2',
+      slot: 'children',
+      index,
+    });
+    expect(card(removed).slots?.children).toEqual(card().slots?.children);
+  });
+
+  it('ignores item commands that point at a component or past the end', () => {
+    const spec = loginSpec();
+    const at = (index: number) => ({ nodeId: 'n2', slot: 'children', index });
+    expect(applyCommand(spec, { type: 'setSlotItemText', ...at(0), text: 'x' })).toBe(spec);
+    expect(applyCommand(spec, { type: 'setSlotItemText', ...at(99), text: 'x' })).toBe(spec);
+    expect(applyCommand(spec, { type: 'removeSlotItem', ...at(99) })).toBe(spec);
+  });
+
   it('switches layout, keeping shared regions and moving the rest to the last region', () => {
     const spec = applyCommand(loginSpec(), { type: 'setLayout', layout: 'two-column' });
     expect(Object.keys(spec.regions)).toEqual(['header', 'left', 'right']);

@@ -54,7 +54,7 @@ export function useComponentCase() {
   }
 
   return {
-    title: `${catalog.designSystem.name} ${catalog.designSystem.version}`,
+    designSystem: catalog.designSystem,
     count: Object.keys(catalog.components).length,
     query,
     setQuery,

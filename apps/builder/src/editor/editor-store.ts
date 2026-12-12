@@ -148,6 +148,8 @@ function mergeKey(command: Command): string | null {
       return `prop:${command.nodeId}:${command.prop}`;
     case 'setSlotText':
       return `slot:${command.nodeId}:${command.slot}`;
+    case 'setSlotItemText':
+      return `slot:${command.nodeId}:${command.slot}:${command.index}`;
     case 'setName':
       return 'name';
     default:

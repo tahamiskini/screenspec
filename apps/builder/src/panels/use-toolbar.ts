@@ -51,7 +51,7 @@ export function useToolbar() {
     .filter((id) => id !== undefined)
     .map((id) => {
       const { name, version } = parseDesignSystemId(id);
-      return { id, label: `${name} ${version}` };
+      return { id, name, version };
     });
 
   const nameValid = SCREEN_NAME.test(screenName);
@@ -135,7 +135,7 @@ export function useToolbar() {
     savedScreens:
       screenList.data?.map(({ name, designSystem }) => ({
         name,
-        designSystem: `${designSystem.name} ${designSystem.version}`,
+        designSystem,
       })) ?? [],
     newChoices,
     savedScreensError: screenList.error?.message,

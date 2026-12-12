@@ -1,10 +1,11 @@
 import type { PropDef, PropDefault } from '@screen-builder/catalog';
 import type { PropValue, SlotItem, SpecIssue } from '@screen-builder/spec';
-import { IconArrowDown, IconArrowUp, IconTrash } from '@tabler/icons-react';
+import { IconArrowDown, IconArrowUp, IconPlus, IconTrash } from '@tabler/icons-react';
 import { memo } from 'react';
 import { useDesignSystem } from '../design-system-context.tsx';
 import { useEditor } from '../editor/EditorContext.tsx';
 import { MOD_KEY } from '../editor/keys.ts';
+import { Button } from '../ui/button.tsx';
 import { Field, FieldDescription, FieldLabel } from '../ui/field.tsx';
 import { Input } from '../ui/input.tsx';
 import { Kbd } from '../ui/kbd.tsx';
@@ -115,9 +116,18 @@ function NodePanel({ id }: { id: string }) {
       {panel.textSlots.length > 0 && (
         <PanelSection title="Content">
           <div className="flex flex-col gap-3">
-            {panel.textSlots.map((slot) => (
-              <SlotText key={slot} nodeId={id} slot={slot} items={node.slots?.[slot] ?? []} />
-            ))}
+            {panel.textSlots.map(({ slot, mixed }) =>
+              mixed ? (
+                <MixedSlotText
+                  key={slot}
+                  nodeId={id}
+                  slot={slot}
+                  items={node.slots?.[slot] ?? []}
+                />
+              ) : (
+                <SlotText key={slot} nodeId={id} slot={slot} items={node.slots?.[slot] ?? []} />
+              ),
+            )}
           </div>
         </PanelSection>
       )}
@@ -193,6 +203,67 @@ function SlotText({
         }
       />
     </Field>
+  );
+}
+
+/**
+ * The text of a slot that takes text and components: one field per text item, each removable, and a way
+ * to add more. The components in the slot are edited on the canvas.
+ */
+function MixedSlotText({
+  nodeId,
+  slot,
+  items,
+}: {
+  nodeId: string;
+  slot: string;
+  items: readonly SlotItem[];
+}) {
+  const run = useEditor((state) => state.run);
+  const texts = items.flatMap((item, index) => (typeof item === 'string' ? [{ item, index }] : []));
+  return (
+    <div className="flex flex-col gap-3">
+      {texts.map(({ item, index }, position) => {
+        const name = `Text ${position + 1} in ${slot}`;
+        const id = `${nodeId}-slot-${slot}-${index}`;
+        return (
+          // Text items have no id; one's place in the slot is all there is to key by.
+          <Field key={index}>
+            <FieldLabel htmlFor={id}>{name}</FieldLabel>
+            <div className="flex gap-1">
+              <Input
+                id={id}
+                value={item}
+                onChange={(event) =>
+                  run({
+                    type: 'setSlotItemText',
+                    nodeId,
+                    slot,
+                    index,
+                    text: event.currentTarget.value,
+                  })
+                }
+              />
+              <IconAction
+                label={`Remove ${name.toLowerCase()}`}
+                tip="Remove text"
+                className="size-[34px] hover:border-danger hover:text-danger"
+                onClick={() => run({ type: 'removeSlotItem', nodeId, slot, index })}
+              >
+                <IconTrash size={16} stroke={1.75} aria-hidden />
+              </IconAction>
+            </div>
+          </Field>
+        );
+      })}
+      <Button
+        className="self-start"
+        onClick={() => run({ type: 'addSlotText', nodeId, slot, text: 'Text' })}
+      >
+        <IconPlus size={16} stroke={1.75} aria-hidden />
+        {slot === 'children' ? 'Add text' : `Add text to ${slot}`}
+      </Button>
+    </div>
   );
 }
 

@@ -12,7 +12,7 @@ export function issueFor(issues: readonly SpecIssue[], prop: string): string | u
 
 /**
  * What the props panel shows for the node `id`: its definition in the catalog, where it sits, its issues,
- * its text slots, and its props split into editable ones (those with an issue first, so the fix is in
+ * its text slots (`mixed` ones also take components, so their text is a list of items), and its props split into editable ones (those with an issue first, so the fix is in
  * view) and ones that can only be set in code.
  */
 export function useNodePanel(id: string) {
@@ -29,8 +29,8 @@ export function useNodePanel(id: string) {
   const props: [string, PropDef][] = def ? Object.entries(def.props) : [];
   const textSlots = def
     ? Object.entries(def.slots)
-        .filter(([, slot]) => slot.accepts === 'text')
-        .map(([slot]) => slot)
+        .filter(([, slot]) => slot.accepts === 'text' || slot.accepts === 'any')
+        .map(([slot, { accepts }]) => ({ slot, mixed: accepts === 'any' }))
     : [];
   const editable = props
     .filter(([, prop]) => prop.type.kind !== 'opaque')

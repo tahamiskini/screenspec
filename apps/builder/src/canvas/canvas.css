@@ -151,7 +151,8 @@ html[data-canvas-frame] body {
   outline: 1px dashed var(--sb-danger);
 }
 
-.node[data-inline] {
+.node[data-inline],
+.node-static[data-inline] {
   display: inline-block;
   align-self: flex-start;
   vertical-align: top;
@@ -225,8 +226,9 @@ html[data-canvas-frame] body {
   border-radius: 2px;
 }
 
-/* After the .node rules it overrides: block components fill the region's width. */
+/* After the .node rules it overrides (.node-static is the read-only view's wrapper): block components fill the region's width. */
 .region > .node:not([data-inline]),
+.region > .node-static:not([data-inline]),
 .region > .node-error {
   align-self: stretch;
 }

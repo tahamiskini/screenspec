@@ -129,6 +129,49 @@ describe('inline wrappers', () => {
   });
 });
 
+describe('text in slots that also take components', () => {
+  it('edits, removes, adds and undoes the text of a table cell', async () => {
+    const builder = renderBuilder();
+    await addToMain(builder, 'Table');
+    builder.editor.getState().select({ kind: 'node', id: 'n8' });
+    const text = () => findNode(builder.editor.getState().spec, 'n8')?.node.slots?.children;
+    const starter = text()?.filter((item) => typeof item === 'string');
+    expect(starter?.length).toBeGreaterThan(0);
+
+    const field = await screen.findByRole('textbox', { name: 'Text 1 in children' });
+    await builder.user.clear(field);
+    await builder.user.type(field, 'Grace');
+    expect(canvas().getByText('Grace')).toBeTruthy();
+
+    await builder.user.click(screen.getByRole('button', { name: 'Remove text 1 in children' }));
+    expect(text()).toEqual([]);
+    expect(screen.queryByRole('textbox', { name: 'Text 1 in children' })).toBeNull();
+
+    await builder.user.click(screen.getByRole('button', { name: 'Add text' }));
+    expect(screen.getByRole('textbox', { name: 'Text 1 in children' })).toBeTruthy();
+
+    builder.editor.getState().undo();
+    builder.editor.getState().undo();
+    expect(text()?.[0]).toBe('Grace');
+  });
+});
+
+describe('narrow window', () => {
+  it('keeps the layout switch usable by name when it shrinks to icons, and Save in reach', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('max-width'),
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    renderBuilder();
+
+    const sidebar = screen.getByRole('radio', { name: 'Sidebar' });
+    expect(sidebar.textContent).toBe('');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
+  });
+});
+
 describe('save and reload', () => {
   it('saves a screen and a fresh builder opens it with the same spec', async () => {
     const first = renderBuilder();

@@ -21,13 +21,15 @@ import { useToolbar } from './use-toolbar.ts';
 export function Toolbar() {
   const toolbar = useToolbar();
   const collapsed = useMediaQuery('(max-width: 1200px)');
+  const compact = useMediaQuery('(max-width: 1100px)');
   const { screenName, nameValid, dirty, label } = toolbar;
 
   return (
-    <header className="col-span-3 flex min-w-0 items-center gap-4 border-b border-ink bg-background px-4 max-[1200px]:gap-3">
+    // overflow-x-auto is the last resort below 900px; the items above give way well before it.
+    <header className="col-span-3 flex min-w-0 items-center gap-4 overflow-x-auto border-b border-ink bg-background px-4 max-[1200px]:gap-3 max-[1000px]:gap-2">
       <Brand />
-      <div className="flex flex-none items-center gap-1">
-        <span className="text-[13px] text-muted-foreground">screens /</span>
+      <div className="flex min-w-0 flex-[0_1_auto] items-center gap-1">
+        <span className="text-[13px] text-muted-foreground max-[1000px]:hidden">screens /</span>
         <Input
           ref={toolbar.nameRef}
           aria-label="Screen file name"
@@ -35,7 +37,7 @@ export function Toolbar() {
           value={screenName}
           aria-invalid={screenName !== '' && !nameValid ? true : undefined}
           onChange={(event) => toolbar.setScreenName(event.currentTarget.value)}
-          className="h-6 w-auto max-w-[28ch] min-w-[12ch] border-transparent bg-transparent px-1.5 text-[15px] font-semibold field-sizing-content hover:border-ink/40 focus-visible:bg-panel"
+          className="h-6 w-auto max-w-[28ch] min-w-[8ch] border-transparent bg-transparent px-1.5 text-[15px] font-semibold field-sizing-content hover:border-ink/40 focus-visible:bg-panel"
         />
         {dirty && (
           <span
@@ -45,16 +47,16 @@ export function Toolbar() {
           />
         )}
       </div>
-      <div className="ml-auto flex min-w-0 items-center gap-2 max-[1200px]:gap-1.5">
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-2 max-[1200px]:gap-1.5">
         <OpenScreen
-          className="flex-[0_1_200px]"
+          className="flex-[0_1_200px] max-[1000px]:w-[34px] max-[1000px]:min-w-0 max-[1000px]:flex-none max-[1000px]:justify-center max-[1000px]:px-0 max-[1000px]:[&>span]:hidden"
           screens={toolbar.savedScreens}
           emptyMessage={toolbar.savedScreensError ?? 'No saved screens yet'}
           onOpenChange={(open) => open && toolbar.refreshSavedScreens()}
           onValueChange={toolbar.open}
         />
         <NewScreen choices={toolbar.newChoices} onCreate={toolbar.create} />
-        <LayoutSwitch value={toolbar.layout} onValueChange={toolbar.setLayout} />
+        <LayoutSwitch compact={compact} value={toolbar.layout} onValueChange={toolbar.setLayout} />
         <ToolbarDivider />
         <Tip label={`Undo (${MOD_KEY}+Z)`}>
           <Button size="icon" aria-label="Undo" disabled={!toolbar.canUndo} onClick={toolbar.undo}>
@@ -83,7 +85,7 @@ export function Toolbar() {
           Save
         </Button>
         <span
-          className="status min-w-0 max-w-40 shrink truncate text-xs leading-tight text-muted-foreground data-[error]:text-danger"
+          className="status min-w-0 max-w-40 shrink truncate text-xs leading-tight text-muted-foreground max-[1100px]:not-data-[error]:hidden data-[error]:text-danger"
           title={label.text}
           data-e2e="toolbar:status"
           data-error={label.error || undefined}
