@@ -31,8 +31,8 @@ describe('TSX export of saved screens (golden)', () => {
     const design = designSystems[spec.designSystem.name];
     if (!design) throw new Error(`No test design system for ${spec.designSystem.name}`);
     expect(validate(spec, design.catalog)).toEqual([]);
-    await expect(toTsx(spec, design.componentMap.components)).toMatchFileSnapshot(
-      `./__golden__/tsx/${name}.tsx`,
-    );
+    await expect(
+      toTsx(spec, design.componentMap.components, design.componentMap.stack),
+    ).toMatchFileSnapshot(`./__golden__/tsx/${name}.tsx`);
   });
 });

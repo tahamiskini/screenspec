@@ -11,9 +11,18 @@ export function Screen2ndDraftScreen() {
         display: 'grid',
         gridTemplateAreas: '"header" "main"',
         gridTemplateColumns: 'minmax(0, 1fr)',
+        gap: 12,
       }}
     >
-      <header style={{ gridArea: 'header' }}>
+      <header
+        style={{
+          gridArea: 'header',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+          padding: 16,
+        }}
+      >
         <Button
           variant="outline"
           color={'say "hi"'}
@@ -24,7 +33,15 @@ export function Screen2ndDraftScreen() {
         {/* Missing is not in the component map */}
         {' padded '}
       </header>
-      <main style={{ gridArea: 'main' }} />
+      <main
+        style={{
+          gridArea: 'main',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+          padding: 16,
+        }}
+      />
     </div>
   );
 }

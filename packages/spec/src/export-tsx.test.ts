@@ -1,5 +1,6 @@
+import type { StackEmitter } from '@screen-builder/catalog';
 import { describe, expect, it } from 'vitest';
-import { toTsx } from './export-tsx.ts';
+import { type ImportTable, toTsx } from './export-tsx.ts';
 import { fixtureImports, loginSpec, mixedSpec } from './testing/fixture-catalog.ts';
 import type { Spec } from './types.ts';
 
@@ -50,5 +51,81 @@ describe('toTsx', () => {
     expect(toTsx({ ...loginSpec(), name }, fixtureImports)).toContain(
       `export function ${expected}()`,
     );
+  });
+});
+
+const column = (
+  props: Record<string, string | boolean> = {},
+  children: Spec['regions'][string] = ['Hi'],
+): Spec['regions'][string] => [{ id: 's', component: '@stack', props, slots: { children } }];
+
+describe('toTsx regions and stacks', () => {
+  it('writes each region as a flex column with the layout gap and padding', () => {
+    const code = toTsx(loginSpec([]), fixtureImports);
+    expect(code).toContain(
+      "display: 'flex',\n          flexDirection: 'column',\n          gap: 12,\n          padding: 16,",
+    );
+  });
+
+  it('keeps inline components at their own width in a region, like the canvas', () => {
+    const imports: ImportTable = {
+      ...fixtureImports,
+      Button: { import: { from: '@mantine/core', name: 'Button' }, inline: true },
+    };
+    const code = toTsx(
+      loginSpec([{ component: 'Button' }, { component: 'Title', props: { order: 1 } }]),
+      imports,
+    );
+    expect(code).toContain("<Button style={{ alignSelf: 'flex-start' }} />");
+    expect(code).not.toContain('<Title order={1} style');
+    // Only directly in a region: inside a component it flows as it does in the DOM
+    const nested = toTsx(
+      loginSpec([{ component: 'Card', slots: { children: [{ component: 'Button' }] } }]),
+      imports,
+    );
+    expect(nested).not.toContain('alignSelf');
+  });
+
+  it.each<[string, Record<string, string | boolean>, string]>([
+    ['the defaults', {}, "style={{ display: 'flex', flexDirection: 'column', gap: 16 }}"],
+    ['no gap', { gap: 'none' }, "style={{ display: 'flex', flexDirection: 'column' }}"],
+    [
+      'a wrapping row aligned to the end',
+      { direction: 'row', gap: 'xs', align: 'end', wrap: true },
+      "style={{ display: 'flex', flexDirection: 'row', gap: 4, alignItems: 'flex-end', flexWrap: 'wrap' }}",
+    ],
+    [
+      'wrap on a column is ignored',
+      { wrap: true },
+      "style={{ display: 'flex', flexDirection: 'column', gap: 16 }}",
+    ],
+  ])('falls back to a styled div for %s', (_case, props, line) => {
+    expect(toTsx(loginSpec(column(props)), fixtureImports)).toContain(line);
+  });
+
+  it('uses the design system emitter, with its imports, at the exact pixel gap', () => {
+    const emitter: StackEmitter = ({ direction, gap }) => ({
+      tag: direction === 'row' ? 'Group' : 'Stack',
+      attributes: [`gap={${gap}}`],
+      imports: [{ from: '@acme/ui', name: direction === 'row' ? 'Group' : 'Stack' }],
+    });
+    const code = toTsx(
+      loginSpec(
+        column({ gap: 'lg' }, [
+          {
+            id: 'r',
+            component: '@stack',
+            props: { direction: 'row' },
+            slots: { children: [{ component: 'Button' }] },
+          },
+        ]),
+      ),
+      fixtureImports,
+      emitter,
+    );
+    expect(code).toContain("import { Group, Stack } from '@acme/ui';");
+    expect(code).toContain('<Stack gap={24}>');
+    expect(code).toContain('<Group gap={16}>');
+    expect(code).not.toContain('<div style={{ display');
   });
 });

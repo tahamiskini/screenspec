@@ -8,7 +8,7 @@ import {
   isNode,
   LAYOUTS,
   nextNodeId,
-  type Placement,
+  placementAt,
   placementProblems,
   type SlotItem,
   type Spec,
@@ -190,13 +190,9 @@ export function whyNotAt(
 ): string | undefined {
   const def = catalog.components[component];
   if (!def) return undefined;
-  const { container } = target;
-  let placement: Placement = { region: 'region' in container ? container.region : '' };
-  if ('nodeId' in container) {
-    const parent = findNode(spec, container.nodeId)?.node.component;
-    if (!parent) return undefined;
-    placement = { parent, slot: container.slot };
-  }
+  // A stack holds what the component around it holds, so the placement looks through stacks
+  const placement = placementAt(spec, target.container);
+  if (!placement) return undefined;
   return placementProblems(catalog, def, placement)[0]?.message;
 }
 

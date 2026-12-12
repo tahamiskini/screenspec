@@ -35,44 +35,74 @@
               "slots": {
                 "children": [
                   {
-                    "id": "n5",
-                    "component": "Label",
-                    "props": {
-                      "htmlFor": "email"
-                    },
+                    "id": "n11",
+                    "component": "@stack",
                     "slots": {
                       "children": [
-                        "Email"
+                        {
+                          "id": "n12",
+                          "component": "@stack",
+                          "props": {
+                            "gap": "sm"
+                          },
+                          "slots": {
+                            "children": [
+                              {
+                                "id": "n5",
+                                "component": "Label",
+                                "props": {
+                                  "htmlFor": "email"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "Email"
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n6",
+                                "component": "Input",
+                                "props": {
+                                  "id": "email",
+                                  "type": "email",
+                                  "placeholder": "you@example.com"
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "n13",
+                          "component": "@stack",
+                          "props": {
+                            "gap": "sm"
+                          },
+                          "slots": {
+                            "children": [
+                              {
+                                "id": "n7",
+                                "component": "Label",
+                                "props": {
+                                  "htmlFor": "password"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "Password"
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n8",
+                                "component": "Input",
+                                "props": {
+                                  "id": "password",
+                                  "type": "password"
+                                }
+                              }
+                            ]
+                          }
+                        }
                       ]
-                    }
-                  },
-                  {
-                    "id": "n6",
-                    "component": "Input",
-                    "props": {
-                      "id": "email",
-                      "type": "email",
-                      "placeholder": "you@example.com"
-                    }
-                  },
-                  {
-                    "id": "n7",
-                    "component": "Label",
-                    "props": {
-                      "htmlFor": "password"
-                    },
-                    "slots": {
-                      "children": [
-                        "Password"
-                      ]
-                    }
-                  },
-                  {
-                    "id": "n8",
-                    "component": "Input",
-                    "props": {
-                      "id": "password",
-                      "type": "password"
                     }
                   }
                 ]

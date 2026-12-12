@@ -13,6 +13,7 @@ import {
 import type { ComponentMap, ComponentMapEntry, StarterItem } from '@screen-builder/catalog';
 import type { ElementType } from 'react';
 import { MantineFrameProvider } from './frame-provider.tsx';
+import { mantineStack } from './stack.ts';
 
 const core = (name: string, member?: string) => ({
   from: '@mantine/core',
@@ -58,6 +59,7 @@ const tableCell = (
 /** Mantine components for the canvas, live view and TSX export. Safe to load in a browser. */
 export const mantineMap: ComponentMap<ElementType> = {
   designSystem: 'mantine',
+  stack: mantineStack,
   provider: MantineFrameProvider,
   components: {
     Card: {

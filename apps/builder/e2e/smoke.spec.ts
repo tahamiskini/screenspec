@@ -216,3 +216,28 @@ test("a second design system's styles stay in the canvas frame and the panels ke
   // The panels did not change.
   expect(await parentTokens()).toEqual(before);
 });
+
+test('drags a Stack into a card part and a component into the Stack', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('combobox', { name: 'Open a saved screen' }).click();
+  await page.getByRole('option', { name: /shadcn-login/ }).click();
+  const signIn = canvas(page).getByRole('button', { name: 'Sign in' }).last();
+  await expect(signIn).toBeVisible();
+
+  // The footer holds the button; drop a Stack on it, then drag the button into the Stack.
+  const footer = getByE2e(canvas(page), 'node:CardFooter');
+  await dragTo(page, listItem(page, '@stack'), footer);
+  const stack = getByE2e(footer, 'node:@stack');
+  await expect(stack).toBeVisible();
+  await expect(page.getByRole('status')).toContainText('Added Stack into');
+
+  await signIn.click();
+  await dragTo(page, canvas(page).getByRole('button', { name: /^Move Button/ }), stack);
+  await expect(page.getByRole('status')).toContainText('Moved Button into Stack');
+  await expect(stack.getByRole('button', { name: 'Sign in' })).toBeVisible();
+
+  // Undo puts the button back in the footer, beside the empty Stack.
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(stack.getByRole('button', { name: 'Sign in' })).toBeHidden();
+  await expect(footer.getByRole('button', { name: 'Sign in' })).toBeVisible();
+});

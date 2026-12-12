@@ -7,6 +7,7 @@ import { Input } from '../ui/input.tsx';
 import { Label } from '../ui/label.tsx';
 import { ShadcnFrameProvider } from './frame-provider.tsx';
 import { moduleFor } from './module.ts';
+import { shadcnStack } from './stack.ts';
 
 /** One export of a component's own module, e.g. `import { CardHeader } from '@/components/ui/card'`. */
 const ui = (name: string): ImportRef => ({ from: moduleFor(name), name });
@@ -16,6 +17,7 @@ const title = (text: string) => ({ component: 'CardTitle', slots: { children: [t
 /** shadcn/ui components for the canvas, live view and TSX export. Safe to load in a browser. */
 export const shadcnMap: ComponentMap<ElementType> = {
   designSystem: 'shadcn',
+  stack: shadcnStack,
   provider: ShadcnFrameProvider,
   components: {
     Button: {

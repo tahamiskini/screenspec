@@ -1,4 +1,4 @@
-import { Button, Card, Title } from '@mantine/core';
+import { Button, Card, Group, Title } from '@mantine/core';
 
 /**
  * The "Login" screen from Screen Builder (mantine 9.9.0).
@@ -11,15 +11,34 @@ export function LoginScreen() {
         display: 'grid',
         gridTemplateAreas: '"header" "main"',
         gridTemplateColumns: 'minmax(0, 1fr)',
+        gap: 12,
       }}
     >
-      <header style={{ gridArea: 'header' }}>
+      <header
+        style={{
+          gridArea: 'header',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+          padding: 16,
+        }}
+      >
         <Title order={2}>Welcome back</Title>
       </header>
-      <main style={{ gridArea: 'main' }}>
+      <main
+        style={{
+          gridArea: 'main',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+          padding: 16,
+        }}
+      >
         <Card>
-          <Button>Sign in</Button>
-          <Button variant="light">Cancel</Button>
+          <Group gap={8} align="stretch" wrap="nowrap">
+            <Button>Sign in</Button>
+            <Button variant="light">Cancel</Button>
+          </Group>
         </Card>
       </main>
     </div>

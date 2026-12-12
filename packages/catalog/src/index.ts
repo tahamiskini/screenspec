@@ -4,6 +4,9 @@ export type {
   ComponentMap,
   ComponentMapEntry,
   ImportRef,
+  StackElement,
+  StackEmitter,
+  StackSettings,
   StarterContent,
   StarterItem,
 } from './component-map.ts';

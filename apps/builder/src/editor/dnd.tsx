@@ -10,7 +10,7 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
-import { findNode } from '@screen-builder/spec';
+import { componentLabel, findNode, type Spec } from '@screen-builder/spec';
 import { type HTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react';
 import type { NodeDrag } from '../canvas/Canvas.tsx';
 import { useDesignSystem } from '../design-system-context.tsx';
@@ -103,7 +103,7 @@ export function DragAndDrop({ children }: { children: ReactNode }) {
     if (!next) return;
     const { dragged, target } = next;
     const { spec, run, select } = store.getState();
-    const name = draggedComponent(spec, dragged) ?? 'Item';
+    const name = draggedLabel(spec, dragged) ?? 'Item';
     if (!target?.valid) {
       const verb = dragged.kind === 'new' ? 'added' : 'moved';
       outcome.current = `${name} was not ${verb}. ${target?.reason ?? 'It was not over the screen.'}`;
@@ -224,7 +224,7 @@ export function DragAndDrop({ children }: { children: ReactNode }) {
  */
 function Ghost({ dragged }: { dragged: Dragged }) {
   const spec = useEditor((state) => state.spec);
-  const name = draggedComponent(spec, dragged) ?? '';
+  const name = draggedLabel(spec, dragged) ?? '';
   return (
     <div className="drag-ghost" data-kind={dragged.kind}>
       <span className="name-tab">
@@ -387,13 +387,19 @@ function flowsInRow(style: CSSStyleDeclaration): boolean {
 
 function nameOf(store: EditorStore, data: Record<string, unknown> | undefined): string {
   const dragged = data as Dragged | undefined;
-  return (dragged && draggedComponent(store.getState().spec, dragged)) || 'item';
+  return (dragged && draggedLabel(store.getState().spec, dragged)) || 'item';
+}
+
+/** What the dragged component is called on screen: `@stack` is "Stack". */
+function draggedLabel(spec: Spec, dragged: Dragged): string | undefined {
+  const component = draggedComponent(spec, dragged);
+  return component === undefined ? undefined : componentLabel(component);
 }
 
 /** "Button over region main, position 2" for the live announcement while dragging. */
 function hoverWords(store: EditorStore, hover: Hover | null): string {
   if (!hover) return '';
-  const name = draggedComponent(store.getState().spec, hover.dragged) ?? 'item';
+  const name = draggedLabel(store.getState().spec, hover.dragged) ?? 'item';
   const { target } = hover;
   if (!target) return `${name} is not over the screen.`;
   if (!target.valid) return `${name} can't go here. ${target.reason}`;

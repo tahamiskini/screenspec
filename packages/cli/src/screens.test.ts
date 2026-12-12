@@ -11,13 +11,16 @@ const folders: Folders = {
 const read = (file: string) => readFileSync(path.join(ROOT, file), 'utf8');
 
 describe('exportScreen', () => {
-  it.each(['login', 'team-members'])('%s as TSX equals the builder golden file', async (name) => {
-    const result = await exportScreen(folders, name, 'tsx');
-    expect(result).toEqual({
-      ok: true,
-      value: read(`apps/builder/src/__golden__/tsx/${name}.tsx`),
-    });
-  });
+  it.each(['login', 'shadcn-login', 'team-members'])(
+    '%s as TSX equals the builder golden file',
+    async (name) => {
+      const result = await exportScreen(folders, name, 'tsx');
+      expect(result).toEqual({
+        ok: true,
+        value: read(`apps/builder/src/__golden__/tsx/${name}.tsx`),
+      });
+    },
+  );
 
   it('exports Markdown with the screen title', async () => {
     const result = await exportScreen(folders, 'login', 'markdown');

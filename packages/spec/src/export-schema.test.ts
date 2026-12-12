@@ -62,6 +62,21 @@ const cases: [string, unknown, boolean][] = [
     false,
   ],
   ['an unknown component', main({ component: 'Buton' }), false],
+  [
+    'a stack with its props and a button',
+    main({
+      component: '@stack',
+      props: { direction: 'row', gap: 'sm', wrap: true },
+      slots: { children: [{ component: 'Button' }, 'text'] },
+    }),
+    true,
+  ],
+  [
+    'a stack with a gap outside the scale',
+    main({ component: '@stack', props: { gap: 'huge' } }),
+    false,
+  ],
+  ['an unknown built-in', main({ component: '@grid' }), false],
   ['an unknown key on a node', main({ component: 'Button', children: ['Go'] }), false],
   ['an id that is not a string', main({ id: 3, component: 'Button' }), false],
   ['an unknown layout', { ...loginSpec(), layout: 'grid' }, false],

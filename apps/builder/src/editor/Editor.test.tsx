@@ -96,6 +96,57 @@ describe('array props', () => {
   });
 });
 
+describe('Stack', () => {
+  const stackBox = () => canvasDocument().querySelector<HTMLElement>('.stack');
+
+  it('is in the Layout group, is added by its label and shows as Stack on the tab and in the panel', async () => {
+    const builder = renderBuilder();
+    expect(within(screen.getByRole('region', { name: 'Layout' })).getByText('Stack')).toBeTruthy();
+    await addToMain(builder, 'Stack');
+
+    expect(findNode(builder.editor.getState().spec, 'n1')?.node.component).toBe('@stack');
+    expect(await canvas().findByText('Stack · n1')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 2, name: 'Stack' })).toBeTruthy();
+    // A new stack shows its settings: chips for the short lists, a switch for wrap
+    expect(screen.getByRole('radio', { name: 'column' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('switch', { name: /^wrap/ })).toBeTruthy();
+  });
+
+  it('lays its items out with the chosen direction and gap, and undoes the change', async () => {
+    const builder = renderBuilder();
+    await addToMain(builder, 'Stack');
+    expect(stackBox()?.style.flexDirection).toBe('column');
+    expect(stackBox()?.style.gap).toBe('16px');
+
+    await builder.user.click(screen.getByRole('radio', { name: 'row' }));
+    builder.editor.getState().run({ type: 'setProp', nodeId: 'n1', prop: 'gap', value: 'lg' });
+    await waitFor(() => expect(stackBox()?.style.flexDirection).toBe('row'));
+    expect(stackBox()?.style.gap).toBe('24px');
+
+    await builder.user.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(stackBox()?.style.gap).toBe('16px'));
+    expect(stackBox()?.style.flexDirection).toBe('row');
+  });
+
+  it('takes the next component added while it is selected', async () => {
+    const builder = renderBuilder();
+    await addToMain(builder, 'Stack');
+    await builder.user.click(screen.getByRole('button', { name: 'Add Button' }));
+    expect(findNode(builder.editor.getState().spec, 'n2')?.container).toEqual({
+      nodeId: 'n1',
+      slot: 'children',
+    });
+    expect(stackBox()?.querySelector('button')).toBeTruthy();
+  });
+
+  it('gives the region the layout spacing as the canvas styles', async () => {
+    renderBuilder();
+    const canvasElement = canvasDocument().querySelector<HTMLElement>('.canvas');
+    expect(canvasElement?.style.getPropertyValue('--region-gap')).toBe('12px');
+    expect(canvasElement?.style.getPropertyValue('--region-padding')).toBe('16px');
+  });
+});
+
 describe('canvas markers', () => {
   it('shows the tab on a selected table cell, which has no wrapper', async () => {
     const builder = renderBuilder();

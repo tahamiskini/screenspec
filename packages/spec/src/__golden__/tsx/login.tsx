@@ -11,12 +11,29 @@ export function LoginScreen() {
         display: 'grid',
         gridTemplateAreas: '"header" "main"',
         gridTemplateColumns: 'minmax(0, 1fr)',
+        gap: 12,
       }}
     >
-      <header style={{ gridArea: 'header' }}>
+      <header
+        style={{
+          gridArea: 'header',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+          padding: 16,
+        }}
+      >
         <Title order={2}>Welcome</Title>
       </header>
-      <main style={{ gridArea: 'main' }}>
+      <main
+        style={{
+          gridArea: 'main',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+          padding: 16,
+        }}
+      >
         <Card padding="lg">
           <Button variant="filled">Continue</Button>
           <Button variant="light">Cancel</Button>

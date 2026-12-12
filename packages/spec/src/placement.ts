@@ -1,5 +1,8 @@
 import type { Catalog, ComponentDef } from '@screen-builder/catalog';
+import { componentDef, STACK } from './builtins.ts';
 import type { IssueCode } from './issues.ts';
+import { type Container, findNode } from './tree.ts';
+import type { Spec } from './types.ts';
 
 /** Where an item is placed: in a region, or in a slot of a component. */
 export type Placement =
@@ -38,7 +41,7 @@ export function placementProblems(
   if (!('parent' in placement)) {
     return problems;
   }
-  const parentDef = catalog.components[placement.parent];
+  const parentDef = componentDef(catalog, placement.parent);
   const slot = parentDef?.slots[placement.slot];
   const accepted = slot && typeof slot.accepts === 'object' ? slot.accepts.components : undefined;
   const allowed = accepted ?? parentDef?.containment?.children;
@@ -57,4 +60,20 @@ export function placementProblems(
     });
   }
   return problems;
+}
+
+/**
+ * The placement for something put into a container, looking through built-in stacks: a stack holds what
+ * the component around it holds, so the nearest parent that isn't a stack decides. Undefined when the
+ * container's node doesn't exist.
+ */
+export function placementAt(spec: Spec, container: Container): Placement | undefined {
+  let current = container;
+  for (;;) {
+    if ('region' in current) return { region: current.region };
+    const found = findNode(spec, current.nodeId);
+    if (!found) return undefined;
+    if (found.node.component !== STACK) return { parent: found.node.component, slot: current.slot };
+    current = found.container;
+  }
 }

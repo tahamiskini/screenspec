@@ -1,3 +1,5 @@
+import { STACK } from './builtins.ts';
+import type { Placement } from './placement.ts';
 import { isNode, type SlotItem, type Spec, type SpecNode } from './types.ts';
 
 /** Where an item sits in the tree. */
@@ -9,6 +11,11 @@ export interface WalkContext {
   /** Region name for items in a region, slot name for items in a node. */
   readonly container: string;
   readonly index: number;
+  /**
+   * Where the item goes as far as containment is concerned: the region, or the nearest parent that isn't a
+   * built-in `@stack` and its slot. The children of a stack are placed as the stack itself is.
+   */
+  readonly placement: Placement;
 }
 
 export interface SpecVisitor {
@@ -19,7 +26,7 @@ export interface SpecVisitor {
 /** Visits every text and node in reading order: regions, then each node's slots depth first. */
 export function walkSpec(spec: Spec, visitor: SpecVisitor): void {
   for (const [region, items] of Object.entries(spec.regions)) {
-    walkItems(items, `regions.${region}`, null, region, visitor);
+    walkItems(items, `regions.${region}`, null, region, { region }, visitor);
   }
 }
 
@@ -28,17 +35,19 @@ function walkItems(
   basePath: string,
   parent: SpecNode | null,
   container: string,
+  placement: Placement,
   visitor: SpecVisitor,
 ): void {
   items.forEach((item, index) => {
-    const ctx = { path: `${basePath}[${index}]`, parent, container, index };
+    const ctx = { path: `${basePath}[${index}]`, parent, container, index, placement };
     if (!isNode(item)) {
       visitor.text?.(item, ctx);
       return;
     }
     visitor.node?.(item, ctx);
     for (const [slot, children] of Object.entries(item.slots ?? {})) {
-      walkItems(children, `${ctx.path}.slots.${slot}`, item, slot, visitor);
+      const inside = item.component === STACK ? placement : { parent: item.component, slot };
+      walkItems(children, `${ctx.path}.slots.${slot}`, item, slot, inside, visitor);
     }
   });
 }

@@ -11,13 +11,38 @@ export function MixedScreen() {
         display: 'grid',
         gridTemplateAreas: '"header header" "sidebar main"',
         gridTemplateColumns: '240px minmax(0, 1fr)',
+        gap: 12,
       }}
     >
-      <header style={{ gridArea: 'header' }}>
+      <header
+        style={{
+          gridArea: 'header',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+          padding: 16,
+        }}
+      >
         <Title order={1}>Mixed</Title>
       </header>
-      <aside style={{ gridArea: 'sidebar' }} />
-      <main style={{ gridArea: 'main' }}>
+      <aside
+        style={{
+          gridArea: 'sidebar',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+          padding: 16,
+        }}
+      />
+      <main
+        style={{
+          gridArea: 'main',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+          padding: 16,
+        }}
+      >
         <Card>
           Intro text
           <Button

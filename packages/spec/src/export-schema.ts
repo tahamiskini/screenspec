@@ -5,6 +5,7 @@ import {
   type SlotDef,
   type TypeNode,
 } from '@screen-builder/catalog';
+import { withBuiltins } from './builtins.ts';
 import { LAYOUTS } from './layouts.ts';
 
 /** A JSON Schema document or subschema (draft 2020-12). */
@@ -15,7 +16,8 @@ export type JsonSchema = { readonly [key: string]: unknown } | boolean;
  * validator. It accepts and rejects the same specs as `validate`, except for what JSON Schema can't say:
  * containment rules (allowed parents, a parent's allowed children) and duplicate ids.
  */
-export function toJsonSchema(catalog: Catalog): { readonly [key: string]: unknown } {
+export function toJsonSchema(own: Catalog): { readonly [key: string]: unknown } {
+  const catalog = withBuiltins(own);
   const { name, version } = catalog.designSystem;
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',

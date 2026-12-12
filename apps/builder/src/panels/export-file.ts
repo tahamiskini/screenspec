@@ -1,3 +1,4 @@
+import type { StackEmitter } from '@screen-builder/catalog';
 import { SCREEN_NAME } from '@screen-builder/screens-store/browser';
 import {
   type ImportTable,
@@ -25,6 +26,8 @@ export interface ExportInput {
   readonly screenName: string;
   /** How to import each component, from the design system's component map (`componentMap.components`). */
   readonly imports: ImportTable;
+  /** How the design system writes a `@stack` (`componentMap.stack`). Absent: a `div` with an inline style. */
+  readonly stack?: StackEmitter | undefined;
 }
 
 /** An export ready to download. */
@@ -61,7 +64,7 @@ export function exportFile(format: ExportFormat, input: ExportInput): ExportedFi
     case 'tsx':
       return {
         filename: `${base}.tsx`,
-        text: toTsx(input.spec, input.imports),
+        text: toTsx(input.spec, input.imports, input.stack),
         mimeType: 'text/plain',
       };
     case 'json':

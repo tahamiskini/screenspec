@@ -1,6 +1,7 @@
 import type { Catalog, ComponentMap } from '@screen-builder/catalog';
 import { createSpec, type Spec, SUPPORTED_IR_VERSION } from '@screen-builder/spec';
 import type { ElementType } from 'react';
+import { withBuiltinParts } from './canvas/builtin-parts.tsx';
 
 /** What a design system's component map module gives the builder, loaded lazily (ADR 27). */
 export interface MapModule {
@@ -108,8 +109,7 @@ export function createDesignSystemSource(options: {
       }
       return {
         id,
-        catalog: catalog as Catalog,
-        componentMap: map.componentMap,
+        ...withBuiltinParts({ catalog: catalog as Catalog, componentMap: map.componentMap }),
         frameCss: map.frameCss,
         installedVersion: newest.get(name) ?? version,
       };

@@ -383,3 +383,102 @@ describe('a drop in the editor store', () => {
     expect(cells('n7')).toEqual(['n8', 'n9']);
   });
 });
+
+describe('dropTarget into a stack', () => {
+  /** main: Card n1 › Stack n2 (Button n3, Button n4 in a row), the stack inside a card. */
+  function stackInCard(): { spec: Spec; geometry: DropGeometry } {
+    const button = (id: string) => ({ id, component: 'Button', slots: { children: ['Go'] } });
+    const spec: Spec = {
+      ...emptySpec(),
+      regions: {
+        main: [
+          {
+            id: 'n1',
+            component: 'Card',
+            slots: {
+              children: [
+                {
+                  id: 'n2',
+                  component: '@stack',
+                  props: { direction: 'row' },
+                  slots: { children: [button('n3'), button('n4')] },
+                },
+              ],
+            },
+          },
+        ],
+        header: [],
+      },
+    };
+    return {
+      spec,
+      geometry: {
+        regions: new Map([['main', rect(0, 0, 400, 400)]]),
+        nodes: new Map([
+          ['n1', rect(10, 10, 380, 100)],
+          ['n2', rect(20, 20, 360, 40)],
+          ['n3', rect(20, 20, 60, 30)],
+          ['n4', rect(100, 20, 60, 30)],
+        ]),
+      },
+    };
+  }
+
+  it('drops a new component into the stack, at the position along its row', () => {
+    const { spec, geometry } = stackInCard();
+    expect(
+      landing(dropTarget(spec, mantine.catalog, newButton, { x: 90, y: 30 }, geometry)),
+    ).toEqual({
+      node: 'n2',
+      slot: 'children',
+      index: 1,
+    });
+  });
+
+  it('drops after the last item in the stack when the pointer is past it', () => {
+    const { spec, geometry } = stackInCard();
+    expect(
+      landing(dropTarget(spec, mantine.catalog, newButton, { x: 300, y: 30 }, geometry)),
+    ).toEqual({
+      node: 'n2',
+      slot: 'children',
+      index: 2,
+    });
+  });
+
+  it('moves a node out of the stack into the card around it', () => {
+    const { spec, geometry } = stackInCard();
+    const dragged: Dragged = { kind: 'move', nodeId: 'n3' };
+    // Over the card but below the stack
+    const target = dropTarget(spec, mantine.catalog, dragged, { x: 200, y: 90 }, geometry);
+    expect(landing(target)).toEqual({ node: 'n1', slot: 'children', index: 1 });
+    const spec2 = applyCommand(
+      spec,
+      dropCommand(spec, mantine, dragged, target as Extract<DropTarget, { valid: true }>) ?? {
+        type: 'batch',
+        commands: [],
+      },
+    );
+    expect(findNode(spec2, 'n3')?.container).toEqual({ nodeId: 'n1', slot: 'children' });
+    expect(validate(spec2, mantine.catalog)).toEqual([]);
+  });
+
+  it('refuses a component the card around the stack does not take, even through the stack', () => {
+    const { spec, geometry } = stackInCard();
+    const row: Dragged = { kind: 'new', component: 'TableTr' };
+    const target = dropTarget(spec, mantine.catalog, row, { x: 90, y: 30 }, geometry);
+    expect(target?.valid).toBe(false);
+  });
+
+  it('does not let a stack be dropped inside itself', () => {
+    const { spec, geometry } = stackInCard();
+    const target = dropTarget(
+      spec,
+      mantine.catalog,
+      { kind: 'move', nodeId: 'n2' },
+      { x: 90, y: 30 },
+      geometry,
+    );
+    expect(landing(target)).toEqual({ node: 'n1', slot: 'children', index: 0 });
+  });
+});

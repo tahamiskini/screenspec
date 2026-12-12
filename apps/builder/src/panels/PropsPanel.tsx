@@ -1,5 +1,10 @@
 import type { PropDef, PropDefault } from '@screen-builder/catalog';
-import type { PropValue, SlotItem, SpecIssue } from '@screen-builder/spec';
+import {
+  componentLabel,
+  type PropValue,
+  type SlotItem,
+  type SpecIssue,
+} from '@screen-builder/spec';
 import { IconArrowDown, IconArrowUp, IconPlus, IconTrash } from '@tabler/icons-react';
 import { memo } from 'react';
 import { useDesignSystem } from '../design-system-context.tsx';
@@ -97,7 +102,7 @@ function NodePanel({ id }: { id: string }) {
 
   return (
     <div className="pb-4">
-      <PanelHead title={def.name} subtitle={`${id} · in ${panel.where}`}>
+      <PanelHead title={componentLabel(def.name)} subtitle={`${id} · in ${panel.where}`}>
         <IconAction
           label="Move up"
           onClick={() => run({ type: 'shiftNode', nodeId: id, delta: -1 })}

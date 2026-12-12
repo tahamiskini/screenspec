@@ -21,13 +21,30 @@ export function TeamMembersScreen() {
         display: 'grid',
         gridTemplateAreas: '"header header" "sidebar main"',
         gridTemplateColumns: '240px minmax(0, 1fr)',
+        gap: 12,
       }}
     >
-      <header style={{ gridArea: 'header' }}>
+      <header
+        style={{
+          gridArea: 'header',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+          padding: 16,
+        }}
+      >
         <Title order={2}>Team members</Title>
         <Text size="sm">Invite people and choose what they can change.</Text>
       </header>
-      <aside style={{ gridArea: 'sidebar' }}>
+      <aside
+        style={{
+          gridArea: 'sidebar',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+          padding: 16,
+        }}
+      >
         <Card padding="lg" withBorder>
           <Title order={4}>Invite someone</Title>
           <TextInput placeholder="Ada Lovelace" required label="Full name" />
@@ -42,7 +59,15 @@ export function TeamMembersScreen() {
           <Button fullWidth>Send invite</Button>
         </Card>
       </aside>
-      <main style={{ gridArea: 'main' }}>
+      <main
+        style={{
+          gridArea: 'main',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+          padding: 16,
+        }}
+      >
         <Card withBorder>
           <Table highlightOnHover striped>
             <Table.Thead>
@@ -71,7 +96,7 @@ export function TeamMembersScreen() {
                 <Table.Td>Alan Turing</Table.Td>
                 <Table.Td>Viewer</Table.Td>
                 <Table.Td>
-                  <Badge color="yellow" variant="light">Invited</Badge>
+                  <Badge color="yellow" size="sm" variant="light">Invited</Badge>
                 </Table.Td>
               </Table.Tr>
             </Table.Tbody>

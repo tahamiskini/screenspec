@@ -1,9 +1,23 @@
-import type { ImportRef } from '@screen-builder/catalog';
-import { LAYOUTS } from './layouts.ts';
+import type { ImportRef, StackElement, StackEmitter, StackSettings } from '@screen-builder/catalog';
+import { STACK, stackSettings } from './builtins.ts';
+import { LAYOUTS, regionSpacing } from './layouts.ts';
 import { isNode, type PropValue, type SlotItem, type Spec, type SpecNode } from './types.ts';
 
 /** How to import each component, by catalog name. A component map's `components` fits this shape. */
-export type ImportTable = Readonly<Record<string, { readonly import: ImportRef }>>;
+export type ImportTable = Readonly<
+  Record<
+    string,
+    {
+      readonly import: ImportRef;
+      /**
+       * Whether the component flows inline (a button) rather than filling the width, as in the component
+       * map. Inline items directly in a region are written with `alignSelf: 'flex-start'`, like the canvas
+       * shows them. Absent means not inline.
+       */
+      readonly inline?: boolean | ((props: Readonly<Record<string, unknown>>) => boolean);
+    }
+  >
+>;
 
 const WIDTH = 100;
 
@@ -16,15 +30,19 @@ const REGION_ELEMENTS: Readonly<Record<string, string>> = {
 };
 
 /**
- * A screen as a React component file: real imports from the component map, the layout as a plain CSS grid,
+ * A screen as a React component file: real imports from the component map, the layout as a plain CSS grid
+ * (with the same gap between regions as the canvas),
  * and each node as JSX with its props. Events, data and routing are left for the developer or agent to
  * connect. The same input always gives the same file. A component missing from `imports` becomes a comment.
+ * Each region is a flex column with the layout's gap and padding, as on the canvas. A `@stack` is written
+ * by `stack` (the design system's own idiom, from its component map), or as a `div` with an inline style.
  */
-export function toTsx(spec: Spec, imports: ImportTable): string {
+export function toTsx(spec: Spec, imports: ImportTable, stack?: StackEmitter): string {
   const used = new Map<string, Set<string>>();
-  const printer: Printer = { imports, used };
+  const printer: Printer = { imports, used, stack };
   const name = componentName(spec.name);
   const { areas, columns, regions } = grid(spec);
+  const spacing = regionSpacing(spec.layout);
 
   const body = [
     '    <div',
@@ -32,9 +50,12 @@ export function toTsx(spec: Spec, imports: ImportTable): string {
     "        display: 'grid',",
     `        gridTemplateAreas: ${js(areas)},`,
     `        gridTemplateColumns: ${js(columns)},`,
+    `        gap: ${spacing.gap},`,
     '      }}',
     '    >',
-    ...regions.flatMap((region) => regionLines(printer, region, spec.regions[region] ?? [])),
+    ...regions.flatMap((region) =>
+      regionLines(printer, region, spec.regions[region] ?? [], spacing),
+    ),
     '    </div>',
   ];
 
@@ -56,6 +77,7 @@ export function toTsx(spec: Spec, imports: ImportTable): string {
 
 interface Printer {
   readonly imports: ImportTable;
+  readonly stack: StackEmitter | undefined;
   /** Import names used so far, by module. */
   readonly used: Map<string, Set<string>>;
 }
@@ -72,31 +94,48 @@ function grid(spec: Spec): { areas: string; columns: string; regions: readonly s
   };
 }
 
-function regionLines(printer: Printer, region: string, items: readonly SlotItem[]): string[] {
+function regionLines(
+  printer: Printer,
+  region: string,
+  items: readonly SlotItem[],
+  { gap, padding }: { gap: number; padding: number },
+): string[] {
   const tag = REGION_ELEMENTS[region] ?? 'div';
-  const open = `${tag} style={{ gridArea: ${js(region)} }}`;
-  if (items.length === 0) return [`      <${open} />`];
+  const style = [
+    `      <${tag}`,
+    '        style={{',
+    `          gridArea: ${js(region)},`,
+    "          display: 'flex',",
+    "          flexDirection: 'column',",
+    `          gap: ${gap},`,
+    `          padding: ${padding},`,
+    '        }}',
+  ];
+  if (items.length === 0) return [...style, '      />'];
   return [
-    `      <${open}>`,
-    ...items.flatMap((item) => itemLines(printer, item, 8)),
+    ...style,
+    '      >',
+    ...items.flatMap((item) => itemLines(printer, item, 8, true)),
     `      </${tag}>`,
   ];
 }
 
-function itemLines(printer: Printer, item: SlotItem, indent: number): string[] {
-  return isNode(item) ? nodeLines(printer, item, indent) : [`${pad(indent)}${jsxText(item)}`];
+/** `inRegion`: the item sits directly in a region, which is a flex column that stretches its items. */
+function itemLines(printer: Printer, item: SlotItem, indent: number, inRegion = false): string[] {
+  return isNode(item)
+    ? nodeLines(printer, item, indent, inRegion)
+    : [`${pad(indent)}${jsxText(item)}`];
 }
 
-function nodeLines(printer: Printer, node: SpecNode, indent: number): string[] {
-  const tag = use(printer, node.component);
-  if (!tag) return [`${pad(indent)}{/* ${comment(node.component)} is not in the component map */}`];
-
-  const attributes = [
-    ...Object.entries(node.props ?? {}).map(([name, value]) => propAttribute(name, value)),
-    ...Object.entries(node.slots ?? {})
-      .filter(([slot]) => slot !== 'children')
-      .map(([slot, items]) => slotAttribute(printer, slot, items)),
-  ];
+function nodeLines(printer: Printer, node: SpecNode, indent: number, inRegion = false): string[] {
+  const element = elementFor(printer, node);
+  if (!element) {
+    return [`${pad(indent)}{/* ${comment(node.component)} is not in the component map */}`];
+  }
+  const { tag } = element;
+  // The canvas keeps inline components (buttons) at their own width in a region, and stretches the rest.
+  const inline = inRegion && isInline(printer.imports[node.component], node);
+  const attributes = [...element.attributes, ...(inline ? [FLEX_START] : [])];
   const children = node.slots?.children ?? [];
   const head = [tag, ...attributes].join(' ');
   const at = pad(indent);
@@ -116,6 +155,50 @@ function nodeLines(printer: Printer, node: SpecNode, indent: number): string[] {
     ...children.flatMap((item) => itemLines(printer, item, indent + 2)),
     `${at}</${tag}>`,
   ];
+}
+
+const FLEX_START = "style={{ alignSelf: 'flex-start' }}";
+
+function isInline(entry: ImportTable[string] | undefined, node: SpecNode): boolean {
+  const inline = entry?.inline;
+  return typeof inline === 'function' ? inline(node.props ?? {}) : (inline ?? false);
+}
+
+/** The tag and attributes a node is written with, or undefined when the component map doesn't have it. */
+function elementFor(
+  printer: Printer,
+  node: SpecNode,
+): { tag: string; attributes: string[] } | undefined {
+  if (node.component === STACK) {
+    const { tag, attributes, imports } = (printer.stack ?? divStack)(stackSettings(node.props));
+    for (const ref of imports ?? []) addImport(printer, ref);
+    return { tag, attributes: [...attributes] };
+  }
+  const tag = use(printer, node.component);
+  if (!tag) return undefined;
+  return {
+    tag,
+    attributes: [
+      ...Object.entries(node.props ?? {}).map(([name, value]) => propAttribute(name, value)),
+      ...Object.entries(node.slots ?? {})
+        .filter(([slot]) => slot !== 'children')
+        .map(([slot, items]) => slotAttribute(printer, slot, items)),
+    ],
+  };
+}
+
+const ALIGN_ITEMS = { stretch: 'stretch', start: 'flex-start', center: 'center', end: 'flex-end' };
+
+/** A stack for a design system without a `stack` emitter: a `div` that is a flex box. */
+function divStack({ direction, gap, align, wrap }: StackSettings): StackElement {
+  const style = [
+    "display: 'flex'",
+    `flexDirection: '${direction}'`,
+    ...(gap > 0 ? [`gap: ${gap}`] : []),
+    ...(align === 'stretch' ? [] : [`alignItems: '${ALIGN_ITEMS[align]}'`]),
+    ...(wrap && direction === 'row' ? ["flexWrap: 'wrap'"] : []),
+  ];
+  return { tag: 'div', attributes: [`style={{ ${style.join(', ')} }}`] };
 }
 
 /** An opening tag with one attribute per line, without its closing `>` or `/>`. */
@@ -165,7 +248,10 @@ function propertyKey(key: string): string {
 /** Records the import a component needs and returns how to write it, e.g. "Table.Thead". */
 function use(printer: Printer, component: string): string | undefined {
   const ref = printer.imports[component]?.import;
-  if (!ref) return undefined;
+  return ref ? addImport(printer, ref) : undefined;
+}
+
+function addImport(printer: Printer, ref: ImportRef): string {
   const names = printer.used.get(ref.from) ?? new Set<string>();
   printer.used.set(ref.from, names.add(ref.name));
   return ref.member ? `${ref.name}.${ref.member}` : ref.name;

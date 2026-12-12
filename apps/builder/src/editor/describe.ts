@@ -1,4 +1,4 @@
-import { type Container, findNode, type Spec } from '@screen-builder/spec';
+import { type Container, componentLabel, findNode, type Spec } from '@screen-builder/spec';
 import type { InsertTarget } from './new-node.ts';
 
 /** "Card n2", or "region main", for showing where something sits. */
@@ -7,7 +7,7 @@ export function describeContainer(spec: Spec, container: Container): string {
     return `region ${container.region}`;
   }
   const parent = findNode(spec, container.nodeId)?.node;
-  const name = `${parent?.component ?? 'node'} ${container.nodeId}`;
+  const name = `${parent ? componentLabel(parent.component) : 'node'} ${container.nodeId}`;
   return container.slot === 'children' ? name : `${name} · ${container.slot}`;
 }
 
@@ -22,7 +22,7 @@ export function describeTarget(spec: Spec, target: InsertTarget): string {
       : findNode(spec, target.container.nodeId)?.node.slots?.[target.container.slot];
   const before = items?.[target.index - 1];
   return before && typeof before !== 'string'
-    ? `After ${before.component} ${before.id ?? ''}`.trim()
+    ? `After ${componentLabel(before.component)} ${before.id ?? ''}`.trim()
     : `In ${describeContainer(spec, target.container)}`;
 }
 

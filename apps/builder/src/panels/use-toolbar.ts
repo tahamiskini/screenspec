@@ -118,8 +118,9 @@ export function useToolbar() {
 
   function download(format: ExportFormat) {
     const { spec, issues, screenName } = store.getState();
-    const imports = 'componentMap' in designSystem ? designSystem.componentMap.components : {};
-    downloadText(exportFile(format, { spec, issues, screenName, imports }));
+    const map = 'componentMap' in designSystem ? designSystem.componentMap : undefined;
+    const imports = map?.components ?? {};
+    downloadText(exportFile(format, { spec, issues, screenName, imports, stack: map?.stack }));
   }
 
   return {

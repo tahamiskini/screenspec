@@ -41,6 +41,21 @@ const draft: Spec = {
   },
 };
 
+const spaced: Spec = {
+  ...login,
+  name: 'Spaced',
+  regions: {
+    main: [
+      {
+        id: 'n1',
+        component: '@stack',
+        props: { gap: 'sm' },
+        slots: { children: [{ id: 'n2', component: 'Button', slots: { children: ['Go'] } }] },
+      },
+    ],
+  },
+};
+
 interface ConnectOptions {
   readonly catalogs?: readonly Catalog[];
   readonly files?: Record<string, string>;
@@ -129,6 +144,19 @@ describe('MCP server', () => {
     );
   });
 
+  it('describes a stack in Markdown and writes it as a div in TSX (the server has no component map)', async () => {
+    const { call, callText } = await connect({
+      files: { login: JSON.stringify(login), spaced: JSON.stringify(spaced) },
+    });
+    expect((await call('get_screen', { name: 'spaced' })).data.issues).toEqual([]);
+    expect(await callText('get_screen', { name: 'spaced', format: 'markdown' })).toContain(
+      '- **@stack** `gap="sm"` (a vertical stack, 8px gap)',
+    );
+    expect(await callText('get_screen', { name: 'spaced', format: 'tsx' })).toContain(
+      "<div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>",
+    );
+  });
+
   it('returns a screen as TSX with the real imports', async () => {
     const { callText } = await connect();
     const tsx = await callText('get_screen', { name: 'login', format: 'tsx' });
@@ -158,6 +186,7 @@ describe('MCP server', () => {
     const { call } = await connect();
     const { data } = await call('list_components');
     expect(data.map((component: { name: string }) => component.name).sort()).toEqual([
+      '@stack',
       'Badge',
       'Button',
       'Card',
@@ -181,6 +210,11 @@ describe('MCP server', () => {
         slots: expect.arrayContaining(['children']),
       }),
     );
+  });
+
+  it('mentions @stack in the server instructions', async () => {
+    const { client } = await connect();
+    expect(client.getInstructions()).toContain('@stack');
   });
 
   it('describes a compound part with its dotted import and containment', async () => {
@@ -335,6 +369,21 @@ describe('MCP server with several design systems', () => {
     expect(data.designSystem).toBe(designSystem.includes('@') ? designSystem : 'acme@1.0.0');
   });
 
+  it.each([['mantine'], ['acme']])('describes @stack for %s alike', async (designSystem) => {
+    const { call } = await both();
+    const { isError, data } = await call('get_component', { name: '@stack', designSystem });
+    expect(isError).toBe(false);
+    expect(data.name).toBe('@stack');
+    expect(data.category).toBe('Layout');
+    expect(data.props.gap).toEqual(
+      expect.objectContaining({ values: ['none', 'xs', 'sm', 'md', 'lg', 'xl'], default: 'md' }),
+    );
+    expect(data.props.direction.values).toEqual(['column', 'row']);
+    expect(data.props.wrap.type).toBe('boolean');
+    expect(data.slots.children.accepts).toBe('any');
+    expect(data.import).toContain('built in');
+  });
+
   it('lists the components of the chosen design system only', async () => {
     const { call } = await both();
     const { data } = await call('list_components', { designSystem: 'acme' });
@@ -342,6 +391,7 @@ describe('MCP server with several design systems', () => {
       'Panel',
       'Heading',
       'Chip',
+      '@stack',
     ]);
   });
 
@@ -350,7 +400,7 @@ describe('MCP server with several design systems', () => {
     const { isError, data } = await call('get_component', { name: 'Button', designSystem: 'acme' });
     expect(isError).toBe(true);
     expect(data.code).toBe('unknown_component');
-    expect(data.message).toContain('Components: Panel, Heading, Chip.');
+    expect(data.message).toContain('Components: Panel, Heading, Chip, @stack.');
   });
 
   it('rejects a design system that is not loaded, listing the ones that are', async () => {

@@ -2,7 +2,7 @@ import { applyCommand, findNode, type Spec, validate } from '@screen-builder/spe
 import { describe, expect, it } from 'vitest';
 import { catalog, emptySpec, mantine } from '../testing/mantine.ts';
 import type { Selection } from './editor-store.ts';
-import { addCommand, insertTarget, newNode, whyNotHere } from './new-node.ts';
+import { addCommand, insertTarget, newNode, whyNotAt, whyNotHere } from './new-node.ts';
 
 /** Adds a component where a click would, and returns the new spec and the node's id. */
 function add(spec: Spec, component: string, selection: Selection = null) {
@@ -160,5 +160,50 @@ describe('addCommand', () => {
 
   it('is a single addNode for components without a header counterpart', () => {
     expect(addCommand(table, mantine, null, 'Button').type).toBe('addNode');
+  });
+});
+
+describe('@stack', () => {
+  /** Like `add`, with the catalog that has `@stack`. */
+  const addStacked = (spec: Spec, component: string, selection: Selection = null) => {
+    const node = newNode(spec, mantine, component);
+    const target = insertTarget(spec, mantine.catalog, selection, component);
+    return { spec: applyCommand(spec, { type: 'addNode', node, ...target }), id: node.id ?? '' };
+  };
+  const stacked = () => {
+    const first = addStacked(emptySpec(), 'Card');
+    const second = addStacked(first.spec, '@stack', select(first.id));
+    return { ...second, card: first.id };
+  };
+
+  it('is added like a component, with its props visible, and is valid', () => {
+    const { spec, id } = addStacked(emptySpec(), '@stack');
+    expect(findNode(spec, id)?.node).toMatchObject({
+      component: '@stack',
+      props: { direction: 'column', gap: 'md', align: 'stretch' },
+    });
+    expect(validate(spec, mantine.catalog)).toEqual([]);
+  });
+
+  it('takes what is added next when it is selected, instead of the next one going after it', () => {
+    const { spec, id } = stacked();
+    const button = addStacked(spec, 'Button', select(id));
+    expect(findNode(button.spec, button.id)?.container).toEqual({ nodeId: id, slot: 'children' });
+    expect(validate(button.spec, mantine.catalog)).toEqual([]);
+  });
+
+  it('is judged by the component around it: a table row does not fit in a stack in a card', () => {
+    const { spec, id } = stacked();
+    expect(whyNotHere(spec, mantine.catalog, select(id), 'TableTr')).toMatch(
+      /TableTr must be placed directly inside/,
+    );
+    expect(whyNotHere(spec, mantine.catalog, select(id), 'Button')).toBeUndefined();
+  });
+
+  it('does not fit where the slot lists what it accepts, such as a table', () => {
+    const table = add(emptySpec(), 'Table').spec;
+    expect(
+      whyNotAt(table, mantine.catalog, { container: { nodeId: 'n1', slot: 'children' } }, '@stack'),
+    ).toMatch(/Table\.children can't contain @stack/);
   });
 });

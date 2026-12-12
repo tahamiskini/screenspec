@@ -3,6 +3,19 @@ import { IR_VERSION } from '@screen-builder/catalog';
 /** The catalog IR version this spec package was written against. */
 export const SUPPORTED_IR_VERSION = IR_VERSION;
 
+export type { StackGap } from './builtins.ts';
+export {
+  BUILTIN_COMPONENTS,
+  componentDef,
+  componentLabel,
+  describeStack,
+  isBuiltinName,
+  STACK,
+  STACK_DEF,
+  STACK_GAPS,
+  stackSettings,
+  withBuiltins,
+} from './builtins.ts';
 export { catalogImports, componentImport } from './catalog-imports.ts';
 export { checkShape, isSpecShape } from './check-shape.ts';
 export { acceptsValue, allowedValues } from './check-value.ts';
@@ -17,9 +30,9 @@ export type { ImportTable } from './export-tsx.ts';
 export { toTsx } from './export-tsx.ts';
 export type { IssueCode, SpecIssue } from './issues.ts';
 export type { Layout } from './layouts.ts';
-export { LAYOUTS } from './layouts.ts';
+export { LAYOUTS, regionSpacing } from './layouts.ts';
 export type { Placement, PlacementProblem } from './placement.ts';
-export { placementProblems } from './placement.ts';
+export { placementAt, placementProblems } from './placement.ts';
 export { closest, editDistance } from './suggest.ts';
 export type { Container, FoundNode } from './tree.ts';
 export {

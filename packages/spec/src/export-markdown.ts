@@ -1,5 +1,6 @@
+import { describeStack, STACK } from './builtins.ts';
 import type { SpecIssue } from './issues.ts';
-import { LAYOUTS } from './layouts.ts';
+import { LAYOUTS, regionSpacing } from './layouts.ts';
 import { isNode, type PropValue, type SlotItem, type Spec, type SpecNode } from './types.ts';
 
 /**
@@ -8,10 +9,13 @@ import { isNode, type PropValue, type SlotItem, type Spec, type SpecNode } from 
  * Pass the spec's current issues (from `validate`). The same input always gives the same text.
  */
 export function toMarkdown(spec: Spec, issues: readonly SpecIssue[]): string {
+  const { gap, padding } = regionSpacing(spec.layout);
   const lines = [
     `# ${spec.name}`,
     '',
     `${spec.designSystem.name} ${spec.designSystem.version} · layout ${spec.layout}`,
+    '',
+    `Each region stacks its items in a column with a ${gap}px gap and ${padding}px padding.`,
   ];
   for (const region of regionOrder(spec)) {
     const items = spec.regions[region] ?? [];
@@ -37,7 +41,11 @@ function itemLines(items: readonly SlotItem[], depth: number): string[] {
 
 function nodeLines(node: SpecNode, depth: number): string[] {
   const props = Object.entries(node.props ?? {}).map(([name, value]) => attribute(name, value));
-  const head = [`**${node.component}**`, ...(props.length > 0 ? [`\`${props.join(' ')}\``] : [])];
+  const head = [
+    `**${node.component}**`,
+    ...(props.length > 0 ? [`\`${props.join(' ')}\``] : []),
+    ...(node.component === STACK ? [`(${describeStack(node.props)})`] : []),
+  ];
   const slots = Object.entries(node.slots ?? {});
   const [onlySlot] = slots;
   // A node whose only content is one text child reads best on one line, like <Button>Save</Button>

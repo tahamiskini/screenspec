@@ -25,6 +25,9 @@ export interface ServerOptions {
 const FLOW =
   'Flow: list_screens → get_screen → get_component for anything unfamiliar → write the code → validate_spec on any spec you changed.';
 
+const STACKS =
+  'A component named @stack is a built-in spacing container in every design system (e.g. a vertical stack, 16px gap): get_component describes it.';
+
 /** The MCP server with its five read-only tools. Transport-free, so tests can use an in-memory client. */
 export function createServer({ catalogs, store, version = '0.0.0' }: ServerOptions): McpServer {
   const ds = describeCatalogs(catalogs);
@@ -34,8 +37,8 @@ export function createServer({ catalogs, store, version = '0.0.0' }: ServerOptio
     { name: 'screen-builder', version },
     {
       instructions: several
-        ? `Screens designed in Screen Builder with components of several design systems: ${ds}. Each screen names its design system (list_screens, get_screen); pass it as designSystem to list_components and get_component. ${FLOW}`
-        : `Screens designed in Screen Builder with ${ds} components, ready to implement. ${FLOW}`,
+        ? `Screens designed in Screen Builder with components of several design systems: ${ds}. Each screen names its design system (list_screens, get_screen); pass it as designSystem to list_components and get_component. ${STACKS} ${FLOW}`
+        : `Screens designed in Screen Builder with ${ds} components, ready to implement. ${STACKS} ${FLOW}`,
     },
   );
   const readOnly = { readOnlyHint: true, openWorldHint: false } as const;
@@ -60,7 +63,7 @@ export function createServer({ catalogs, store, version = '0.0.0' }: ServerOptio
     'get_screen',
     {
       title: 'Get a screen',
-      description: `Returns one saved screen, plus any issues it has. As JSON (the default) the spec is a tree of components of the design system the spec names (${ds}): regions of the layout hold nodes, and each node has a component, props and slots (text or child nodes). As Markdown it is the same tree as a short nested list, easier to read. As TSX it is a starting React component with the real imports and the layout as a CSS grid; events, data and routing are left to connect. Implement it with these exact components and props.`,
+      description: `Returns one saved screen, plus any issues it has. As JSON (the default) the spec is a tree of components of the design system the spec names (${ds}): regions of the layout hold nodes, and each node has a component, props and slots (text or child nodes). As Markdown it is the same tree as a short nested list, easier to read, and it describes each @stack in words ("a vertical stack, 16px gap"). As TSX it is a starting React component with the real imports and the layout as a CSS grid; events, data and routing are left to connect. Implement it with these exact components and props.`,
       inputSchema: {
         name: z.string().describe('File name from list_screens, e.g. "login"'),
         format: z
@@ -95,7 +98,7 @@ export function createServer({ catalogs, store, version = '0.0.0' }: ServerOptio
     'list_components',
     {
       title: 'List components',
-      description: `Lists the components a screen may use (${ds}), with a one-line description and slot names. Use get_component for props.`,
+      description: `Lists the components a screen may use (${ds}), with a one-line description and slot names, plus the built-in @stack that spaces other components. Use get_component for props.`,
       inputSchema: { designSystem },
       annotations: readOnly,
     },

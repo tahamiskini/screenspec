@@ -14,7 +14,15 @@ import {
   type ScreensStore,
   type StoreError,
 } from '@screen-builder/screens-store';
-import { allowedValues, closest, componentImport, type SpecIssue } from '@screen-builder/spec';
+import {
+  allowedValues,
+  BUILTIN_COMPONENTS,
+  closest,
+  componentDef,
+  componentImport,
+  type SpecIssue,
+  withBuiltins,
+} from '@screen-builder/spec';
 import { catalogId, type DesignSystemError, findCatalog } from './catalog-set.ts';
 
 /** An expected problem with a tool call, written for the agent to fix in one try. */
@@ -60,6 +68,10 @@ export interface ComponentDetails {
   readonly examples: ComponentDef['examples'];
 }
 
+const BUILTIN_IMPORT = 'Nothing to import: it is built in, and the same in every design system.';
+const BUILTIN_ELEMENT =
+  "Your design system's own flex layout, with the exact pixel gap: Mantine Stack (column) or Group (row), a div with Tailwind flex and gap classes in shadcn/ui, or else a div with display: flex and gap.";
+
 export async function listScreens(store: ScreensStore): Promise<ScreenSummary[]> {
   return store.list();
 }
@@ -80,8 +92,9 @@ export async function getScreen(
   });
 }
 
+/** The catalog's components, then the built-in ones (`@stack`) that every design system has. */
 export function listComponents(catalog: Catalog): ComponentSummary[] {
-  return Object.values(catalog.components).map((component) => ({
+  return Object.values(withBuiltins(catalog).components).map((component) => ({
     name: component.name,
     ...(component.category && { category: component.category }),
     ...(component.description && { description: firstSentence(component.description) }),
@@ -90,20 +103,21 @@ export function listComponents(catalog: Catalog): ComponentSummary[] {
 }
 
 export function getComponent(catalog: Catalog, name: string): Result<ComponentDetails, ToolError> {
-  const component = catalog.components[name];
+  const component = componentDef(catalog, name);
   if (!component) {
-    const names = Object.keys(catalog.components);
+    const names = Object.keys(withBuiltins(catalog).components);
     const guess = closest(name, names);
     return err({
       code: 'unknown_component',
       message: `There is no component "${name}" in ${catalog.designSystem.name}. ${guess ? `Did you mean "${guess}"? ` : ''}Components: ${names.join(', ')}.`,
     });
   }
+  const builtin = name in BUILTIN_COMPONENTS;
   return ok({
     name: component.name,
     designSystem: catalogId(catalog),
-    import: importLine(catalog, component),
-    element: component.origin.symbol,
+    import: builtin ? BUILTIN_IMPORT : importLine(catalog, component),
+    element: builtin ? BUILTIN_ELEMENT : component.origin.symbol,
     ...(component.category && { category: component.category }),
     ...(component.description && { description: component.description }),
     props: Object.fromEntries(

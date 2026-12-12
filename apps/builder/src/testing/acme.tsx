@@ -1,6 +1,7 @@
 import type { ComponentMap } from '@screen-builder/catalog';
 import { acmeCatalog } from '@screen-builder/spec/testing';
 import type { ElementType, ReactNode } from 'react';
+import { withBuiltinParts } from '../canvas/builtin-parts.tsx';
 import type { LoadedDesignSystem } from '../design-system-source.ts';
 
 /**
@@ -36,8 +37,7 @@ const componentMap: ComponentMap<ElementType> = {
 
 export const acme: LoadedDesignSystem = {
   id: 'acme@1.0.0',
-  catalog: acmeCatalog,
-  componentMap,
+  ...withBuiltinParts({ catalog: acmeCatalog, componentMap }),
   frameCss: '',
   installedVersion: '1.0.0',
 };

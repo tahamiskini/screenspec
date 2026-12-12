@@ -1,3 +1,4 @@
+import { componentLabel } from '@screen-builder/spec';
 import { IconArrowDownRight, IconPlus, IconSearch } from '@tabler/icons-react';
 import { type ComponentPropsWithRef, type ReactNode, useId } from 'react';
 import { cn } from '../ui/cn.ts';
@@ -71,6 +72,7 @@ export function CaseRow({
   onAdd: () => void;
 }) {
   const reasonId = useId();
+  const label = componentLabel(name);
   return (
     <div
       className={cn(
@@ -86,13 +88,13 @@ export function CaseRow({
       <button
         type="button"
         onClick={onAdd}
-        aria-label={`Add ${name}`}
+        aria-label={`Add ${label}`}
         // Still focusable, so keyboard users can reach it and hear why it can't be added here
         aria-disabled={problem ? true : undefined}
         aria-describedby={problem ? reasonId : undefined}
         className="flex w-full cursor-pointer items-center gap-2.5 rounded-sm px-2 py-1.5 text-left text-[13.5px] outline-none group-data-[unavailable]:cursor-not-allowed group-data-[unavailable]:opacity-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       >
-        <span className="min-w-0 truncate">{name}</span>
+        <span className="min-w-0 truncate">{label}</span>
         <IconPlus
           size={14}
           stroke={2}

@@ -2,6 +2,8 @@
 
 mantine 9.9.0 · layout sidebar
 
+Each region stacks its items in a column with a 12px gap and 16px padding.
+
 ## header
 
 - **Title** `order={1}` "Mixed"

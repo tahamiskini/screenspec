@@ -60,7 +60,7 @@ describe('opening a screen of another design system', () => {
     expect(within(list).getByText('acme').closest('[title]')?.getAttribute('title')).toBe(
       'acme 1.0.0',
     );
-    expect(within(list).getByText('· 3')).toBeTruthy();
+    expect(within(list).getByText('· 4')).toBeTruthy();
     // Plain HTML elements, inside the acme provider.
     expect(canvas().getByRole('heading', { level: 1, name: 'Acme' })).toBeTruthy();
     expect(canvas().getByText('New').closest('[data-acme-root]')).toBeTruthy();

@@ -1,5 +1,73 @@
 {
   "$defs": {
+    "component:@stack": {
+      "additionalProperties": false,
+      "description": "Spaces its children evenly in a column or a row, in every design system. Use it to put room between components, e.g. a Label above an Input.",
+      "properties": {
+        "component": {
+          "const": "@stack"
+        },
+        "id": {
+          "type": "string"
+        },
+        "props": {
+          "additionalProperties": false,
+          "properties": {
+            "align": {
+              "description": "How children line up across the stack: full width (or height) or at the start, centre or end.",
+              "enum": [
+                "stretch",
+                "start",
+                "center",
+                "end"
+              ]
+            },
+            "direction": {
+              "description": "Column stacks top to bottom, row side by side.",
+              "enum": [
+                "column",
+                "row"
+              ]
+            },
+            "gap": {
+              "description": "Space between children: none 0px, xs 4px, sm 8px, md 16px, lg 24px, xl 32px.",
+              "enum": [
+                "none",
+                "xs",
+                "sm",
+                "md",
+                "lg",
+                "xl"
+              ]
+            },
+            "wrap": {
+              "description": "Whether children wrap onto a new line when they run out of room. Rows only.",
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "type": "object"
+        },
+        "slots": {
+          "additionalProperties": false,
+          "properties": {
+            "children": {
+              "description": "Anything the component around the stack accepts.",
+              "items": {
+                "$ref": "#/$defs/item"
+              },
+              "type": "array"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      "required": [
+        "component"
+      ],
+      "type": "object"
+    },
     "component:Button": {
       "additionalProperties": false,
       "properties": {
@@ -313,6 +381,18 @@
           "then": {
             "$ref": "#/$defs/component:TableTr"
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "component": {
+                "const": "@stack"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/component:@stack"
+          }
         }
       ],
       "properties": {
@@ -322,7 +402,8 @@
             "Title",
             "Button",
             "Table",
-            "TableTr"
+            "TableTr",
+            "@stack"
           ]
         }
       },

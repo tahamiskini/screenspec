@@ -163,6 +163,13 @@ The builder loads a map lazily from its registry (`apps/builder/src/design-syste
 which also supplies the design system's CSS for the canvas frame next to the map; the map's `provider` receives the frame's
 document, so its theme, root element and dropdowns live in the frame.
 
+A map may also have a `stack` emitter ([ADR 30](adr/0030-spacing-in-screens.md)): a pure function from a stack's
+settings (direction, gap in px, align, wrap) to the tag, attributes and imports the TSX export writes it with
+(Mantine's `<Stack gap={16}>` and `<Group gap={16}>`, shadcn/ui's `<div className="flex flex-col gap-4">`). It
+lives in its own file in the adapter (`stack.ts`, no React), so the CLI can use it without loading the map.
+The builder adds the built-in `@stack` to every loaded design system's catalog and map
+(`canvas/builtin-parts.tsx`), so it needs no entry in a design system's own map.
+
 ### Generated files (committed)
 
 ```
@@ -370,6 +377,25 @@ layout list lives in `spec`, so the validator, builder, exports and MCP all shar
 
 Layouts are data, so adding one is a new entry in the list, not new builder code.
 
+**Spacing** ([ADR 30](adr/0030-spacing-in-screens.md)). Each layout also has a `gap` (between the items of a
+region, and between the regions) and a `padding` (inside each region), both 12 and 16 px today. A region is a flex
+column; the canvas and the live view read the numbers from the layout as CSS variables, and the TSX export writes
+the same numbers, so all three match. A screen can't change them.
+
+**The built-in `@stack`** is a component that belongs to no design system, named with the reserved `@` prefix.
+It spaces what is inside it:
+
+| Prop        | Values                               | Default   |
+| ----------- | ------------------------------------ | --------- |
+| `direction` | `column`, `row`                      | `column`  |
+| `gap`       | `none`, `xs`, `sm`, `md`, `lg`, `xl` | `md`      |
+| `align`     | `stretch`, `start`, `center`, `end`  | `stretch` |
+| `wrap`      | `true`, `false` (rows only)          | `false`   |
+
+The gaps are 0, 4, 8, 16, 24 and 32 px in every design system. It has one `children` slot that holds anything the
+component around it holds. Its definition is data in `spec` (`STACK_DEF`, a `ComponentDef`), read by the validator,
+builder, exports and MCP. `specVersion` stays 1.
+
 ## 9. Validation
 
 The validator walks the spec against the curated catalog and returns **every** issue, not just the first:
@@ -399,6 +425,12 @@ interface SpecIssue {
 }
 ```
 
+Names starting with `@` are built in: the validator knows `@stack` without a catalog entry and checks its props like
+any component's, and an unknown `@` name is an `unknown_component` issue that lists the built-ins. A stack is
+transparent to containment: its children are checked against the nearest parent that isn't a stack
+(`WalkContext.placement` in the validator, `placementAt` in the builder), and the stack itself is checked as a child
+of that parent, so it is refused where a slot lists the components it takes (a table body).
+
 The builder runs it on every edit and shows issues on the nodes. Screens with issues can still be saved, as
 drafts, and `get_screen` returns their issues alongside them.
 
@@ -406,7 +438,7 @@ JSON Schema is still emitted, for other tools: `toJsonSchema(catalog)` in `spec`
 other exports because it describes the spec format, not only the catalog. A **differential test** runs the
 same fixture specs through the validator and through Ajv on the emitted schema. They must accept and reject the
 same ones, except for containment rules (allowed parents, a parent's allowed children) and duplicate ids, which
-JSON Schema doesn't express; a test pins those two gaps. Each node is checked only against its own component's
+JSON Schema doesn't express; a test pins those two gaps. The schema includes the built-in `@stack`. Each node is checked only against its own component's
 schema, picked by its `component` name with `if`/`then`, so checking stays fast on deep trees (a plain `anyOf`
 of every component took seconds with Ajv's `allErrors`).
 
@@ -440,6 +472,11 @@ Provider. Its only write action is `run(command)`. Components read slices with s
 props panel redraws only the edited node. Quick edits to the same prop merge into one undo step. The commands
 use small immutable helpers (`updateNode`, `insertNode`, `removeNode`, `moveNode`) that copy only the changed
 path, and spec types are `readonly`.
+
+**Built-in parts.** When a design system loads, the builder adds the built-in `@stack` to its catalog and component
+map (`withBuiltinParts`), so the component list (a "Layout" group, "Add Stack"), the canvas, the props panel and
+drag and drop treat it like any component. On the canvas and in the live view it is a flex `div` with the gap, align and
+wrap from its props; the name tab and panel call it "Stack".
 
 **One catalog per screen** ([ADR 27](adr/0027-several-design-systems.md)). The builder finds catalogs with a lazy
 `import.meta.glob` over `catalogs/*/catalog.json` and component maps in a registry of lazy loaders by design system
@@ -551,6 +588,15 @@ Where each is available: the builder's Export menu (Markdown, TSX, JSON), the CL
 component map in the builder and from the catalog (`catalogImports`) in the CLI and MCP; a test checks that
 the two give the same file.
 
+In TSX, the layout is a CSS grid with the layout's gap and each region is a flex column with the layout's gap and
+padding, as on the canvas. Components that flow inline (buttons) directly in a region are written with
+`alignSelf: 'flex-start'`, like the canvas shows them; this needs the component map's `inline`, so the CLI and MCP
+(which have only the catalog) leave it out. A `@stack` is written by the design system's `stack` emitter
+(Mantine `Stack` or `Group`, shadcn/ui a Tailwind `div`) or, without one, as a `div` with an inline flex style. The CLI
+uses the Mantine and shadcn/ui emitters; the MCP server may not depend on an adapter, so it writes the `div`. Markdown
+says once that regions stack their items with the layout's gap and padding, and describes each stack in words
+("a vertical stack, 16px gap").
+
 The TSX export is deterministic: the same spec always gives the same file. It doesn't connect data, events or
 routing. That's the job of the developer or the agent, which is why MCP exists alongside it. Every saved screen
 in `screens/` has a golden TSX file in `apps/builder/src/__golden__/tsx/`, inside the builder's TypeScript
@@ -576,6 +622,10 @@ anything unfamiliar → write the code → `validate_spec` on anything changed. 
 loaded, and otherwise the error lists the choices. A spec whose catalog isn't loaded gets one `designSystem` issue, not an
 error. Screens are read-only through MCP in
 v1. Contract tests run the server with an in-memory MCP client against fixture screens.
+
+`list_components` and `get_component` also describe the built-in `@stack` for every design system, and the server's
+instructions mention it in one line. `get_screen` as Markdown describes each stack in words, and as TSX writes it as a `div`
+with an inline flex style (no component map to ask).
 
 `get_screen` returns JSON, Markdown or TSX. The server has no component map (it may not depend on an adapter), so its TSX imports come from the catalog: the npm source plus each component's symbol, `Table.Tr` being `Table` with member `Tr`. A test in the Mantine adapter checks that this matches the component map. `get_component` flattens each prop
 for agents: the type as text, the allowed values of a closed list, the default, and `setInCode` for callbacks

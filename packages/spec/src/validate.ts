@@ -1,9 +1,10 @@
 import { type Catalog, type ComponentDef, typeText } from '@screen-builder/catalog';
+import { BUILTIN_COMPONENTS, componentDef, isBuiltinName } from './builtins.ts';
 import { checkShape } from './check-shape.ts';
 import { acceptsValue, allowedValues } from './check-value.ts';
 import type { SpecIssue } from './issues.ts';
 import { LAYOUTS } from './layouts.ts';
-import { type Placement, placementProblems } from './placement.ts';
+import { placementProblems } from './placement.ts';
 import { closest } from './suggest.ts';
 import type { Spec, SpecNode } from './types.ts';
 import { type WalkContext, walkSpec } from './walk.ts';
@@ -97,13 +98,18 @@ function checkNode(node: SpecNode, ctx: WalkContext, catalog: Catalog, issues: S
     path: suffix ? `${ctx.path}.${suffix}` : ctx.path,
     ...(node.id === undefined ? {} : { nodeId: node.id }),
   });
-  const def = catalog.components[node.component];
+  const def = componentDef(catalog, node.component);
   if (!def) {
-    const names = Object.keys(catalog.components);
+    const builtin = isBuiltinName(node.component);
+    const names = builtin
+      ? Object.keys(BUILTIN_COMPONENTS)
+      : [...Object.keys(catalog.components), ...Object.keys(BUILTIN_COMPONENTS)];
     issues.push({
       ...at('component'),
       code: 'unknown_component',
-      message: `There is no component "${node.component}" in ${catalog.designSystem.name}.`,
+      message: builtin
+        ? `There is no built-in component "${node.component}". Names starting with @ are built in: ${Object.keys(BUILTIN_COMPONENTS).join(', ')}.`
+        : `There is no component "${node.component}" in ${catalog.designSystem.name}.`,
       got: node.component,
       allowed: names,
       ...suggestion(node.component, names),
@@ -123,10 +129,7 @@ function checkPlacement(
   issues: SpecIssue[],
   where: Pick<SpecIssue, 'path' | 'nodeId'>,
 ): void {
-  const placement: Placement = ctx.parent
-    ? { parent: ctx.parent.component, slot: ctx.container }
-    : { region: ctx.container };
-  for (const problem of placementProblems(catalog, def, placement)) {
+  for (const problem of placementProblems(catalog, def, ctx.placement)) {
     issues.push({ ...where, ...problem });
   }
 }
@@ -246,16 +249,18 @@ function checkSlots(
 }
 
 function checkText(ctx: WalkContext, catalog: Catalog, issues: SpecIssue[]): void {
-  if (!ctx.parent) {
+  // Text in a stack goes where the stack goes, so the slot that decides is the stack's parent's
+  if (!ctx.parent || !('parent' in ctx.placement)) {
     return;
   }
-  const slot = catalog.components[ctx.parent.component]?.slots[ctx.container];
+  const { parent, slot: slotName } = ctx.placement;
+  const slot = componentDef(catalog, parent)?.slots[slotName];
   if (slot && typeof slot.accepts === 'object') {
     issues.push({
       path: ctx.path,
       ...(ctx.parent.id === undefined ? {} : { nodeId: ctx.parent.id }),
       code: 'text_not_allowed',
-      message: `${ctx.parent.component}.${ctx.container} only accepts ${slot.accepts.components.join(', ')}, not text.`,
+      message: `${parent}.${slotName} only accepts ${slot.accepts.components.join(', ')}, not text.`,
       allowed: slot.accepts.components,
     });
   }

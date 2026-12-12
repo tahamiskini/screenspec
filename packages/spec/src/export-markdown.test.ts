@@ -32,3 +32,25 @@ describe('toMarkdown', () => {
     expect(toMarkdown(loginSpec(), [])).toContain('- **Button** `variant="light"` "Cancel"');
   });
 });
+
+describe('toMarkdown regions and stacks', () => {
+  it('mentions the region spacing once', () => {
+    const text = toMarkdown(loginSpec(), []);
+    expect(text.match(/12px gap and 16px padding/g)).toHaveLength(1);
+  });
+
+  it('describes a stack in words next to its props', () => {
+    const spec = loginSpec([
+      {
+        id: 's',
+        component: '@stack',
+        props: { direction: 'row', gap: 'sm' },
+        slots: { children: [{ id: 'b', component: 'Button' }] },
+      },
+      { id: 't', component: '@stack', slots: { children: ['Hi'] } },
+    ]);
+    const text = toMarkdown(spec, []);
+    expect(text).toContain('- **@stack** `direction="row" gap="sm"` (a horizontal stack, 8px gap)');
+    expect(text).toContain('- **@stack** (a vertical stack, 16px gap) "Hi"');
+  });
+});

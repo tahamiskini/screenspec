@@ -27,23 +27,35 @@
         "slots": {
           "children": [
             {
-              "component": "Button",
-              "id": "n3",
-              "slots": {
-                "children": [
-                  "Sign in"
-                ]
-              }
-            },
-            {
-              "component": "Button",
-              "id": "n4",
+              "component": "@stack",
+              "id": "n5",
               "props": {
-                "variant": "light"
+                "direction": "row",
+                "gap": "sm"
               },
               "slots": {
                 "children": [
-                  "Cancel"
+                  {
+                    "component": "Button",
+                    "id": "n3",
+                    "slots": {
+                      "children": [
+                        "Sign in"
+                      ]
+                    }
+                  },
+                  {
+                    "component": "Button",
+                    "id": "n4",
+                    "props": {
+                      "variant": "light"
+                    },
+                    "slots": {
+                      "children": [
+                        "Cancel"
+                      ]
+                    }
+                  }
                 ]
               }
             }

@@ -1,5 +1,5 @@
 import type { ComponentDef } from '@screen-builder/catalog';
-import { findNode } from '@screen-builder/spec';
+import { componentLabel, findNode } from '@screen-builder/spec';
 import { useState } from 'react';
 import { useDesignSystem } from '../design-system-context.tsx';
 import { describeTarget } from '../editor/describe.ts';
@@ -41,7 +41,9 @@ export function useComponentCase() {
   const visible = groupByCategory(Object.values(catalog.components))
     .map(([category, components]): [string, ComponentDef[]] => [
       category,
-      components.filter((component) => component.name.toLowerCase().includes(needle)),
+      components.filter((component) =>
+        componentLabel(component.name).toLowerCase().includes(needle),
+      ),
     ])
     .filter(([, components]) => components.length > 0);
 

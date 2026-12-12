@@ -35,16 +35,17 @@ html[data-canvas-frame] body {
   position: relative;
   display: grid;
   align-content: start;
-  gap: 12px;
+  /* The layout's spacing (spec/layouts.ts), set on the canvas by Canvas.tsx */
+  gap: var(--region-gap);
 }
 
 .region {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 12px;
+  gap: var(--region-gap);
   min-width: 0;
-  padding: 16px;
+  padding: var(--region-padding);
 }
 
 .region-editing {
@@ -156,6 +157,24 @@ html[data-canvas-frame] body {
   display: inline-block;
   align-self: flex-start;
   vertical-align: top;
+}
+
+/*
+ * A built-in stack (canvas/builtin-parts.tsx) is a flex box, so what it holds is laid out as the exported
+ * code lays it out. The wrapper around each item isn't in the export, so it must not change the item's
+ * size: a stretching stack makes the item fill the wrapper (a grid does that in both directions, so a
+ * button fills a column's width, as it does there); any other alignment leaves items at their own size.
+ */
+.stack > .node[data-inline],
+.stack > .node-static[data-inline] {
+  align-self: auto;
+  display: block;
+}
+
+.stack[data-align="stretch"] > .node,
+.stack[data-align="stretch"] > .node-static {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 /* The selected node's name: a yellow, ink-bordered tab with a hard shadow, on the top-right of its outline. */

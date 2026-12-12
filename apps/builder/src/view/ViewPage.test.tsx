@@ -27,7 +27,29 @@ const rowsSpec = {
   },
 };
 
+const spaced = {
+  ...rows,
+  name: 'Spaced',
+  regions: {
+    ...rows.regions,
+    main: [
+      {
+        id: 'n1',
+        component: '@stack',
+        props: { direction: 'row', gap: 'sm', align: 'center' },
+        slots: {
+          children: [
+            { id: 'n2', component: 'Button', slots: { children: ['One'] } },
+            { id: 'n3', component: 'Button', slots: { children: ['Two'] } },
+          ],
+        },
+      },
+    ],
+  },
+};
+
 const files = {
+  spaced: JSON.stringify(spaced),
   rows: JSON.stringify(rowsSpec),
   home: JSON.stringify(acmeSpec),
   gone: JSON.stringify({ ...acmeSpec, designSystem: { name: 'acme', version: '2.0.0' } }),
@@ -65,6 +87,20 @@ describe('ViewPage', () => {
     expect(wrapper('Wide')?.hasAttribute('data-inline')).toBe(false);
     // Direct children of the region, where the stylesheet stretches the ones that are not inline.
     expect(wrapper('Heading')?.parentElement?.classList.contains('region')).toBe(true);
+  });
+
+  it('shows a stack as a flex box with the gap and alignment it names, and the layout spacing', async () => {
+    const { container } = renderView('spaced');
+
+    const one = await screen.findByText('One');
+    const stack = one.closest('.stack') as HTMLElement;
+    expect(stack.style.flexDirection).toBe('row');
+    expect(stack.style.gap).toBe('8px');
+    expect(stack.style.alignItems).toBe('center');
+    expect(stack.dataset.align).toBe('center');
+    expect(screen.getByText('Two').closest('.stack')).toBe(stack);
+    const canvasElement = container.querySelector<HTMLElement>('.canvas');
+    expect(canvasElement?.style.getPropertyValue('--region-gap')).toBe('12px');
   });
 
   it('says so when the screen’s catalog is missing', async () => {

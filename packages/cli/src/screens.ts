@@ -1,6 +1,15 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { type Catalog, err, ok, type Result, stableStringify } from '@screen-builder/catalog';
+import { mantineStack } from '@screen-builder/adapter-mantine';
+import { shadcnStack } from '@screen-builder/adapter-shadcn';
+import {
+  type Catalog,
+  err,
+  ok,
+  type Result,
+  type StackEmitter,
+  stableStringify,
+} from '@screen-builder/catalog';
 import { createFileStore, readCatalog, readCatalogFolder } from '@screen-builder/screens-store';
 import {
   catalogImports,
@@ -11,6 +20,12 @@ import {
   toTsx,
   validate,
 } from '@screen-builder/spec';
+
+/** How each design system writes a `@stack` in TSX. A design system not listed gets a `div` with an inline style. */
+const STACK_EMITTERS: Readonly<Record<string, StackEmitter>> = {
+  mantine: mantineStack,
+  shadcn: shadcnStack,
+};
 
 /** The formats `export` writes. */
 export const EXPORT_FORMATS = ['markdown', 'tsx', 'json'] as const;
@@ -92,7 +107,7 @@ export async function exportScreen(
     case 'markdown':
       return ok(toMarkdown(spec, issues));
     case 'tsx':
-      return ok(toTsx(spec, catalogImports(catalog)));
+      return ok(toTsx(spec, catalogImports(catalog), STACK_EMITTERS[spec.designSystem.name]));
     case 'json':
       return ok(`${JSON.stringify(spec, null, 2)}\n`);
   }

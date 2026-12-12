@@ -1,14 +1,17 @@
 import type { ComponentMapEntry, SlotDef } from '@screen-builder/catalog';
 import {
+  componentLabel,
   findNode,
   isNode,
   LAYOUTS,
+  regionSpacing,
   type SlotItem,
   type Spec,
   type SpecNode,
 } from '@screen-builder/spec';
 import { IconGripVertical } from '@tabler/icons-react';
 import {
+  type CSSProperties,
   createContext,
   createElement,
   type HTMLAttributes,
@@ -63,13 +66,18 @@ const EditingContext = createContext<CanvasEditing | null>(null);
 export function Canvas({ spec, editing }: { spec: Spec; editing?: CanvasEditing }) {
   const layout = LAYOUTS[spec.layout];
   const regions = layout?.regions ?? Object.keys(spec.regions);
+  const { gap, padding } = regionSpacing(spec.layout);
   const content = (
     <div
       className="canvas"
-      style={{
-        gridTemplateAreas: layout?.areas ?? regions.map((region) => `"${region}"`).join(' '),
-        gridTemplateColumns: layout?.columns ?? 'minmax(0, 1fr)',
-      }}
+      style={
+        {
+          gridTemplateAreas: layout?.areas ?? regions.map((region) => `"${region}"`).join(' '),
+          gridTemplateColumns: layout?.columns ?? 'minmax(0, 1fr)',
+          '--region-gap': `${gap}px`,
+          '--region-padding': `${padding}px`,
+        } as CSSProperties
+      }
     >
       {regions.map((region) =>
         editing ? (
@@ -181,7 +189,7 @@ function BareNode({ node, id }: { node: SpecNode; id: string }) {
     'data-issues': issues > 0 || undefined,
     title:
       issues > 0
-        ? `${node.component} · ${id} · ${issues} issue${issues === 1 ? '' : 's'}`
+        ? `${componentLabel(node.component)} · ${id} · ${issues} issue${issues === 1 ? '' : 's'}`
         : undefined,
     onClick: (event: MouseEvent) => {
       event.stopPropagation();
@@ -277,7 +285,7 @@ function BareOverlay({ spec }: { spec: Spec }) {
         >
           {mark.selected && (
             <span className="name-tab">
-              {mark.component} · {mark.id}
+              {componentLabel(mark.component)} · {mark.id}
             </span>
           )}
           {mark.issues > 0 && (
@@ -347,12 +355,12 @@ function EditableNode({ node, id, content }: { node: SpecNode; id: string; conte
       {content}
       {selected && (
         <span className="name-tab">
-          {node.component} · {id}
+          {componentLabel(node.component)} · {id}
           <button
             type="button"
             className="drag-handle"
             ref={drag.setHandleRef}
-            aria-label={`Move ${node.component} ${id}`}
+            aria-label={`Move ${componentLabel(node.component)} ${id}`}
             aria-roledescription="draggable"
             {...drag.handleProps}
           >
@@ -404,7 +412,9 @@ function renderSlot(node: SpecNode, name: string, slot: SlotDef, hint: boolean):
   if (items.length === 0) {
     const holdsComponents = slot.accepts !== 'text' && slot.multiple && name === 'children';
     return hint && holdsComponents ? (
-      <p className="empty-hint">Empty {node.component}. Select it, then pick a component.</p>
+      <p className="empty-hint">
+        Empty {componentLabel(node.component)}. Select it, then pick a component.
+      </p>
     ) : undefined;
   }
   const rendered = renderItems(items);

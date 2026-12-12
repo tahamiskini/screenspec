@@ -13,7 +13,35 @@ export interface ComponentMap<Render> {
    */
   readonly provider?: Render;
   readonly components: Readonly<Record<string, ComponentMapEntry<Render>>>;
+  /**
+   * How the TSX export writes the built-in `@stack` in this design system's own idiom (Mantine's `Stack`
+   * and `Group`, a Tailwind `div`). Without it the export writes a `div` with an inline style.
+   */
+  readonly stack?: StackEmitter;
 }
+
+/** A stack's settings with the gap resolved to pixels, as the TSX export hands them to a {@link StackEmitter}. */
+export interface StackSettings {
+  readonly direction: 'column' | 'row';
+  /** In px: 0, 4, 8, 16, 24 or 32. */
+  readonly gap: number;
+  readonly align: 'stretch' | 'start' | 'center' | 'end';
+  /** Only meaningful for rows. */
+  readonly wrap: boolean;
+}
+
+/** The JSX a stack is written as: a tag, its attributes and the imports it needs. */
+export interface StackElement {
+  /** `Stack`, `Group` or `div`. */
+  readonly tag: string;
+  /** Attributes in JSX syntax, e.g. `gap={16}` or `className="flex flex-col gap-4"`. */
+  readonly attributes: readonly string[];
+  /** What the tag needs imported, e.g. `Stack` from `@mantine/core`. Empty for a `div`. */
+  readonly imports?: readonly ImportRef[];
+}
+
+/** Writes a stack as this design system would, at the exact pixel gap. */
+export type StackEmitter = (settings: StackSettings) => StackElement;
 
 export interface ComponentMapEntry<Render> {
   /** Used by the canvas and the live view. */

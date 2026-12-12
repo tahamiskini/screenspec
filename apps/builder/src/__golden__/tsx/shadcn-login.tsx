@@ -14,19 +14,42 @@ export function ShadcnLoginScreen() {
         display: 'grid',
         gridTemplateAreas: '"header" "main"',
         gridTemplateColumns: 'minmax(0, 1fr)',
+        gap: 12,
       }}
     >
-      <header style={{ gridArea: 'header' }} />
-      <main style={{ gridArea: 'main' }}>
+      <header
+        style={{
+          gridArea: 'header',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+          padding: 16,
+        }}
+      />
+      <main
+        style={{
+          gridArea: 'main',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+          padding: 16,
+        }}
+      >
         <Card>
           <CardHeader>
             <CardTitle>Sign in</CardTitle>
           </CardHeader>
           <CardContent>
-            <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" placeholder="you@example.com" />
-            <Label htmlFor="password">Password</Label>
-            <Input id="password" type="password" />
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="email">Email</Label>
+                <Input id="email" type="email" placeholder="you@example.com" />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="password">Password</Label>
+                <Input id="password" type="password" />
+              </div>
+            </div>
           </CardContent>
           <CardFooter>
             <Button>Sign in</Button>
