@@ -21,6 +21,7 @@ import {
   useState,
 } from 'react';
 import { catalog, componentMap } from '../catalog.ts';
+import type { E2eId } from '../e2e-ids.ts';
 import { NodeErrorBoundary } from './NodeErrorBoundary.tsx';
 
 /** How a region looks while editing: the one being added to, quieted behind a selection, or normal. */
@@ -158,6 +159,7 @@ function BareNode({ node, id }: { node: SpecNode; id: string }) {
     ...drag.bodyProps,
     ref: drag.setNodeRef,
     className: 'node-bare',
+    'data-e2e': `node:${node.component}` satisfies E2eId,
     'data-node-id': id,
     'data-dnd-node': id,
     'data-dragging': drag.dragging || undefined,
@@ -311,6 +313,7 @@ function EditableNode({ node, id, content }: { node: SpecNode; id: string; conte
       {...drag.bodyProps}
       ref={drag.setNodeRef}
       className="node"
+      data-e2e={`node:${node.component}`}
       data-dnd-node={id}
       data-dragging={drag.dragging || undefined}
       data-selected={selected || undefined}

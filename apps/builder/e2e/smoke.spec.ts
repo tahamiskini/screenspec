@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type FrameLocator, type Locator, type Page, test } from '@playwright/test';
+import type { E2eId } from '../src/e2e-ids.ts';
 
 const SCREEN = 'smoke';
 const TITLE = 'Welcome back';
@@ -18,13 +19,14 @@ const screensDir = () => {
 const canvasFrame = (page: Page) => page.locator('iframe.canvas-frame');
 const canvas = (page: Page) => page.frameLocator('iframe.canvas-frame');
 const mainRegion = (page: Page) => canvas(page).getByRole('region', { name: 'Region main' });
-const status = (page: Page) => page.locator('.status');
+
+/** Looks an element up by its `data-e2e` id (the config's `testIdAttribute`). Only ids from `E2eId` type-check, so a typo fails `tsc`. */
+const getByE2e = (scope: Page | Locator | FrameLocator, id: E2eId) => scope.getByTestId(id);
+
+const status = (page: Page) => getByE2e(page, 'toolbar:status');
 
 /** The draggable box in the component list for one component. */
-const listItem = (page: Page, component: string) =>
-  page
-    .locator('.component-row')
-    .filter({ has: page.getByRole('button', { name: `Add ${component}`, exact: true }) });
+const listItem = (page: Page, component: string) => getByE2e(page, `case-row:${component}`);
 
 /**
  * Drags with real mouse events. dnd-kit starts a drag after the pointer moves a few pixels and needs
@@ -85,7 +87,7 @@ test('builds, saves, reopens, views and exports a screen', async ({ page }) => {
 
   // Drag a Card into the main region, then the Button into the Card.
   await dragTo(page, listItem(page, 'Card'), mainRegion(page), 'bottom');
-  const card = canvas(page).locator('.mantine-Card-root');
+  const card = getByE2e(canvas(page), 'node:Card');
   await expect(card).toBeVisible();
   await canvas(page).getByRole('button', { name: BUTTON }).click();
   await dragTo(page, canvas(page).getByRole('button', { name: /^Move Button/ }), card);
@@ -104,7 +106,7 @@ test('builds, saves, reopens, views and exports a screen', async ({ page }) => {
   await expect(canvasFrame(page)).toHaveCSS('width', '375px');
   await dragTo(page, listItem(page, 'Badge'), mainRegion(page), 'bottom');
   await expect(page.getByRole('status')).toContainText('Added Badge into');
-  await expect(canvas(page).locator('.mantine-Badge-root')).toBeVisible();
+  await expect(getByE2e(canvas(page), 'node:Badge')).toBeVisible();
 
   // Name the file and save.
   await page.getByRole('textbox', { name: 'Screen file name' }).fill(SCREEN);
@@ -124,7 +126,7 @@ test('builds, saves, reopens, views and exports a screen', async ({ page }) => {
   await page.getByRole('option', { name: SCREEN }).click();
   await expect(canvas(page).getByRole('heading', { name: TITLE })).toBeVisible();
   await expect(
-    canvas(page).locator('.mantine-Card-root').getByRole('button', { name: BUTTON }),
+    getByE2e(canvas(page), 'node:Card').getByRole('button', { name: BUTTON }),
   ).toBeVisible();
   await expect(status(page)).not.toHaveText('Unsaved changes');
   // The width choice survives the reload.

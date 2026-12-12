@@ -88,6 +88,7 @@ export function Toolbar() {
         <span
           className="status min-w-0 max-w-40 shrink truncate text-xs leading-tight text-muted-foreground data-[error]:text-danger"
           title={label.text}
+          data-e2e="toolbar:status"
           data-error={label.error || undefined}
           data-dirty={dirty || undefined}
         >

@@ -75,6 +75,7 @@ export function CaseRow({
         'component-row group rounded-sm data-[dragging]:bg-transparent! data-[dragging]:opacity-35 not-data-[unavailable]:hover:bg-highlight not-data-[unavailable]:focus-within:bg-highlight data-[current]:bg-highlight',
         className,
       )}
+      data-e2e={`case-row:${name}`}
       data-unavailable={problem ? true : undefined}
       data-current={current || undefined}
       title={problem}

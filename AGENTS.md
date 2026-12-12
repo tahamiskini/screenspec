@@ -91,6 +91,10 @@ Read test failures in full. Don't pipe test output through `tail` or `grep` to d
 - Tests sit next to the code: `validate.ts` and `validate.test.ts`.
 - Prefer fixtures and table-driven cases (input, expected output) over mocks.
 - When a test covers a bug, check that it fails without the fix, then restore the fix.
+- **Finding elements in UI tests:** by role and accessible name first (`getByRole('button', { name: 'Save' })`),
+  which also checks accessibility. Where that isn't possible, use a typed `data-e2e` id from
+  `apps/builder/src/e2e-ids.ts` and `getByE2e`, so a renamed id fails the type-check. Never CSS classes, and
+  never the design system's own class names.
 
 ## Commits
 
