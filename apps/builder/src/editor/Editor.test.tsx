@@ -200,7 +200,8 @@ describe('placement', () => {
     renderBuilder();
     const tr = screen.getByRole('button', { name: 'Add TableTr' });
     expect(tr.getAttribute('aria-disabled')).toBe('true');
-    expect(tr.getAttribute('aria-description')).toMatch(/TableTr must be placed directly inside/);
+    const reason = document.getElementById(tr.getAttribute('aria-describedby') ?? '');
+    expect(reason?.textContent).toMatch(/TableTr must be placed directly inside/);
   });
 });
 

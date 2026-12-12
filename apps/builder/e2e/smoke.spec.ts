@@ -21,7 +21,7 @@ const status = (page: Page) => page.locator('.status');
 /** The draggable box in the component list for one component. */
 const listItem = (page: Page, component: string) =>
   page
-    .locator('.compartment')
+    .locator('.component-row')
     .filter({ has: page.getByRole('button', { name: `Add ${component}`, exact: true }) });
 
 /**
@@ -46,6 +46,8 @@ async function dragTo(
   await page.mouse.move(from.x + 10, from.y + 10, { steps: 5 });
   await page.mouse.move(to.x, to.y, { steps: 20 });
   await page.mouse.up();
+  // dnd-kit swallows clicks for 50ms after a drop, so the drop itself doesn't click.
+  await page.waitForTimeout(100);
 }
 
 async function boxOf(locator: Locator) {

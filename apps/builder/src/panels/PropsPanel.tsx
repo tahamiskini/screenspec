@@ -7,6 +7,7 @@ import { catalog } from '../catalog.ts';
 import { describeContainer } from '../editor/describe.ts';
 import { useEditor, useIssues } from '../editor/EditorContext.tsx';
 import { MOD_KEY } from '../editor/keys.ts';
+import { fieldClassNames } from './chrome.ts';
 import { controlFor } from './prop-controls.tsx';
 
 /** Settings and text of the selected node, generated from the catalog. */
@@ -34,6 +35,7 @@ function ScreenPanel() {
       <section className="props-section">
         <TextInput
           size="xs"
+          classNames={fieldClassNames}
           label="Title"
           description="Shown in the screen list and to agents reading it"
           value={name}
@@ -41,7 +43,7 @@ function ScreenPanel() {
         />
       </section>
       <section className="props-section">
-        <h3 className="caps">How it works</h3>
+        <h3 className="section-title">How it works</h3>
         <ol className="steps">
           <li>Click a region or a component on the canvas.</li>
           <li>Pick a component on the left. It goes where “Adds to” says.</li>
@@ -113,6 +115,7 @@ function NodePanel({ id }: { id: string }) {
           <Tooltip label="Move up" openDelay={300}>
             <ActionIcon
               variant="default"
+              className="icon-btn"
               aria-label="Move up"
               onClick={() => run({ type: 'shiftNode', nodeId: id, delta: -1 })}
             >
@@ -122,6 +125,7 @@ function NodePanel({ id }: { id: string }) {
           <Tooltip label="Move down" openDelay={300}>
             <ActionIcon
               variant="default"
+              className="icon-btn"
               aria-label="Move down"
               onClick={() => run({ type: 'shiftNode', nodeId: id, delta: 1 })}
             >
@@ -131,7 +135,7 @@ function NodePanel({ id }: { id: string }) {
           <Tooltip label="Remove (Del)" openDelay={300}>
             <ActionIcon
               variant="default"
-              className="danger-icon"
+              className="icon-btn icon-btn-danger"
               aria-label="Remove"
               onClick={() => run({ type: 'removeNode', nodeId: id })}
             >
@@ -143,7 +147,7 @@ function NodePanel({ id }: { id: string }) {
 
       {textSlots.length > 0 && (
         <section className="props-section">
-          <h3 className="caps">Content</h3>
+          <h3 className="section-title">Content</h3>
           <Stack gap="sm">
             {textSlots.map(([slot]) => {
               const items = node.slots?.[slot] ?? [];
@@ -154,6 +158,7 @@ function NodePanel({ id }: { id: string }) {
                 <TextInput
                   key={slot}
                   size="xs"
+                  classNames={fieldClassNames}
                   label={slot === 'children' ? 'Text' : slot}
                   disabled={text === undefined}
                   value={text ?? ''}
@@ -168,7 +173,7 @@ function NodePanel({ id }: { id: string }) {
       )}
 
       <section className="props-section">
-        <h3 className="caps">Props</h3>
+        <h3 className="section-title">Props</h3>
         <Stack gap="md">
           {editable.map(([name, prop]) => (
             <PropField
@@ -185,7 +190,7 @@ function NodePanel({ id }: { id: string }) {
 
       {inCode.length > 0 && (
         <section className="props-section">
-          <h3 className="caps">Set in code</h3>
+          <h3 className="section-title">Set in code</h3>
           <ul className="in-code">
             {inCode.map(([name, prop]) => (
               <li key={name}>
@@ -223,7 +228,7 @@ function UnknownNodePanel({
           <Tooltip label="Remove (Del)" openDelay={300}>
             <ActionIcon
               variant="default"
-              className="danger-icon"
+              className="icon-btn icon-btn-danger"
               aria-label="Remove"
               onClick={() => run({ type: 'removeNode', nodeId: id })}
             >

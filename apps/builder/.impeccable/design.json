@@ -1,289 +1,141 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T11:36:17.496613+00:00",
+  "generatedAt": "2026-12-12T00:00:00Z",
   "title": "Design System: Screen Builder",
   "extensions": {
     "colorMeta": {
-      "press-vermilion": {
+      "graphite": {
         "role": "primary",
-        "displayName": "Press Vermilion",
-        "canonical": "#d2401f",
+        "displayName": "Graphite",
+        "canonical": "#0a0a0a",
         "tonalRamp": [
-          "#7f230f",
-          "#9a2c14",
-          "#b53519",
-          "#d2401f",
-          "#ea5a3a",
-          "#f6917a",
-          "#fbb9a8",
-          "#fff0ec"
+          "#0a0a0a",
+          "#262626",
+          "#404040",
+          "#5c5c5c",
+          "#8a8a8a",
+          "#a3a3a3",
+          "#d4d4d4",
+          "#f5f5f5"
         ]
       },
-      "vermilion-soft": {
+      "graphite-hover": {
         "role": "primary",
-        "displayName": "Vermilion Soft",
-        "canonical": "#fbb9a8",
-        "tonalRamp": [
-          "#7f230f",
-          "#9a2c14",
-          "#b53519",
-          "#d2401f",
-          "#ea5a3a",
-          "#f6917a",
-          "#fbb9a8",
-          "#fff0ec"
-        ]
+        "displayName": "Graphite Hover",
+        "canonical": "#262626"
       },
-      "vermilion-deep": {
-        "role": "primary",
-        "displayName": "Vermilion Deep",
-        "canonical": "#9a2c14",
-        "tonalRamp": [
-          "#7f230f",
-          "#9a2c14",
-          "#b53519",
-          "#d2401f",
-          "#ea5a3a",
-          "#f6917a",
-          "#fbb9a8",
-          "#fff0ec"
-        ]
-      },
-      "vermilion-wash": {
-        "role": "primary",
-        "displayName": "Vermilion Wash",
-        "canonical": "#fff0ec",
-        "tonalRamp": [
-          "#7f230f",
-          "#9a2c14",
-          "#b53519",
-          "#d2401f",
-          "#ea5a3a",
-          "#f6917a",
-          "#fbb9a8",
-          "#fff0ec"
-        ]
-      },
-      "slate": {
-        "role": "secondary",
-        "displayName": "Slate",
-        "canonical": "#2f6f8f",
-        "tonalRamp": [
-          "#14303e",
-          "#1f4a5f",
-          "#2f6f8f",
-          "#46869f",
-          "#6aa3bb",
-          "#8cb9d0",
-          "#c5dce8",
-          "#eaf3f7"
-        ]
-      },
-      "press-ink": {
+      "paper-white": { "role": "neutral", "displayName": "Paper White", "canonical": "#ffffff" },
+      "app-ground": { "role": "neutral", "displayName": "App Ground", "canonical": "#fafafa" },
+      "canvas-well": { "role": "neutral", "displayName": "Canvas Well", "canonical": "#f2f2f2" },
+      "hover-wash": { "role": "neutral", "displayName": "Hover Wash", "canonical": "#f5f5f5" },
+      "soft-fill": { "role": "neutral", "displayName": "Soft Fill", "canonical": "#ececec" },
+      "focus-halo": { "role": "neutral", "displayName": "Focus Halo", "canonical": "#e0e0e0" },
+      "hairline": { "role": "neutral", "displayName": "Hairline", "canonical": "#eaeaea" },
+      "control-border": {
         "role": "neutral",
-        "displayName": "Press Ink",
-        "canonical": "#1d2329",
+        "displayName": "Control Border",
+        "canonical": "#d4d4d4"
+      },
+      "hover-outline": {
+        "role": "neutral",
+        "displayName": "Hover Outline",
+        "canonical": "#8a8a8a"
+      },
+      "muted-ink": { "role": "neutral", "displayName": "Muted Ink", "canonical": "#5c5c5c" },
+      "issue-red": {
+        "role": "status",
+        "displayName": "Issue Red",
+        "canonical": "#d42f2f",
         "tonalRamp": [
-          "#1d2329",
-          "#2b333b",
-          "#3b4652",
-          "#5b6672",
-          "#8c97a3",
-          "#aab3bc",
-          "#c9cfd5",
-          "#e4e7ea"
+          "#5c1414",
+          "#7f1c1c",
+          "#a12222",
+          "#d42f2f",
+          "#e46464",
+          "#f0b8b8",
+          "#fbe3e3",
+          "#fff5f5"
         ]
       },
-      "ink-raised": {
-        "role": "neutral",
-        "displayName": "Ink Raised",
-        "canonical": "#2b333b",
-        "tonalRamp": [
-          "#1d2329",
-          "#2b333b",
-          "#3b4652",
-          "#5b6672",
-          "#8c97a3",
-          "#aab3bc",
-          "#c9cfd5",
-          "#e4e7ea"
-        ]
-      },
-      "ink-rule": {
-        "role": "neutral",
-        "displayName": "Ink Rule",
-        "canonical": "#3b4652",
-        "tonalRamp": [
-          "#1d2329",
-          "#2b333b",
-          "#3b4652",
-          "#5b6672",
-          "#8c97a3",
-          "#aab3bc",
-          "#c9cfd5",
-          "#e4e7ea"
-        ]
-      },
-      "galley-steel": {
-        "role": "neutral",
-        "displayName": "Galley Steel",
-        "canonical": "#e4e7ea",
-        "tonalRamp": [
-          "#1d2329",
-          "#2b333b",
-          "#3b4652",
-          "#5b6672",
-          "#8c97a3",
-          "#aab3bc",
-          "#c9cfd5",
-          "#e4e7ea"
-        ]
-      },
-      "steel-light": {
-        "role": "neutral",
-        "displayName": "Steel Light",
-        "canonical": "#f2f4f6",
-        "tonalRamp": [
-          "#1d2329",
-          "#2b333b",
-          "#3b4652",
-          "#5b6672",
-          "#8c97a3",
-          "#aab3bc",
-          "#c9cfd5",
-          "#e4e7ea"
-        ]
-      },
-      "steel-rule": {
-        "role": "neutral",
-        "displayName": "Steel Rule",
-        "canonical": "#c9cfd5",
-        "tonalRamp": [
-          "#1d2329",
-          "#2b333b",
-          "#3b4652",
-          "#5b6672",
-          "#8c97a3",
-          "#aab3bc",
-          "#c9cfd5",
-          "#e4e7ea"
-        ]
-      },
-      "steel-mute": {
-        "role": "neutral",
-        "displayName": "Steel Mute",
-        "canonical": "#5b6672",
-        "tonalRamp": [
-          "#1d2329",
-          "#2b333b",
-          "#3b4652",
-          "#5b6672",
-          "#8c97a3",
-          "#aab3bc",
-          "#c9cfd5",
-          "#e4e7ea"
-        ]
-      },
-      "ink-mute": {
-        "role": "neutral",
-        "displayName": "Ink Mute",
-        "canonical": "#aab3bc",
-        "tonalRamp": [
-          "#1d2329",
-          "#2b333b",
-          "#3b4652",
-          "#5b6672",
-          "#8c97a3",
-          "#aab3bc",
-          "#c9cfd5",
-          "#e4e7ea"
-        ]
-      },
-      "forme-paper": {
-        "role": "neutral",
-        "displayName": "Forme Paper",
-        "canonical": "#ffffff",
-        "tonalRamp": [
-          "#1d2329",
-          "#2b333b",
-          "#3b4652",
-          "#5b6672",
-          "#8c97a3",
-          "#aab3bc",
-          "#c9cfd5",
-          "#e4e7ea"
-        ]
-      }
+      "unsaved-amber": { "role": "status", "displayName": "Unsaved Amber", "canonical": "#d97706" },
+      "clear-green": { "role": "status", "displayName": "Clear Green", "canonical": "#16794c" }
     },
     "typographyMeta": {
       "title": {
         "displayName": "Title",
-        "purpose": "Props panel heading."
+        "purpose": "Selected component's name in the props panel."
       },
-      "brand": {
-        "displayName": "Brand",
-        "purpose": "Toolbar name beside the case mark."
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Brand name, screen name, panel titles."
       },
-      "body": {
-        "displayName": "Body",
-        "purpose": "Notes, steps, issue messages."
+      "body": { "displayName": "Body", "purpose": "Base size of the toolbar and panels." },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "Controls, field labels, section titles, notes, issues."
       },
-      "control": {
-        "displayName": "Control",
-        "purpose": "Mantine xs controls, status, compartment names, captions."
+      "label": {
+        "displayName": "Label",
+        "purpose": "Group headings, counts, descriptions, status line, paths."
       },
-      "caps": {
-        "displayName": "Caps",
-        "purpose": "Region and section names only."
+      "annotation": {
+        "displayName": "Annotation",
+        "purpose": "Region names, name tab, monograms, issue stamp."
       },
-      "stamp": {
-        "displayName": "Stamp",
-        "purpose": "Issue stamps and counts."
+      "code": {
+        "displayName": "Code",
+        "purpose": "Inline code in descriptions, JSON fields, part names."
       }
     },
     "shadows": [
       {
         "name": "sheet",
-        "value": "0 0 0 1px #c9cfd5, 0 2px 6px rgb(29 35 41 / 0.08)",
-        "purpose": "The forme sheet resting on steel."
+        "value": "0 0 0 1px rgb(10 10 10 / 0.08), 0 6px 20px rgb(10 10 10 / 0.08)",
+        "purpose": "The canvas sheet."
       },
       {
-        "name": "compartment-lip",
-        "value": "0 1px 0 rgb(29 35 41 / 0.06)",
-        "purpose": "Hairline under each case compartment."
+        "name": "menu",
+        "value": "0 8px 24px rgb(10 10 10 / 0.1)",
+        "purpose": "Dropdowns and menus in a portal."
+      },
+      {
+        "name": "drag-ghost",
+        "value": "0 8px 20px rgb(10 10 10 / 0.18)",
+        "purpose": "What follows the pointer while dragging."
+      },
+      {
+        "name": "segment-thumb",
+        "value": "0 1px 2px rgb(10 10 10 / 0.14)",
+        "purpose": "Active thumb of the layout control."
+      },
+      {
+        "name": "focus-halo",
+        "value": "0 0 0 3px #e0e0e0",
+        "purpose": "Outside a focused field, with a graphite border."
       }
     ],
     "motion": [
       {
-        "name": "step",
-        "value": "120ms steps(2, end)",
-        "purpose": "Every state change (borders, outlines, hover fills, press nudge)."
-      },
-      {
-        "name": "step-reduced",
-        "value": "0ms",
-        "purpose": "Replaces step under prefers-reduced-motion."
+        "name": "fast",
+        "value": "120ms ease-out",
+        "purpose": "Background, border, outline and colour state changes. 0ms under reduced motion."
       }
     ],
-    "focus": {
-      "value": "outline: 2px solid #2f6f8f; outline-offset: 2px",
-      "purpose": "Every focusable element; compartments ring the whole cell."
-    },
-    "lineStates": {
-      "selected": "solid",
-      "hover": "dashed",
-      "regionChase": "dashed",
-      "unknown": "dotted vermilion"
-    },
-    "quietOverlay": {
-      "value": "rgb(255 255 255 / 0.45)",
-      "purpose": "Unselected regions; overlay, never opacity."
-    },
     "breakpoints": [
       {
-        "name": "narrow-desktop",
+        "name": "toolbar-collapse",
+        "value": "1200px",
+        "purpose": "Below: Export, Live view and new-screen collapse to icons."
+      },
+      {
+        "name": "brand-hide",
+        "value": "1180px",
+        "purpose": "Below: brand name hides, logo stays."
+      },
+      {
+        "name": "narrow-panels",
         "value": "1100px",
-        "purpose": "Columns 216 / flexible / 288px below this width."
+        "purpose": "Below: side panels narrow to 248px and 288px."
       }
     ]
   },
@@ -291,110 +143,129 @@
     {
       "name": "Save Button",
       "kind": "button",
-      "refersTo": "button-save",
-      "description": "The one filled accent button: saves the screen. Disabled when there are no changes.",
-      "html": "<div class=\"ds-bar\"><button class=\"ds-btn-save\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M6 4h10l4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2\"/><path d=\"M12 14m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0\"/><path d=\"M14 4l0 4l-6 0l0-4\"/></svg>Save</button><button class=\"ds-btn-save\" disabled>Save</button></div>",
-      "css": ":host{--sb-ink:#1d2329;--sb-ink-2:#2b333b;--sb-ink-rule:#3b4652;--sb-steel:#e4e7ea;--sb-steel-2:#f2f4f6;--sb-rule:#c9cfd5;--sb-rule-soft:#e4e7ea;--sb-mute:#5b6672;--sb-paper:#fff;--sb-vermilion:#d2401f;--sb-vermilion-soft:#fbb9a8;--sb-slate:#2f6f8f;--sb-step:120ms steps(2,end);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;} :focus-visible{outline:2px solid var(--sb-slate);outline-offset:2px;} .ds-bar{display:flex;gap:8px;padding:9px 16px;background:var(--sb-ink);} .ds-btn-save{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 14px;font-size:12px;font-weight:600;color:#fff;background:var(--sb-vermilion);border:0;border-radius:4px;cursor:pointer;} .ds-btn-save:hover{background:#b53519;} .ds-btn-save:disabled{background:var(--sb-ink-2);color:#8c97a3;cursor:default;}"
+      "refersTo": "button-primary",
+      "description": "The one primary action: graphite fill, white label.",
+      "html": "<button class=\"ds-btn-primary\">Save</button>",
+      "css": ".ds-btn-primary { height: 34px; padding: 0 14px; font: 500 13px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #ffffff; background: #0a0a0a; border: 1px solid #0a0a0a; border-radius: 6px; cursor: pointer; transition: background-color 120ms ease-out; } .ds-btn-primary:hover { background: #262626; } .ds-btn-primary:focus-visible { outline: 2px solid #0a0a0a; outline-offset: 2px; } .ds-btn-primary:disabled { color: #8a8a8a; background: #ececec; border-color: #ececec; }"
     },
     {
-      "name": "Toolbar Input",
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Every secondary action in the toolbar, panels and error fallbacks.",
+      "html": "<button class=\"ds-btn-outline\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2\"/><path d=\"M7 11l5 5l5 -5\"/><path d=\"M12 4l0 12\"/></svg>Export</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; font: 500 13px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0a0a0a; background: #ffffff; border: 1px solid #d4d4d4; border-radius: 6px; cursor: pointer; transition: background-color 120ms ease-out; } .ds-btn-outline:hover { background: #f5f5f5; } .ds-btn-outline:focus-visible { outline: 2px solid #0a0a0a; outline-offset: 2px; } .ds-btn-outline:disabled { color: #9a9a9a; border-color: #eaeaea; }"
+    },
+    {
+      "name": "Field",
       "kind": "input",
-      "refersTo": "toolbar-input",
-      "description": "File name and Open fields on the ink toolbar.",
-      "html": "<div class=\"ds-bar\"><input class=\"ds-tb-input\" placeholder=\"file name, e.g. login\"></div>",
-      "css": ":host{--sb-ink:#1d2329;--sb-ink-2:#2b333b;--sb-ink-rule:#3b4652;--sb-steel:#e4e7ea;--sb-steel-2:#f2f4f6;--sb-rule:#c9cfd5;--sb-rule-soft:#e4e7ea;--sb-mute:#5b6672;--sb-paper:#fff;--sb-vermilion:#d2401f;--sb-vermilion-soft:#fbb9a8;--sb-slate:#2f6f8f;--sb-step:120ms steps(2,end);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;} .ds-bar{padding:9px 16px;background:var(--sb-ink);} .ds-tb-input{width:168px;height:30px;padding:0 10px;font-size:12px;color:#f2f4f6;background:var(--sb-ink-2);border:1px solid var(--sb-ink-rule);border-radius:4px;} .ds-tb-input::placeholder{color:#aab3bc;} .ds-tb-input:focus{outline:2px solid var(--sb-slate);outline-offset:2px;border-color:#8cb9d0;}"
+      "refersTo": "input-field",
+      "description": "Props panel text field with label and muted description.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Text</span><span class=\"ds-field-desc\">Sets <code class=\"ds-code\">width: 100%</code></span><input class=\"ds-field-input\" value=\"Send invite\"></label>",
+      "css": ".ds-field { display: block; width: 260px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-field-label { display: block; margin-bottom: 2px; font-size: 13px; font-weight: 500; color: #0a0a0a; } .ds-field-desc { display: block; margin-bottom: 6px; font-size: 12px; color: #5c5c5c; } .ds-code { padding: 1px 4px; font-family: ui-monospace, monospace; font-size: 12px; color: #0a0a0a; background: #f0f0f0; border-radius: 4px; } .ds-field-input { box-sizing: border-box; width: 100%; height: 32px; padding: 0 10px; font: 13px inherit; color: #0a0a0a; background: #ffffff; border: 1px solid #d4d4d4; border-radius: 6px; outline: 0; transition: border-color 120ms ease-out; } .ds-field-input:focus { border-color: #0a0a0a; box-shadow: 0 0 0 3px #e0e0e0; }"
     },
     {
-      "name": "Toolbar Status",
-      "kind": "nav",
-      "refersTo": "toolbar-icon",
-      "description": "Undo icon and the save status with the vermilion unsaved square.",
-      "html": "<div class=\"ds-bar\"><button class=\"ds-tb-icon\" aria-label=\"Undo\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\"><path d=\"M9 14l-4-4l4-4\"/><path d=\"M5 10h11a4 4 0 1 1 0 8h-1\"/></svg></button><span class=\"ds-status\">Unsaved changes</span></div>",
-      "css": ":host{--sb-ink:#1d2329;--sb-ink-2:#2b333b;--sb-ink-rule:#3b4652;--sb-steel:#e4e7ea;--sb-steel-2:#f2f4f6;--sb-rule:#c9cfd5;--sb-rule-soft:#e4e7ea;--sb-mute:#5b6672;--sb-paper:#fff;--sb-vermilion:#d2401f;--sb-vermilion-soft:#fbb9a8;--sb-slate:#2f6f8f;--sb-step:120ms steps(2,end);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;} :focus-visible{outline:2px solid var(--sb-slate);outline-offset:2px;} .ds-bar{display:flex;align-items:center;gap:16px;height:48px;padding:0 16px;background:var(--sb-ink);} .ds-tb-icon{display:grid;place-items:center;width:30px;height:30px;color:#c9cfd5;background:transparent;border:0;border-radius:4px;transition:background-color var(--sb-step);} .ds-tb-icon:hover{background:var(--sb-ink-2);color:#fff;} .ds-status{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:#aab3bc;} .ds-status::before{content:'';width:6px;height:6px;background:var(--sb-vermilion);}"
+      "name": "Enum Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Pill chips for enum props; selected is graphite.",
+      "html": "<div class=\"ds-chips\"><span class=\"ds-chip\">xs</span><span class=\"ds-chip ds-chip-on\">sm</span><span class=\"ds-chip\">md</span><span class=\"ds-chip\">lg</span></div>",
+      "css": ".ds-chips { display: flex; gap: 4px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } .ds-chip { padding: 3px 10px; font-size: 12px; line-height: 1.4; color: #5c5c5c; background: #ffffff; border: 1px solid #d4d4d4; border-radius: 999px; cursor: pointer; transition: background-color 120ms ease-out, border-color 120ms ease-out; } .ds-chip:hover { color: #0a0a0a; border-color: #8a8a8a; } .ds-chip-on, .ds-chip-on:hover { color: #ffffff; background: #0a0a0a; border-color: #0a0a0a; }"
     },
     {
-      "name": "Type Case Compartment",
+      "name": "Component Row",
+      "kind": "custom",
+      "refersTo": "list-row",
+      "description": "A catalog entry: monogram, name, quiet plus.",
+      "html": "<button class=\"ds-row\"><span class=\"ds-mono\">Ca</span><span>Card</span><svg class=\"ds-plus\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M12 5l0 14\"/><path d=\"M5 12l14 0\"/></svg></button>",
+      "css": ".ds-row { display: flex; align-items: center; gap: 10px; width: 260px; padding: 6px 8px; font: 13.5px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0a0a0a; text-align: left; background: transparent; border: 0; border-radius: 6px; cursor: pointer; transition: background-color 120ms ease-out; } .ds-row:hover { background: #f5f5f5; } .ds-row:focus-visible { outline: 2px solid #0a0a0a; outline-offset: -2px; } .ds-mono { display: grid; place-items: center; width: 28px; height: 28px; font-size: 11px; font-weight: 600; color: #5c5c5c; background: #ffffff; border: 1px solid #d4d4d4; border-radius: 6px; } .ds-plus { margin-left: auto; color: #5c5c5c; } .ds-row:hover .ds-plus { color: #0a0a0a; }"
+    },
+    {
+      "name": "Selected Node",
+      "kind": "custom",
+      "refersTo": "name-tab",
+      "description": "Signature: 2px graphite outline with a graphite name tab on its top-right.",
+      "html": "<div class=\"ds-node\"><span class=\"ds-tab\">Button · n8</span><button class=\"ds-canvas-btn\">Send invite</button></div>",
+      "css": ".ds-node { position: relative; display: inline-block; margin-top: 28px; outline: 2px solid #0a0a0a; outline-offset: 3px; } .ds-tab { position: absolute; right: -5px; bottom: calc(100% + 5px); padding: 2px 8px; font: 500 11px/16px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #ffffff; white-space: nowrap; background: #0a0a0a; border-radius: 4px 4px 0 0; } .ds-canvas-btn { padding: 8px 18px; font: 600 14px system-ui, sans-serif; color: #ffffff; background: #228be6; border: 0; border-radius: 4px; }"
+    },
+    {
+      "name": "Region",
       "kind": "card",
-      "refersTo": "compartment",
-      "description": "A component in the case: live miniature above its name; the whole cell adds it.",
-      "html": "<div class=\"ds-case\"><button class=\"ds-compartment\"><span class=\"ds-sample\"><span class=\"ds-mini\">Button</span></span><span class=\"ds-add\">Button<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M12 5v14M5 12h14\"/></svg></span></button></div>",
-      "css": ":host{--sb-ink:#1d2329;--sb-ink-2:#2b333b;--sb-ink-rule:#3b4652;--sb-steel:#e4e7ea;--sb-steel-2:#f2f4f6;--sb-rule:#c9cfd5;--sb-rule-soft:#e4e7ea;--sb-mute:#5b6672;--sb-paper:#fff;--sb-vermilion:#d2401f;--sb-vermilion-soft:#fbb9a8;--sb-slate:#2f6f8f;--sb-step:120ms steps(2,end);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;} :focus-visible{outline:2px solid var(--sb-slate);outline-offset:2px;} .ds-case{padding:16px;background:var(--sb-steel);width:120px;} .ds-compartment{display:flex;flex-direction:column;width:104px;height:104px;padding:0;overflow:hidden;background:var(--sb-paper);border:1px solid var(--sb-rule);border-radius:3px;box-shadow:0 1px 0 rgb(29 35 41 / .06);cursor:pointer;transition:border-color var(--sb-step),transform var(--sb-step);} .ds-compartment:hover{border-color:var(--sb-ink);} .ds-compartment:active{transform:translateY(1px);} .ds-sample{flex:1;display:grid;place-items:center;} .ds-mini{padding:4px 10px;font-size:12px;color:#fff;background:#228be6;border-radius:4px;} .ds-add{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;font-size:12px;font-weight:600;color:var(--sb-ink);border-top:1px solid var(--sb-rule-soft);} .ds-add svg{color:var(--sb-mute);} .ds-compartment:hover .ds-add svg{color:var(--sb-ink);}"
-    },
-    {
-      "name": "Lock-Up",
-      "kind": "custom",
-      "refersTo": "lockup-tab",
-      "description": "The selected node: vermilion quoins, a name tab and an issue stamp, all outside the untouched component.",
-      "html": "<div class=\"ds-forme\"><div class=\"ds-node\"><span class=\"ds-tab\">Button</span><span class=\"ds-q ds-tl\"></span><span class=\"ds-q ds-tr\"></span><span class=\"ds-q ds-bl\"></span><span class=\"ds-q ds-br\"></span><span class=\"ds-stamp\">1</span><span class=\"ds-mini\">Save changes</span></div></div>",
-      "css": ":host{--sb-ink:#1d2329;--sb-ink-2:#2b333b;--sb-ink-rule:#3b4652;--sb-steel:#e4e7ea;--sb-steel-2:#f2f4f6;--sb-rule:#c9cfd5;--sb-rule-soft:#e4e7ea;--sb-mute:#5b6672;--sb-paper:#fff;--sb-vermilion:#d2401f;--sb-vermilion-soft:#fbb9a8;--sb-slate:#2f6f8f;--sb-step:120ms steps(2,end);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;} .ds-forme{padding:40px 32px 24px;background:#fff;} .ds-node{position:relative;display:inline-block;} .ds-mini{display:inline-block;padding:8px 16px;font-size:14px;color:#fff;background:#228be6;border-radius:4px;} .ds-q{position:absolute;width:10px;height:10px;border:2px solid var(--sb-vermilion);} .ds-tl{top:-5px;left:-5px;border-right:0;border-bottom:0;} .ds-tr{top:-5px;right:-5px;border-left:0;border-bottom:0;} .ds-bl{bottom:-5px;left:-5px;border-right:0;border-top:0;} .ds-br{bottom:-5px;right:-5px;border-left:0;border-top:0;} .ds-tab{position:absolute;bottom:calc(100% + 5px);right:14px;padding:1px 6px;font-size:11px;font-weight:600;line-height:16px;color:#fff;background:var(--sb-vermilion);border-radius:2px;white-space:nowrap;} .ds-stamp{position:absolute;top:-9px;right:-9px;z-index:2;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;font-size:11px;font-weight:700;line-height:14px;text-align:center;font-variant-numeric:tabular-nums;color:#fff;background:var(--sb-vermilion);border:2px solid #fff;border-radius:3px;}"
-    },
-    {
-      "name": "Forme Region",
-      "kind": "custom",
-      "description": "Edit-mode regions: dashed chase at rest, solid ink when selected, white overlay when quiet.",
-      "html": "<div class=\"ds-sheet\"><div class=\"ds-region\" data-state=\"selected\"><span class=\"ds-label\">Main</span><p class=\"ds-hint\">Empty main. Select it, then pick a component on the left.</p></div><div class=\"ds-region\" data-state=\"quiet\"><span class=\"ds-label\">Aside</span><p class=\"ds-hint\">Empty aside.</p></div></div>",
-      "css": ":host{--sb-ink:#1d2329;--sb-ink-2:#2b333b;--sb-ink-rule:#3b4652;--sb-steel:#e4e7ea;--sb-steel-2:#f2f4f6;--sb-rule:#c9cfd5;--sb-rule-soft:#e4e7ea;--sb-mute:#5b6672;--sb-paper:#fff;--sb-vermilion:#d2401f;--sb-vermilion-soft:#fbb9a8;--sb-slate:#2f6f8f;--sb-step:120ms steps(2,end);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;} .ds-sheet{display:grid;gap:12px;padding:20px;background:#fff;box-shadow:0 0 0 1px var(--sb-rule),0 2px 6px rgb(29 35 41 / .08);border-radius:4px;} .ds-region{position:relative;padding:34px 16px 16px;border:1px dashed #b4bcc4;border-radius:3px;cursor:pointer;transition:border-color var(--sb-step);} .ds-region:hover{border-color:#8c97a3;} .ds-region[data-state=selected]{border-style:solid;border-color:var(--sb-ink);} .ds-region[data-state=quiet]::after{content:'';position:absolute;inset:0;background:rgb(255 255 255 / .45);} .ds-label{position:absolute;top:8px;right:10px;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--sb-mute);} .ds-region[data-state=selected] .ds-label{color:var(--sb-vermilion);} .ds-hint{margin:0;padding:10px 12px;font-size:12px;color:var(--sb-mute);border:1px dashed var(--sb-rule);border-radius:3px;}"
+      "refersTo": "canvas-sheet",
+      "description": "Dashed editable region with its name top-right; selected turns solid graphite.",
+      "html": "<div class=\"ds-well\"><div class=\"ds-region\"><span class=\"ds-region-name\">header</span><p class=\"ds-hint\">Empty. Add a component from the list.</p></div></div>",
+      "css": ".ds-well { padding: 28px; background: #f2f2f2; } .ds-region { position: relative; min-height: 88px; padding: 34px 16px 16px; background: #ffffff; border: 1px dashed #c8c8c8; border-radius: 8px; cursor: pointer; transition: border-color 120ms ease-out; } .ds-region:hover { border-color: #8a8a8a; } .ds-region:focus-visible { outline: 2px solid #0a0a0a; outline-offset: 2px; } .ds-region-name { position: absolute; top: 8px; right: 10px; font: 500 11px/1.2 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #5c5c5c; } .ds-hint { margin: 0; padding: 10px 12px; font: 12px system-ui, sans-serif; color: #5c5c5c; border: 1px dashed #d4d4d4; border-radius: 6px; }"
     },
     {
       "name": "Issues Dock",
       "kind": "custom",
-      "refersTo": "issue-stamp",
-      "description": "Validator findings under the props: count stamp (slate at zero) and clickable issue rows.",
-      "html": "<section class=\"ds-issues\"><header class=\"ds-head\"><h2 class=\"ds-caps\">Issues</h2><span class=\"ds-count\">1</span></header><button class=\"ds-issue\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\"><path d=\"M12 9v4M12 17h.01\"/><path d=\"M10.4 3.9L2.6 17.5A1.9 1.9 0 0 0 4.2 20.3h15.6a1.9 1.9 0 0 0 1.6-2.8L13.6 3.9a1.9 1.9 0 0 0-3.2 0z\"/></svg><span><span class=\"ds-msg\">variant must be one of filled, light, outline</span><span class=\"ds-sug\">Did you mean outline?</span><code class=\"ds-path\">regions.main[0].props.variant</code></span></button></section>",
-      "css": ":host{--sb-ink:#1d2329;--sb-ink-2:#2b333b;--sb-ink-rule:#3b4652;--sb-steel:#e4e7ea;--sb-steel-2:#f2f4f6;--sb-rule:#c9cfd5;--sb-rule-soft:#e4e7ea;--sb-mute:#5b6672;--sb-paper:#fff;--sb-vermilion:#d2401f;--sb-vermilion-soft:#fbb9a8;--sb-slate:#2f6f8f;--sb-step:120ms steps(2,end);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;} :focus-visible{outline:2px solid var(--sb-slate);outline-offset:2px;} .ds-issues{width:320px;padding-bottom:8px;background:var(--sb-steel-2);border-top:1px solid var(--sb-rule);color:var(--sb-ink);} .ds-head{display:flex;align-items:center;gap:8px;padding:16px 16px 12px;} .ds-caps{margin:0;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--sb-mute);} .ds-count{min-width:20px;padding:0 5px;font-size:11px;font-weight:700;line-height:18px;text-align:center;font-variant-numeric:tabular-nums;color:#fff;background:var(--sb-vermilion);border-radius:3px;} .ds-issue{display:flex;gap:10px;width:calc(100% - 16px);margin:0 8px;padding:8px;text-align:left;background:transparent;border:0;border-radius:3px;cursor:pointer;color:inherit;transition:background-color var(--sb-step);} .ds-issue:hover{background:var(--sb-steel);} .ds-issue svg{flex:none;margin-top:2px;color:var(--sb-vermilion);} .ds-msg,.ds-sug{display:block;font-size:13px;line-height:1.45;} .ds-sug{font-weight:600;} .ds-path{display:block;margin-top:2px;font-size:11px;color:var(--sb-mute);word-break:break-all;}"
+      "refersTo": "count-stamp",
+      "description": "Issue count pill and one actionable issue.",
+      "html": "<section class=\"ds-issues\"><div class=\"ds-issues-head\"><strong>Issues</strong><span class=\"ds-count\">1</span></div><button class=\"ds-issue\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#d42f2f\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 9v4\"/><path d=\"M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z\"/><path d=\"M12 16h.01\"/></svg><span><span class=\"ds-msg\">Unknown prop \"colour\".</span><span class=\"ds-sug\">Did you mean \"color\"?</span><code class=\"ds-path\">regions.main[0].props.colour</code></span></button></section>",
+      "css": ".ds-issues { width: 300px; padding: 12px 8px 8px; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0a0a0a; background: #fafafa; border-top: 1px solid #eaeaea; } .ds-issues-head { display: flex; align-items: center; gap: 8px; padding: 0 8px 6px; font-size: 13px; } .ds-count { min-width: 20px; padding: 0 8px; font-size: 12px; font-weight: 600; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; color: #ffffff; background: #d42f2f; border-radius: 999px; } .ds-issue { display: flex; gap: 10px; width: 100%; padding: 8px; font: inherit; color: inherit; text-align: left; background: transparent; border: 0; border-radius: 6px; cursor: pointer; transition: background-color 120ms ease-out; } .ds-issue:hover { background: #ececec; } .ds-issue svg { flex: none; margin-top: 2px; } .ds-msg, .ds-sug { display: block; font-size: 13px; line-height: 1.45; } .ds-sug { font-weight: 600; } .ds-path { display: block; margin-top: 2px; font-size: 12px; color: #5c5c5c; }"
     }
   ],
   "narrative": {
-    "northStar": "The Job Case",
-    "overview": "\n**Creative North Star: \"The Job Case\"**\n\nThe builder is a composing room. The component list is a type case of compartments, the canvas is the forme (a white sheet on galley steel), and the component being edited is locked up with vermilion quoins and a name tab. An ink-black toolbar heads the room; everything else is steel, white and thin rules. It is dense and aligned, an Operate-mode desktop tool, and it recedes so the screen being built stays the hero.\n\nThe canvas is the truth: the builder frames, labels and stamps the design system's components but never tints or restyles them. Mantine stays the builder's UI kit, with two colours added (vermilion, ink) and no default changed. State is carried by line form and by one rare accent, not by fills or glows.",
+    "northStar": "Graphite",
+    "overview": "The builder is a quiet white workbench. Its chrome is black, white and grey, so the only hue on screen comes from the design system's components on the canvas. White panels sit on a near-white ground around a grey canvas well; a white sheet with a soft shadow holds the screen. Black is the accent and is spent on very little: Save, the selected node's outline and name tab, selected chips and switches that are on.\n\nDensity is that of a desktop tool: 14px body, 13px controls, 12px meta, compact rows, 1px borders. Headings are sentence case and semibold. Nothing uses caps, letter-spacing or a second typeface; code is the only other face.\n\nThe canvas belongs to the design system. The builder's Mantine theme is empty, and chrome styles are scoped to the toolbar, the panels and portal dropdowns, so a Mantine component on the canvas looks the way it does in the real app.",
     "keyCharacteristics": [
-      "Ink toolbar (48px), steel case (248px), white forme on steel, white props panel (320px).",
-      "One accent, press vermilion, reserved for lock-up, Save, issues and the insertion target.",
-      "Line form carries state: solid selected, dashed hover or region chase, dotted unknown.",
-      "Small tracked caps only for region and section names.",
-      "120ms stepped transitions; none under reduced motion."
+      "Black, white and grey chrome; colour only on the canvas and in status signals.",
+      "Black accent with white ink, used for selection and the one primary action.",
+      "System sans throughout, five sizes between 11px and 17px, weights 400, 500 and 600.",
+      "6px radii, 1px hairlines and control borders, flat panels.",
+      "A dashed outline means \"editable target\", a solid black one means \"selected\"."
     ],
     "rules": [
       {
-        "name": "The Lock-Up Rule",
-        "body": "Vermilion marks only what is locked up, what must be saved, what is wrong, and where an add will land. Never use it for decoration, hover, focus or ordinary links.",
+        "name": "The Only Hue Rule",
+        "body": "The chrome has no hue of its own. Any colour other than the three status colours comes from the design system on the canvas.",
         "section": "colors"
       },
       {
-        "name": "The Untouched Forme Rule",
-        "body": "Nothing the builder paints may change a component inside a region: no tint, no filter, no opacity, no theme override. Builder marks sit outside the component's box (outline offset, absolutely placed quoins, tabs and stamps).",
+        "name": "The One Dark Thing Rule",
+        "body": "Graphite fills appear only on Save, the selected node's name tab, selected chips, switches that are on and the logo. If two graphite fills compete for attention outside those, one is wrong.",
         "section": "colors"
       },
       {
-        "name": "The Contrast Floor Rule",
-        "body": "Text holds 4.5:1 on its ground, placeholders included: steel-mute on light grounds, ink-mute on ink.",
+        "name": "The Status Is Small Rule",
+        "body": "Red, amber and green mark state at small sizes (icons, dots, counts, borders, one line of text). They never fill a panel or a button.",
         "section": "colors"
       },
       {
-        "name": "The Caps-For-Names Rule",
-        "body": "Tracked caps name a region or a panel section, and nothing else.",
+        "name": "The Sentence Case Rule",
+        "body": "Headings, group names and labels are sentence case at their natural tracking. No uppercase labels, no letter-spacing.",
         "section": "typography"
       },
       {
-        "name": "The Quiet Overlay Rule",
-        "body": "Unselected regions quiet one step with a white overlay (`rgb(255 255 255 / 0.45)`) above the content, never with opacity, so stamps and quoins stay at full strength.",
+        "name": "The Tabular Count Rule",
+        "body": "Counts, ids and issue numbers use `tabular-nums`.",
+        "section": "typography"
+      },
+      {
+        "name": "The Backtick Rule",
+        "body": "Text from the catalog that contains backtick spans renders them as inline `<code>` (light grey fill, 4px radius), never as raw backticks.",
+        "section": "typography"
+      },
+      {
+        "name": "The Resting Flat Rule",
+        "body": "Panels, rows, buttons and chips have no shadow. A shadow means the thing floats (menu, drag) or is the work (sheet).",
         "section": "elevation"
       }
     ],
     "dos": [
-      "**Do** reserve press vermilion (#d2401f) for lock-up, Save, issue stamps and counts, the unsaved dot and the \"Adds to\" marker.",
-      "**Do** use slate (#2f6f8f) for focus rings and calm, all-clear information.",
-      "**Do** carry state in line form: solid for selected, dashed for hover and region chases, dotted for unknown.",
-      "**Do** quiet unselected regions with the white overlay, not opacity.",
-      "**Do** run state changes on the 120ms two-step transition (`120ms steps(2, end)`), and zero it under reduced motion.",
-      "**Do** keep text, placeholders included, at 4.5:1 or better (#5b6672 on light grounds, #aab3bc on ink)."
+      "**Do** keep `createTheme({})` empty and style chrome only through builder.css and `classNames` scoped to the toolbar, panels and portal dropdowns.",
+      "**Do** use graphite for selection and the single primary action, and white ink on it.",
+      "**Do** use Tabler icons, 14px inside inputs and small marks, 16px in buttons and lists.",
+      "**Do** keep status colours small: icons, dots, counts, borders, one line of text.",
+      "**Do** give new controls the 2px graphite focus outline (or graphite border plus focus halo for inputs).",
+      "**Do** show why something is unavailable in visible text, linked to the control."
     ],
     "donts": [
-      "**Don't** tint, filter, fade or theme-override anything rendered inside a region.",
-      "**Don't** change Mantine's defaults in the builder theme; add colours beside them.",
-      "**Don't** use a blue selection box, a glow or a fill to show selection.",
-      "**Don't** use vermilion for hover, focus or decoration.",
-      "**Don't** use tracked caps for anything but region and section names."
+      "**Don't** change Mantine theme defaults or style anything inside a region; the canvas must match the real app.",
+      "**Don't** add a hue to the chrome: no blue accent, no tinted panels, no gradients.",
+      "**Don't** use a dark toolbar or dark panels.",
+      "**Don't** use uppercase labels, letter-spacing, or a second sans or display face.",
+      "**Don't** add shadows to panels, rows, buttons or chips."
     ]
   }
 }

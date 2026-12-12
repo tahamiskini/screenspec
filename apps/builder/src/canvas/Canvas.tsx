@@ -258,15 +258,9 @@ function BareOverlay({ spec }: { spec: Spec }) {
           style={{ left: mark.left, top: mark.top, width: mark.width, height: mark.height }}
         >
           {mark.selected && (
-            <>
-              <span className="lockup-tab">
-                {mark.component} · {mark.id}
-              </span>
-              <span className="quoin quoin-tl" />
-              <span className="quoin quoin-tr" />
-              <span className="quoin quoin-bl" />
-              <span className="quoin quoin-br" />
-            </>
+            <span className="name-tab">
+              {mark.component} · {mark.id}
+            </span>
           )}
           {mark.issues > 0 && (
             <span
@@ -333,25 +327,19 @@ function EditableNode({ node, id, content }: { node: SpecNode; id: string; conte
     >
       {content}
       {selected && (
-        <>
-          <span className="lockup-tab">
-            {node.component} · {id}
-            <button
-              type="button"
-              className="drag-handle"
-              ref={drag.setHandleRef}
-              aria-label={`Move ${node.component} ${id}`}
-              aria-roledescription="draggable"
-              {...drag.handleProps}
-            >
-              <IconGripVertical size={12} stroke={2} aria-hidden />
-            </button>
-          </span>
-          <span className="quoin quoin-tl" />
-          <span className="quoin quoin-tr" />
-          <span className="quoin quoin-bl" />
-          <span className="quoin quoin-br" />
-        </>
+        <span className="name-tab">
+          {node.component} · {id}
+          <button
+            type="button"
+            className="drag-handle"
+            ref={drag.setHandleRef}
+            aria-label={`Move ${node.component} ${id}`}
+            aria-roledescription="draggable"
+            {...drag.handleProps}
+          >
+            <IconGripVertical size={12} stroke={2} aria-hidden />
+          </button>
+        </span>
       )}
       {issues > 0 && (
         <span className="issue-stamp" title={`${issues} issue${issues === 1 ? '' : 's'}`}>

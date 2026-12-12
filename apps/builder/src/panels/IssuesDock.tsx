@@ -8,8 +8,8 @@ export function IssuesDock() {
   const select = useEditor((state) => state.select);
   return (
     <section className="issues" aria-label="Issues">
-      <header className="panel-head panel-head-row">
-        <h2 className="caps">Issues</h2>
+      <header className="issues-head">
+        <h2 className="section-title">Issues</h2>
         <span className="count-stamp" data-zero={issues.length === 0 || undefined}>
           {issues.length}
         </span>

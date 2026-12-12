@@ -1,16 +1,9 @@
-import {
-  Autocomplete,
-  NumberInput,
-  SegmentedControl,
-  Select,
-  Switch,
-  Text,
-  Textarea,
-  TextInput,
-} from '@mantine/core';
+import { Autocomplete, NumberInput, Select, Switch, Textarea, TextInput } from '@mantine/core';
 import { matchType, type TypeHandlers, type TypeNode } from '@screen-builder/catalog';
 import type { PropValue } from '@screen-builder/spec';
-import { type ComponentType, useState } from 'react';
+import { type ComponentType, useId, useState } from 'react';
+import { fieldClassNames } from './chrome.ts';
+import { withCode } from './inline-code.tsx';
 
 /** What every prop control receives. `onChange(undefined)` removes the prop. */
 export interface ControlProps {
@@ -43,7 +36,7 @@ const CONTROLS: TypeHandlers<Control> = {
     }
     const short =
       node.values.length <= 4 && node.values.every((value) => typeof value === 'string');
-    return short ? SegmentedControlField : SelectControl;
+    return short ? EnumChips : SelectControl;
   },
   union: (node) => {
     if (node.members.some((member) => member.kind === 'enum' || member.kind === 'literal')) {
@@ -69,8 +62,9 @@ function TextControl({ label, value, onChange, placeholder, description, error }
   return (
     <TextInput
       size="xs"
+      classNames={fieldClassNames}
       label={label}
-      description={description}
+      description={withCode(description)}
       placeholder={placeholder}
       error={error}
       value={typeof value === 'string' ? value : ''}
@@ -83,8 +77,9 @@ function NumberControl({ label, value, onChange, placeholder, description, error
   return (
     <NumberInput
       size="xs"
+      classNames={fieldClassNames}
       label={label}
-      description={description}
+      description={withCode(description)}
       placeholder={placeholder}
       error={error}
       value={typeof value === 'number' ? value : ''}
@@ -97,8 +92,15 @@ function SwitchControl({ label, value, onChange, description, error }: ControlPr
   return (
     <Switch
       size="xs"
+      color="var(--sb-accent)"
+      classNames={{
+        label: 'switch-label',
+        description: 'field-description',
+        error: 'field-error',
+        track: 'switch-track',
+      }}
       label={label}
-      description={description}
+      description={withCode(description)}
       error={error}
       checked={value === true}
       onChange={(event) => onChange(event.currentTarget.checked || undefined)}
@@ -106,31 +108,34 @@ function SwitchControl({ label, value, onChange, description, error }: ControlPr
   );
 }
 
-/** Closed list of up to 4 words. Clicking the active option again clears it. */
-function SegmentedControlField({ label, type, value, onChange, description, error }: ControlProps) {
+/** Closed list of up to 4 words, as pill chips. Clicking the selected chip again clears it. */
+function EnumChips({ label, type, value, onChange, description, error }: ControlProps) {
   const values = listValues(type).map(String);
+  const id = useId();
   return (
-    <div>
-      <Text size="xs" fw={500}>
+    <div className="field-group">
+      <p className="field-label" id={`${id}-label`}>
         {label}
-      </Text>
-      {description && (
-        <Text size="xs" c="dimmed">
-          {description}
-        </Text>
-      )}
-      <SegmentedControl
-        size="xs"
-        fullWidth
-        data={values}
-        value={typeof value === 'string' ? value : ''}
-        onChange={(next) => onChange(next === value ? undefined : next)}
-      />
-      {error && (
-        <Text size="xs" c="vermilion.8">
-          {error}
-        </Text>
-      )}
+      </p>
+      {description && <p className="field-description">{withCode(description)}</p>}
+      <div className="chips" role="radiogroup" aria-labelledby={`${id}-label`}>
+        {values.map((option) => (
+          <label key={option} className="chip">
+            <input
+              type="radio"
+              name={id}
+              value={option}
+              checked={option === value}
+              onChange={() => onChange(option)}
+              onClick={() => {
+                if (option === value) onChange(undefined);
+              }}
+            />
+            <span>{option}</span>
+          </label>
+        ))}
+      </div>
+      {error && <p className="field-error">{error}</p>}
     </div>
   );
 }
@@ -149,9 +154,10 @@ function SelectControl({
   return (
     <Select
       size="xs"
+      classNames={fieldClassNames}
       clearable
       label={label}
-      description={description}
+      description={withCode(description)}
       placeholder={placeholder}
       error={error}
       data={values.map(String)}
@@ -176,8 +182,9 @@ function SuggestControl({
   return (
     <Autocomplete
       size="xs"
+      classNames={fieldClassNames}
       label={label}
-      description={description}
+      description={withCode(description)}
       placeholder={placeholder}
       error={error}
       data={values.map(String)}
@@ -224,10 +231,11 @@ function StringListEditor({
   return (
     <Textarea
       size="xs"
+      classNames={fieldClassNames}
       autosize
       minRows={2}
       label={label}
-      description={description}
+      description={withCode(description)}
       placeholder={placeholder ?? 'One option per line'}
       error={error}
       value={draft}
@@ -265,9 +273,9 @@ function JsonEditor({
       autosize
       minRows={1}
       label={label}
-      description={description ?? 'JSON'}
+      description={withCode(description) ?? 'JSON'}
       error={parseError ?? error}
-      styles={{ input: { fontFamily: 'var(--mantine-font-family-monospace)' } }}
+      classNames={{ ...fieldClassNames, input: 'field-input field-input-mono' }}
       value={draft}
       onChange={(event) => setDraft(event.currentTarget.value)}
       onBlur={() => {
@@ -291,6 +299,7 @@ function ReadOnlyControl({ label, type }: ControlProps) {
   return (
     <TextInput
       size="xs"
+      classNames={fieldClassNames}
       label={label}
       readOnly
       value={type.kind === 'literal' ? String(type.value) : type.kind}
@@ -302,13 +311,11 @@ function ReadOnlyControl({ label, type }: ControlProps) {
 function OpaqueControl({ label, type }: ControlProps) {
   const reason = type.kind === 'opaque' ? type.reason : 'unknown';
   return (
-    <div>
-      <Text size="xs" fw={500}>
-        {label}
-      </Text>
-      <Text size="xs" c="dimmed">
+    <div className="field-group">
+      <p className="field-label">{label}</p>
+      <p className="field-description">
         {reason === 'callback' ? 'Callback: set it in code' : `Not editable here (${reason})`}
-      </Text>
+      </p>
     </div>
   );
 }

@@ -170,12 +170,12 @@ function Ghost({ dragged }: { dragged: Dragged }) {
   const def = catalog.components[name];
   return (
     <div className="drag-ghost" data-kind={dragged.kind}>
-      <span className="lockup-tab">
+      <span className="name-tab">
         {name}
         {dragged.kind === 'move' && ` · ${dragged.nodeId}`}
       </span>
       {dragged.kind === 'new' && def && (
-        <span className="compartment-sample" aria-hidden>
+        <span className="ghost-sample" aria-hidden>
           <ComponentSample component={def} />
         </span>
       )}
@@ -225,7 +225,7 @@ export function useNodeDrag(nodeId: string): NodeDrag {
   };
 }
 
-/** Drag props for a compartment in the component list: pointer only, as its Add button is the keyboard way. */
+/** Drag props for a row in the component list: pointer only, as its Add button is the keyboard way. */
 export function useComponentDrag(component: string) {
   const dragged: Dragged = { kind: 'new', component };
   const { setNodeRef, listeners, isDragging } = useDraggable({

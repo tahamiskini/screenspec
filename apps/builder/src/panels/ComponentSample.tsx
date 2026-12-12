@@ -2,12 +2,12 @@ import type { ComponentDef } from '@screen-builder/catalog';
 import { createElement } from 'react';
 import { componentMap } from '../catalog.ts';
 
-/** A live sample of a component, as shown in its compartment in the list and under the drag cursor. */
+/** A live sample of a component, as shown under the drag cursor. */
 export function ComponentSample({ component }: { component: ComponentDef }) {
   const entry = componentMap.components[component.name];
   if (entry?.preview === false) {
     // Parts only render inside their parent, so the sample is their name in code
-    return <code className="compartment-symbol">{component.origin.symbol}</code>;
+    return <code className="sample-symbol">{component.origin.symbol}</code>;
   }
   return (
     entry &&

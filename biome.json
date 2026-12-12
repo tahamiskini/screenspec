@@ -7,7 +7,14 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!spike", "!catalogs", "!screens", "!**/__golden__"]
+    "includes": [
+      "**",
+      "!spike",
+      "!catalogs",
+      "!screens",
+      "!**/__golden__",
+      "!apps/builder/DESIGN.md"
+    ]
   },
   "formatter": {
     "enabled": true,
