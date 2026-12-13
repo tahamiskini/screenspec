@@ -177,6 +177,29 @@ html[data-canvas-frame] body {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/*
+ * A growing stack: every child takes an equal share of the main axis. The share goes on what the stack
+ * holds directly (the wrapper, or the component itself when it is bare), and the wrapper lets its
+ * component fill it, as the exported code's `flex: 1` children do.
+ */
+.stack[data-grow] > :is(.node, .node-static, .node-bare) {
+  flex: 1 1 0;
+}
+
+.stack[data-grow][data-direction="row"] > :is(.node, .node-static, .node-bare) {
+  min-width: 0;
+}
+
+.stack[data-grow][data-direction="column"] > :is(.node, .node-static, .node-bare) {
+  min-height: 0;
+}
+
+.stack[data-grow] > .node,
+.stack[data-grow] > .node-static {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
 /* The selected node's name: a yellow, ink-bordered tab with a hard shadow, on the top-right of its outline. */
 .name-tab {
   position: absolute;

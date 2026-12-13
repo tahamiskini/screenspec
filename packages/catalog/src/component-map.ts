@@ -28,6 +28,10 @@ export interface StackSettings {
   readonly align: 'stretch' | 'start' | 'center' | 'end';
   /** Only meaningful for rows. */
   readonly wrap: boolean;
+  /** Where children sit along the main axis. */
+  readonly justify: 'start' | 'center' | 'end' | 'between';
+  /** Whether every child takes an equal share of the main axis. */
+  readonly grow: boolean;
 }
 
 /** The JSX a stack is written as: a tag, its attributes and the imports it needs. */
@@ -38,6 +42,11 @@ export interface StackElement {
   readonly attributes: readonly string[];
   /** What the tag needs imported, e.g. `Stack` from `@mantine/core`. Empty for a `div`. */
   readonly imports?: readonly ImportRef[];
+  /**
+   * When set, each child is wrapped in a `div` with this style, written as the body of a style object, e.g.
+   * `flex: '1 1 0', minWidth: 0`. For a stack whose component can't make its children share the space.
+   */
+  readonly childStyle?: string;
 }
 
 /** Writes a stack as this design system would, at the exact pixel gap. */

@@ -110,6 +110,26 @@ describe('Stack', () => {
     // A new stack shows its settings: chips for the short lists, a switch for wrap
     expect(screen.getByRole('radio', { name: 'column' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByRole('switch', { name: /^wrap/ })).toBeTruthy();
+    // `between` is only a justify value (start, center and end are also align values)
+    expect(screen.getByRole('radio', { name: 'between' })).toBeTruthy();
+    expect(screen.getByRole('switch', { name: /^grow/ })).toBeTruthy();
+  });
+
+  it('spreads its items and lets them share the space, from the props panel', async () => {
+    const builder = renderBuilder();
+    await addToMain(builder, 'Stack');
+    await builder.user.click(screen.getByRole('button', { name: 'Add Button' }));
+    expect(stackBox()?.style.justifyContent).toBe('flex-start');
+    expect(stackBox()?.hasAttribute('data-grow')).toBe(false);
+
+    builder.editor.getState().select({ kind: 'node', id: 'n1' });
+    await builder.user.click(await screen.findByRole('radio', { name: 'between' }));
+    await builder.user.click(screen.getByRole('switch', { name: /^grow/ }));
+    await waitFor(() => expect(stackBox()?.style.justifyContent).toBe('space-between'));
+    expect(stackBox()?.hasAttribute('data-grow')).toBe(true);
+    expect(stackBox()?.dataset.direction).toBe('column');
+    // The wrapper around the item is a direct child of the stack, which the stylesheet makes share the space
+    expect(stackBox()?.querySelector('button')?.closest('.node')?.parentElement).toBe(stackBox());
   });
 
   it('lays its items out with the chosen direction and gap, and undoes the change', async () => {

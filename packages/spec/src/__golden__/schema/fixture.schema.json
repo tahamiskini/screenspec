@@ -40,6 +40,19 @@
                 "xl"
               ]
             },
+            "grow": {
+              "description": "Whether every child takes an equal share of the stack (its width in a row, its height in a column).",
+              "type": "boolean"
+            },
+            "justify": {
+              "description": "Where children sit along the stack: packed at the start, centre or end, or spread to the edges with the space between them.",
+              "enum": [
+                "start",
+                "center",
+                "end",
+                "between"
+              ]
+            },
             "wrap": {
               "description": "Whether children wrap onto a new line when they run out of room. Rows only.",
               "type": "boolean"

@@ -52,6 +52,19 @@ export const STACK_DEF: ComponentDef = {
       default: { value: false },
       origin: { declaredIn: 'StackProps', inherited: false },
     },
+    justify: enumProp(
+      ['start', 'center', 'end', 'between'],
+      'start',
+      'Where children sit along the stack: packed at the start, centre or end, or spread to the edges with the space between them.',
+    ),
+    grow: {
+      type: { kind: 'boolean' },
+      required: false,
+      description:
+        'Whether every child takes an equal share of the stack (its width in a row, its height in a column).',
+      default: { value: false },
+      origin: { declaredIn: 'StackProps', inherited: false },
+    },
   },
   slots: {
     children: {
@@ -96,16 +109,26 @@ export function stackSettings(props: Readonly<Record<string, PropValue>> = {}): 
     gap: STACK_GAPS[gap],
     align: pick(props.align, ['stretch', 'start', 'center', 'end'], 'stretch'),
     wrap: props.wrap === true,
+    justify: pick(props.justify, ['start', 'center', 'end', 'between'], 'start'),
+    grow: props.grow === true,
   };
 }
 
-/** A stack in words, e.g. "a vertical stack, 16px gap" or "a horizontal stack, 8px gap, items at the center, wraps". */
+const JUSTIFY_WORDS = {
+  center: 'packed at the center',
+  end: 'packed at the end',
+  between: 'spread to the edges',
+} as const;
+
+/** A stack in words, e.g. "a vertical stack, 16px gap" or "a horizontal stack, 8px gap, items at the center, children share the space, spread to the edges". */
 export function describeStack(props: Readonly<Record<string, PropValue>> = {}): string {
-  const { direction, gap, align, wrap } = stackSettings(props);
+  const { direction, gap, align, wrap, justify, grow } = stackSettings(props);
   return [
     `a ${direction === 'column' ? 'vertical' : 'horizontal'} stack`,
     `${gap}px gap`,
     ...(align === 'stretch' ? [] : [`items at the ${align}`]),
+    ...(grow ? ['children share the space'] : []),
+    ...(justify === 'start' ? [] : [JUSTIFY_WORDS[justify]]),
     ...(wrap && direction === 'row' ? ['wraps'] : []),
   ].join(', ');
 }

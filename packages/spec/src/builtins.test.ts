@@ -36,6 +36,8 @@ describe('@stack in validate', () => {
     ['a gap outside the scale', { gap: 'huge' }, 'gap'],
     ['a direction that is not column or row', { direction: 'diagonal' }, 'direction'],
     ['a wrap that is not a boolean', { wrap: 'yes' }, 'wrap'],
+    ['a justify outside the list', { justify: 'around' }, 'justify'],
+    ['a grow that is not a boolean', { grow: 'yes' }, 'grow'],
     ['an unknown prop', { padding: 'sm' }, 'padding'],
   ])('rejects %s', (_case, props, name) => {
     expect(issuesFor(loginSpec([stack([], props)]))).toEqual([
@@ -110,13 +112,27 @@ describe('stackSettings and describeStack', () => {
       gap: 16,
       align: 'stretch',
       wrap: false,
+      justify: 'start',
+      grow: false,
     });
-    expect(stackSettings({ direction: 'row', gap: 'xl', align: 'end', wrap: true })).toEqual({
+    expect(
+      stackSettings({
+        direction: 'row',
+        gap: 'xl',
+        align: 'end',
+        wrap: true,
+        justify: 'between',
+        grow: true,
+      }),
+    ).toEqual({
       direction: 'row',
       gap: 32,
       align: 'end',
       wrap: true,
+      justify: 'between',
+      grow: true,
     });
+    expect(stackSettings({ justify: 'around' }).justify).toBe('start');
   });
 
   it.each<[Record<string, string | boolean>, string]>([
@@ -128,6 +144,12 @@ describe('stackSettings and describeStack', () => {
     ],
     [{ direction: 'row', wrap: true }, 'a horizontal stack, 16px gap, wraps'],
     [{ direction: 'column', wrap: true }, 'a vertical stack, 16px gap'],
+    [
+      { direction: 'row', grow: true, justify: 'between' },
+      'a horizontal stack, 16px gap, children share the space, spread to the edges',
+    ],
+    [{ justify: 'center' }, 'a vertical stack, 16px gap, packed at the center'],
+    [{ justify: 'end', grow: false }, 'a vertical stack, 16px gap, packed at the end'],
   ])('describes %j', (props, text) => {
     expect(describeStack(props)).toBe(text);
   });

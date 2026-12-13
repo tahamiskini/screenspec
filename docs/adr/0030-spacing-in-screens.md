@@ -31,12 +31,14 @@ them, so the three match. A screen can't change them yet.
 belongs to no design system, named with a reserved prefix so it can't collide with a design system's own
 `Stack`: `"component": "@stack"`. Its props:
 
-| Prop        | Values                               | Default   |
-| ----------- | ------------------------------------ | --------- |
-| `direction` | `column`, `row`                      | `column`  |
-| `gap`       | `none`, `xs`, `sm`, `md`, `lg`, `xl` | `md`      |
-| `align`     | `stretch`, `start`, `center`, `end`  | `stretch` |
-| `wrap`      | `true`, `false` (rows only)          | `false`   |
+| Prop        | Values                                    | Default   |
+| ----------- | ----------------------------------------- | --------- |
+| `direction` | `column`, `row`                           | `column`  |
+| `gap`       | `none`, `xs`, `sm`, `md`, `lg`, `xl`      | `md`      |
+| `align`     | `stretch`, `start`, `center`, `end`       | `stretch` |
+| `wrap`      | `true`, `false` (rows only)               | `false`   |
+| `justify`   | `start`, `center`, `end`, `between`       | `start`   |
+| `grow`      | `true`, `false`: children share the space | `false`   |
 
 The gap scale is fixed and neutral: `xs` 4px, `sm` 8px, `md` 16px, `lg` 24px, `xl` 32px. It has one
 `children` slot that accepts anything the container around it accepts (containment checks look through a
@@ -81,6 +83,14 @@ The gap scale is fixed and neutral: `xs` 4px, `sm` 8px, `md` 16px, `lg` 24px, `x
   `div` with an inline flex style. The CLI, the builder's export and the golden files use each design system's
   own emitter. Without adapter data the CLI and MCP also omit `alignSelf` on inline components placed directly
   in a region.
+
+## Amendment (2026-12-13): `justify` and `grow`
+
+A full dashboard showed that rows need two more props: `justify` places children along the main axis
+(`between` pushes header buttons to the far edge), and `grow` makes every child take an equal share of the
+space (stat cards, name and email side by side). Both are additive and keep `specVersion` 1. Mantine writes
+them as its own props (`justify`, and `grow` on `Group`); shadcn/ui as `justify-*` classes and `*:flex-1
+*:min-w-0` on the stack; the inline-style fallback wraps each child in a `div` with `flex: 1`.
 
 ## Resolved questions
 

@@ -145,14 +145,23 @@ function nodeLines(printer: Printer, node: SpecNode, indent: number, inRegion = 
     return line.length <= WIDTH ? [line] : [...openTag(tag, attributes, indent), `${at}/>`];
   }
   const [first] = children;
-  if (children.length === 1 && typeof first === 'string') {
+  const { childStyle } = element;
+  if (children.length === 1 && typeof first === 'string' && !childStyle) {
     const line = `${at}<${head}>${jsxText(first)}</${tag}>`;
     if (line.length <= WIDTH) return [line];
   }
   const opening = `${at}<${head}>`;
   return [
     ...(opening.length <= WIDTH ? [opening] : [...openTag(tag, attributes, indent), `${at}>`]),
-    ...children.flatMap((item) => itemLines(printer, item, indent + 2)),
+    ...children.flatMap((item) =>
+      childStyle
+        ? [
+            `${pad(indent + 2)}<div style={{ ${childStyle} }}>`,
+            ...itemLines(printer, item, indent + 4),
+            `${pad(indent + 2)}</div>`,
+          ]
+        : itemLines(printer, item, indent + 2),
+    ),
     `${at}</${tag}>`,
   ];
 }
@@ -168,11 +177,13 @@ function isInline(entry: ImportTable[string] | undefined, node: SpecNode): boole
 function elementFor(
   printer: Printer,
   node: SpecNode,
-): { tag: string; attributes: string[] } | undefined {
+): { tag: string; attributes: string[]; childStyle?: string } | undefined {
   if (node.component === STACK) {
-    const { tag, attributes, imports } = (printer.stack ?? divStack)(stackSettings(node.props));
+    const { tag, attributes, imports, childStyle } = (printer.stack ?? divStack)(
+      stackSettings(node.props),
+    );
     for (const ref of imports ?? []) addImport(printer, ref);
-    return { tag, attributes: [...attributes] };
+    return { tag, attributes: [...attributes], childStyle };
   }
   const tag = use(printer, node.component);
   if (!tag) return undefined;
@@ -187,18 +198,27 @@ function elementFor(
   };
 }
 
+const JUSTIFY_CONTENT = { center: 'center', end: 'flex-end', between: 'space-between' } as const;
+
 const ALIGN_ITEMS = { stretch: 'stretch', start: 'flex-start', center: 'center', end: 'flex-end' };
 
 /** A stack for a design system without a `stack` emitter: a `div` that is a flex box. */
-function divStack({ direction, gap, align, wrap }: StackSettings): StackElement {
+function divStack({ direction, gap, align, wrap, justify, grow }: StackSettings): StackElement {
   const style = [
     "display: 'flex'",
     `flexDirection: '${direction}'`,
     ...(gap > 0 ? [`gap: ${gap}`] : []),
     ...(align === 'stretch' ? [] : [`alignItems: '${ALIGN_ITEMS[align]}'`]),
+    ...(justify === 'start' ? [] : [`justifyContent: '${JUSTIFY_CONTENT[justify]}'`]),
     ...(wrap && direction === 'row' ? ["flexWrap: 'wrap'"] : []),
   ];
-  return { tag: 'div', attributes: [`style={{ ${style.join(', ')} }}`] };
+  return {
+    tag: 'div',
+    attributes: [`style={{ ${style.join(', ')} }}`],
+    ...(grow
+      ? { childStyle: `flex: '1 1 0', ${direction === 'row' ? 'minWidth' : 'minHeight'}: 0` }
+      : {}),
+  };
 }
 
 /** An opening tag with one attribute per line, without its closing `>` or `/>`. */

@@ -1,0 +1,1205 @@
+{
+  "specVersion": 1,
+  "designSystem": {
+    "name": "mantine",
+    "version": "9.9.0"
+  },
+  "name": "Project dashboard",
+  "layout": "sidebar",
+  "regions": {
+    "header": [
+      {
+        "id": "n7",
+        "component": "@stack",
+        "props": {
+          "direction": "row",
+          "gap": "lg",
+          "align": "center",
+          "justify": "between"
+        },
+        "slots": {
+          "children": [
+            {
+              "id": "n3",
+              "component": "@stack",
+              "props": {
+                "gap": "xs"
+              },
+              "slots": {
+                "children": [
+                  {
+                    "id": "n1",
+                    "component": "Title",
+                    "props": {
+                      "order": 2
+                    },
+                    "slots": {
+                      "children": [
+                        "Acme workspace"
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "component": "Text",
+                    "props": {
+                      "size": "sm"
+                    },
+                    "slots": {
+                      "children": [
+                        "Projects, revenue and team at a glance. Updated 5 minutes ago."
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "n6",
+              "component": "@stack",
+              "props": {
+                "direction": "row",
+                "gap": "sm",
+                "align": "center"
+              },
+              "slots": {
+                "children": [
+                  {
+                    "id": "n4",
+                    "component": "Button",
+                    "props": {
+                      "variant": "default"
+                    },
+                    "slots": {
+                      "children": [
+                        "Export CSV"
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "component": "Button",
+                    "props": {
+                      "variant": "filled"
+                    },
+                    "slots": {
+                      "children": [
+                        "New project"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "sidebar": [
+      {
+        "id": "n16",
+        "component": "Card",
+        "props": {
+          "withBorder": true,
+          "padding": "lg",
+          "radius": "md"
+        },
+        "slots": {
+          "children": [
+            {
+              "id": "n15",
+              "component": "@stack",
+              "props": {
+                "gap": "md"
+              },
+              "slots": {
+                "children": [
+                  {
+                    "id": "n8",
+                    "component": "Title",
+                    "props": {
+                      "order": 4
+                    },
+                    "slots": {
+                      "children": [
+                        "Filters"
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n9",
+                    "component": "Select",
+                    "props": {
+                      "data": [
+                        "Last 7 days",
+                        "Last 30 days",
+                        "This quarter",
+                        "This year"
+                      ],
+                      "defaultValue": "Last 30 days"
+                    },
+                    "slots": {
+                      "label": [
+                        "Date range"
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n10",
+                    "component": "Select",
+                    "props": {
+                      "data": [
+                        "All teams",
+                        "Design",
+                        "Engineering",
+                        "Growth"
+                      ],
+                      "defaultValue": "All teams"
+                    },
+                    "slots": {
+                      "label": [
+                        "Team"
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n13",
+                    "component": "@stack",
+                    "props": {
+                      "gap": "sm"
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "id": "n11",
+                          "component": "Checkbox",
+                          "slots": {
+                            "label": [
+                              "Only my projects"
+                            ]
+                          }
+                        },
+                        {
+                          "id": "n12",
+                          "component": "Checkbox",
+                          "slots": {
+                            "label": [
+                              "Include archived"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n14",
+                    "component": "Button",
+                    "props": {
+                      "fullWidth": true,
+                      "variant": "light"
+                    },
+                    "slots": {
+                      "children": [
+                        "Apply filters"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "n23",
+        "component": "Card",
+        "props": {
+          "withBorder": true,
+          "padding": "lg",
+          "radius": "md"
+        },
+        "slots": {
+          "children": [
+            {
+              "id": "n22",
+              "component": "@stack",
+              "props": {
+                "gap": "sm",
+                "align": "start"
+              },
+              "slots": {
+                "children": [
+                  {
+                    "id": "n19",
+                    "component": "@stack",
+                    "props": {
+                      "direction": "row",
+                      "gap": "sm",
+                      "align": "center"
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "id": "n17",
+                          "component": "Title",
+                          "props": {
+                            "order": 4
+                          },
+                          "slots": {
+                            "children": [
+                              "Storage"
+                            ]
+                          }
+                        },
+                        {
+                          "id": "n18",
+                          "component": "Badge",
+                          "props": {
+                            "color": "orange",
+                            "variant": "light"
+                          },
+                          "slots": {
+                            "children": [
+                              "82% used"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n20",
+                    "component": "Text",
+                    "props": {
+                      "size": "sm"
+                    },
+                    "slots": {
+                      "children": [
+                        "41 of 50 GB used. Archive old exports or upgrade your plan."
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n21",
+                    "component": "Button",
+                    "props": {
+                      "variant": "subtle",
+                      "size": "compact-sm"
+                    },
+                    "slots": {
+                      "children": [
+                        "Manage storage"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "id": "n48",
+        "component": "@stack",
+        "props": {
+          "direction": "row",
+          "gap": "md",
+          "grow": true
+        },
+        "slots": {
+          "children": [
+            {
+              "id": "n29",
+              "component": "Card",
+              "props": {
+                "withBorder": true,
+                "padding": "lg",
+                "radius": "md"
+              },
+              "slots": {
+                "children": [
+                  {
+                    "id": "n28",
+                    "component": "@stack",
+                    "props": {
+                      "gap": "xs"
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "id": "n24",
+                          "component": "Text",
+                          "props": {
+                            "size": "sm"
+                          },
+                          "slots": {
+                            "children": [
+                              "Monthly revenue"
+                            ]
+                          }
+                        },
+                        {
+                          "id": "n27",
+                          "component": "@stack",
+                          "props": {
+                            "direction": "row",
+                            "gap": "sm",
+                            "align": "center"
+                          },
+                          "slots": {
+                            "children": [
+                              {
+                                "id": "n25",
+                                "component": "Title",
+                                "props": {
+                                  "order": 3
+                                },
+                                "slots": {
+                                  "children": [
+                                    "$48,200"
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n26",
+                                "component": "Badge",
+                                "props": {
+                                  "color": "green",
+                                  "variant": "light"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "+12%"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "n35",
+              "component": "Card",
+              "props": {
+                "withBorder": true,
+                "padding": "lg",
+                "radius": "md"
+              },
+              "slots": {
+                "children": [
+                  {
+                    "id": "n34",
+                    "component": "@stack",
+                    "props": {
+                      "gap": "xs"
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "id": "n30",
+                          "component": "Text",
+                          "props": {
+                            "size": "sm"
+                          },
+                          "slots": {
+                            "children": [
+                              "Active projects"
+                            ]
+                          }
+                        },
+                        {
+                          "id": "n33",
+                          "component": "@stack",
+                          "props": {
+                            "direction": "row",
+                            "gap": "sm",
+                            "align": "center"
+                          },
+                          "slots": {
+                            "children": [
+                              {
+                                "id": "n31",
+                                "component": "Title",
+                                "props": {
+                                  "order": 3
+                                },
+                                "slots": {
+                                  "children": [
+                                    "24"
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n32",
+                                "component": "Badge",
+                                "props": {
+                                  "color": "blue",
+                                  "variant": "light"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "+3"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "n41",
+              "component": "Card",
+              "props": {
+                "withBorder": true,
+                "padding": "lg",
+                "radius": "md"
+              },
+              "slots": {
+                "children": [
+                  {
+                    "id": "n40",
+                    "component": "@stack",
+                    "props": {
+                      "gap": "xs"
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "id": "n36",
+                          "component": "Text",
+                          "props": {
+                            "size": "sm"
+                          },
+                          "slots": {
+                            "children": [
+                              "Open issues"
+                            ]
+                          }
+                        },
+                        {
+                          "id": "n39",
+                          "component": "@stack",
+                          "props": {
+                            "direction": "row",
+                            "gap": "sm",
+                            "align": "center"
+                          },
+                          "slots": {
+                            "children": [
+                              {
+                                "id": "n37",
+                                "component": "Title",
+                                "props": {
+                                  "order": 3
+                                },
+                                "slots": {
+                                  "children": [
+                                    "17"
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n38",
+                                "component": "Badge",
+                                "props": {
+                                  "color": "teal",
+                                  "variant": "light"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "-5"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "n47",
+              "component": "Card",
+              "props": {
+                "withBorder": true,
+                "padding": "lg",
+                "radius": "md"
+              },
+              "slots": {
+                "children": [
+                  {
+                    "id": "n46",
+                    "component": "@stack",
+                    "props": {
+                      "gap": "xs"
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "id": "n42",
+                          "component": "Text",
+                          "props": {
+                            "size": "sm"
+                          },
+                          "slots": {
+                            "children": [
+                              "Churn"
+                            ]
+                          }
+                        },
+                        {
+                          "id": "n45",
+                          "component": "@stack",
+                          "props": {
+                            "direction": "row",
+                            "gap": "sm",
+                            "align": "center"
+                          },
+                          "slots": {
+                            "children": [
+                              {
+                                "id": "n43",
+                                "component": "Title",
+                                "props": {
+                                  "order": 3
+                                },
+                                "slots": {
+                                  "children": [
+                                    "2.1%"
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n44",
+                                "component": "Badge",
+                                "props": {
+                                  "color": "red",
+                                  "variant": "light"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "+0.4%"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "n91",
+        "component": "Card",
+        "props": {
+          "withBorder": true,
+          "padding": "lg",
+          "radius": "md"
+        },
+        "slots": {
+          "children": [
+            {
+              "id": "n52",
+              "component": "CardSection",
+              "props": {
+                "withBorder": true,
+                "inheritPadding": true
+              },
+              "slots": {
+                "children": [
+                  {
+                    "id": "n51",
+                    "component": "@stack",
+                    "props": {
+                      "direction": "row",
+                      "gap": "sm",
+                      "align": "center"
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "id": "n49",
+                          "component": "Title",
+                          "props": {
+                            "order": 4
+                          },
+                          "slots": {
+                            "children": [
+                              "Recent projects"
+                            ]
+                          }
+                        },
+                        {
+                          "id": "n50",
+                          "component": "Badge",
+                          "props": {
+                            "color": "gray",
+                            "variant": "light"
+                          },
+                          "slots": {
+                            "children": [
+                              "5 projects"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "n90",
+              "component": "Table",
+              "props": {
+                "striped": true,
+                "highlightOnHover": true,
+                "verticalSpacing": "sm"
+              },
+              "slots": {
+                "children": [
+                  {
+                    "id": "n58",
+                    "component": "TableThead",
+                    "slots": {
+                      "children": [
+                        {
+                          "id": "n57",
+                          "component": "TableTr",
+                          "slots": {
+                            "children": [
+                              {
+                                "id": "n53",
+                                "component": "TableTh",
+                                "slots": {
+                                  "children": [
+                                    "Project"
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n54",
+                                "component": "TableTh",
+                                "slots": {
+                                  "children": [
+                                    "Owner"
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n55",
+                                "component": "TableTh",
+                                "slots": {
+                                  "children": [
+                                    "Status"
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n56",
+                                "component": "TableTh",
+                                "slots": {
+                                  "children": [
+                                    "Progress"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n89",
+                    "component": "TableTbody",
+                    "slots": {
+                      "children": [
+                        {
+                          "id": "n64",
+                          "component": "TableTr",
+                          "slots": {
+                            "children": [
+                              {
+                                "id": "n59",
+                                "component": "TableTd",
+                                "slots": {
+                                  "children": [
+                                    "Checkout redesign"
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n60",
+                                "component": "TableTd",
+                                "slots": {
+                                  "children": [
+                                    "Ada Lovelace"
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n62",
+                                "component": "TableTd",
+                                "slots": {
+                                  "children": [
+                                    {
+                                      "id": "n61",
+                                      "component": "Badge",
+                                      "props": {
+                                        "color": "green",
+                                        "variant": "light"
+                                      },
+                                      "slots": {
+                                        "children": [
+                                          "On track"
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n63",
+                                "component": "TableTd",
+                                "slots": {
+                                  "children": [
+                                    "72%"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "n70",
+                          "component": "TableTr",
+                          "slots": {
+                            "children": [
+                              {
+                                "id": "n65",
+                                "component": "TableTd",
+                                "slots": {
+                                  "children": [
+                                    "Mobile onboarding"
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n66",
+                                "component": "TableTd",
+                                "slots": {
+                                  "children": [
+                                    "Grace Hopper"
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n68",
+                                "component": "TableTd",
+                                "slots": {
+                                  "children": [
+                                    {
+                                      "id": "n67",
+                                      "component": "Badge",
+                                      "props": {
+                                        "color": "yellow",
+                                        "variant": "light"
+                                      },
+                                      "slots": {
+                                        "children": [
+                                          "At risk"
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n69",
+                                "component": "TableTd",
+                                "slots": {
+                                  "children": [
+                                    "41%"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "n76",
+                          "component": "TableTr",
+                          "slots": {
+                            "children": [
+                              {
+                                "id": "n71",
+                                "component": "TableTd",
+                                "slots": {
+                                  "children": [
+                                    "Billing migration"
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n72",
+                                "component": "TableTd",
+                                "slots": {
+                                  "children": [
+                                    "Alan Turing"
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n74",
+                                "component": "TableTd",
+                                "slots": {
+                                  "children": [
+                                    {
+                                      "id": "n73",
+                                      "component": "Badge",
+                                      "props": {
+                                        "color": "red",
+                                        "variant": "light"
+                                      },
+                                      "slots": {
+                                        "children": [
+                                          "Blocked"
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n75",
+                                "component": "TableTd",
+                                "slots": {
+                                  "children": [
+                                    "18%"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "n82",
+                          "component": "TableTr",
+                          "slots": {
+                            "children": [
+                              {
+                                "id": "n77",
+                                "component": "TableTd",
+                                "slots": {
+                                  "children": [
+                                    "Search relevance"
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n78",
+                                "component": "TableTd",
+                                "slots": {
+                                  "children": [
+                                    "Katherine Johnson"
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n80",
+                                "component": "TableTd",
+                                "slots": {
+                                  "children": [
+                                    {
+                                      "id": "n79",
+                                      "component": "Badge",
+                                      "props": {
+                                        "color": "green",
+                                        "variant": "light"
+                                      },
+                                      "slots": {
+                                        "children": [
+                                          "On track"
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n81",
+                                "component": "TableTd",
+                                "slots": {
+                                  "children": [
+                                    "86%"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "id": "n88",
+                          "component": "TableTr",
+                          "slots": {
+                            "children": [
+                              {
+                                "id": "n83",
+                                "component": "TableTd",
+                                "slots": {
+                                  "children": [
+                                    "Q3 analytics report"
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n84",
+                                "component": "TableTd",
+                                "slots": {
+                                  "children": [
+                                    "Edsger Dijkstra"
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n86",
+                                "component": "TableTd",
+                                "slots": {
+                                  "children": [
+                                    {
+                                      "id": "n85",
+                                      "component": "Badge",
+                                      "props": {
+                                        "color": "gray",
+                                        "variant": "light"
+                                      },
+                                      "slots": {
+                                        "children": [
+                                          "Done"
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n87",
+                                "component": "TableTd",
+                                "slots": {
+                                  "children": [
+                                    "100%"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "n105",
+        "component": "Card",
+        "props": {
+          "withBorder": true,
+          "padding": "lg",
+          "radius": "md"
+        },
+        "slots": {
+          "children": [
+            {
+              "id": "n104",
+              "component": "@stack",
+              "props": {
+                "gap": "md"
+              },
+              "slots": {
+                "children": [
+                  {
+                    "id": "n94",
+                    "component": "@stack",
+                    "props": {
+                      "gap": "xs"
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "id": "n92",
+                          "component": "Title",
+                          "props": {
+                            "order": 4
+                          },
+                          "slots": {
+                            "children": [
+                              "Invite a teammate"
+                            ]
+                          }
+                        },
+                        {
+                          "id": "n93",
+                          "component": "Text",
+                          "props": {
+                            "size": "sm"
+                          },
+                          "slots": {
+                            "children": [
+                              "They get an email with a link to join the workspace."
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n97",
+                    "component": "@stack",
+                    "props": {
+                      "direction": "row",
+                      "gap": "md",
+                      "grow": true,
+                      "align": "start"
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "id": "n95",
+                          "component": "TextInput",
+                          "props": {
+                            "placeholder": "Ada Lovelace",
+                            "required": true
+                          },
+                          "slots": {
+                            "label": [
+                              "Full name"
+                            ]
+                          }
+                        },
+                        {
+                          "id": "n96",
+                          "component": "TextInput",
+                          "props": {
+                            "placeholder": "ada@example.com",
+                            "required": true
+                          },
+                          "slots": {
+                            "label": [
+                              "Email"
+                            ],
+                            "description": [
+                              "We send the invite here."
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n98",
+                    "component": "Select",
+                    "props": {
+                      "data": [
+                        "Viewer",
+                        "Editor",
+                        "Admin"
+                      ],
+                      "defaultValue": "Editor"
+                    },
+                    "slots": {
+                      "label": [
+                        "Role"
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n99",
+                    "component": "PasswordInput",
+                    "props": {
+                      "placeholder": "At least 12 characters"
+                    },
+                    "slots": {
+                      "label": [
+                        "Temporary password"
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n100",
+                    "component": "Checkbox",
+                    "slots": {
+                      "label": [
+                        "Send a welcome email"
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n103",
+                    "component": "@stack",
+                    "props": {
+                      "direction": "row",
+                      "gap": "sm",
+                      "align": "center",
+                      "justify": "end"
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "id": "n101",
+                          "component": "Button",
+                          "props": {
+                            "variant": "default"
+                          },
+                          "slots": {
+                            "children": [
+                              "Cancel"
+                            ]
+                          }
+                        },
+                        {
+                          "id": "n102",
+                          "component": "Button",
+                          "slots": {
+                            "children": [
+                              "Send invite"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

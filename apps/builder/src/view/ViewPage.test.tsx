@@ -36,7 +36,7 @@ const spaced = {
       {
         id: 'n1',
         component: '@stack',
-        props: { direction: 'row', gap: 'sm', align: 'center' },
+        props: { direction: 'row', gap: 'sm', align: 'center', justify: 'between', grow: true },
         slots: {
           children: [
             { id: 'n2', component: 'Button', slots: { children: ['One'] } },
@@ -98,6 +98,10 @@ describe('ViewPage', () => {
     expect(stack.style.gap).toBe('8px');
     expect(stack.style.alignItems).toBe('center');
     expect(stack.dataset.align).toBe('center');
+    expect(stack.style.justifyContent).toBe('space-between');
+    expect(stack.dataset.grow).toBe('true');
+    expect(stack.dataset.direction).toBe('row');
+    expect(one.closest('.node-static')?.parentElement).toBe(stack);
     expect(screen.getByText('Two').closest('.stack')).toBe(stack);
     const canvasElement = container.querySelector<HTMLElement>('.canvas');
     expect(canvasElement?.style.getPropertyValue('--region-gap')).toBe('12px');

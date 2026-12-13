@@ -99,8 +99,49 @@ describe('toTsx regions and stacks', () => {
       { wrap: true },
       "style={{ display: 'flex', flexDirection: 'column', gap: 16 }}",
     ],
+    [
+      'justify between',
+      { direction: 'row', justify: 'between' },
+      "style={{ display: 'flex', flexDirection: 'row', gap: 16, justifyContent: 'space-between' }}",
+    ],
+    [
+      'justify center and end',
+      { justify: 'center' },
+      "style={{ display: 'flex', flexDirection: 'column', gap: 16, justifyContent: 'center' }}",
+    ],
+    [
+      'justify end',
+      { justify: 'end' },
+      "style={{ display: 'flex', flexDirection: 'column', gap: 16, justifyContent: 'flex-end' }}",
+    ],
   ])('falls back to a styled div for %s', (_case, props, line) => {
     expect(toTsx(loginSpec(column(props)), fixtureImports)).toContain(line);
+  });
+
+  it('wraps each child in a div that shares the space when the fallback stack grows', () => {
+    const code = toTsx(
+      loginSpec(
+        column({ direction: 'row', grow: true }, [{ component: 'Button' }, { component: 'Card' }]),
+      ),
+      fixtureImports,
+    );
+    expect(code).toContain(
+      [
+        "<div style={{ display: 'flex', flexDirection: 'row', gap: 16 }}>",
+        "          <div style={{ flex: '1 1 0', minWidth: 0 }}>",
+        '            <Button />',
+        '          </div>',
+        "          <div style={{ flex: '1 1 0', minWidth: 0 }}>",
+        '            <Card />',
+        '          </div>',
+        '        </div>',
+      ].join('\n'),
+    );
+  });
+
+  it('shares the height in a growing column', () => {
+    const code = toTsx(loginSpec(column({ grow: true }, ['Hi'])), fixtureImports);
+    expect(code).toContain("<div style={{ flex: '1 1 0', minHeight: 0 }}>");
   });
 
   it('uses the design system emitter, with its imports, at the exact pixel gap', () => {

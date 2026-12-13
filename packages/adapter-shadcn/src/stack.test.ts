@@ -7,6 +7,8 @@ const settings = (over: Partial<StackSettings>): StackSettings => ({
   gap: 16,
   align: 'stretch',
   wrap: false,
+  justify: 'start',
+  grow: false,
   ...over,
 });
 
@@ -26,6 +28,13 @@ describe('shadcnStack', () => {
     [{ align: 'start' }, 'flex flex-col gap-4 items-start'],
     [{ align: 'end' }, 'flex flex-col gap-4 items-end'],
     [{ wrap: true }, 'flex flex-col gap-4'],
+    [{ justify: 'center' }, 'flex flex-col gap-4 justify-center'],
+    [{ justify: 'end' }, 'flex flex-col gap-4 justify-end'],
+    [
+      { direction: 'row', justify: 'between', grow: true },
+      'flex flex-row gap-4 justify-between *:flex-1 *:min-w-0',
+    ],
+    [{ grow: true }, 'flex flex-col gap-4 *:flex-1 *:min-h-0'],
   ])('writes %j', (over, classes) => {
     expect(shadcnStack(settings(over))).toEqual({
       tag: 'div',

@@ -164,8 +164,9 @@ which also supplies the design system's CSS for the canvas frame next to the map
 document, so its theme, root element and dropdowns live in the frame.
 
 A map may also have a `stack` emitter ([ADR 30](adr/0030-spacing-in-screens.md)): a pure function from a stack's
-settings (direction, gap in px, align, wrap) to the tag, attributes and imports the TSX export writes it with
-(Mantine's `<Stack gap={16}>` and `<Group gap={16}>`, shadcn/ui's `<div className="flex flex-col gap-4">`). It
+settings (direction, gap in px, align, wrap, justify, grow) to the tag, attributes and imports the TSX export writes it with
+(Mantine's `<Stack gap={16}>` and `<Group gap={16}>`, shadcn/ui's `<div className="flex flex-col gap-4">`). It may also ask for a style
+wrapped around each child (`childStyle`), for a stack whose component can't share the space itself. It
 lives in its own file in the adapter (`stack.ts`, no React), so the CLI can use it without loading the map.
 The builder adds the built-in `@stack` to every loaded design system's catalog and map
 (`canvas/builtin-parts.tsx`), so it needs no entry in a design system's own map.
@@ -391,10 +392,13 @@ It spaces what is inside it:
 | `gap`       | `none`, `xs`, `sm`, `md`, `lg`, `xl` | `md`      |
 | `align`     | `stretch`, `start`, `center`, `end`  | `stretch` |
 | `wrap`      | `true`, `false` (rows only)          | `false`   |
+| `justify`   | `start`, `center`, `end`, `between`  | `start`   |
+| `grow`      | `true`, `false` (children share it)  | `false`   |
 
 The gaps are 0, 4, 8, 16, 24 and 32 px in every design system. It has one `children` slot that holds anything the
 component around it holds. Its definition is data in `spec` (`STACK_DEF`, a `ComponentDef`), read by the validator,
-builder, exports and MCP. `specVersion` stays 1.
+builder, exports and MCP. `justify` places children along the main axis; `grow` gives each child an equal share of it
+(`flex: 1 1 0`, `min-width: 0` in a row, `min-height: 0` in a column). `specVersion` stays 1.
 
 ## 9. Validation
 
@@ -475,8 +479,8 @@ path, and spec types are `readonly`.
 
 **Built-in parts.** When a design system loads, the builder adds the built-in `@stack` to its catalog and component
 map (`withBuiltinParts`), so the component list (a "Layout" group, "Add Stack"), the canvas, the props panel and
-drag and drop treat it like any component. On the canvas and in the live view it is a flex `div` with the gap, align and
-wrap from its props; the name tab and panel call it "Stack".
+drag and drop treat it like any component. On the canvas and in the live view it is a flex `div` with the gap, align,
+wrap and justify from its props, and with `grow` its wrappers take equal shares (`canvas.css`); the name tab and panel call it "Stack".
 
 **One catalog per screen** ([ADR 27](adr/0027-several-design-systems.md)). The builder finds catalogs with a lazy
 `import.meta.glob` over `catalogs/*/catalog.json` and component maps in a registry of lazy loaders by design system
@@ -595,7 +599,7 @@ padding, as on the canvas. Components that flow inline (buttons) directly in a r
 (Mantine `Stack` or `Group`, shadcn/ui a Tailwind `div`) or, without one, as a `div` with an inline flex style. The CLI
 uses the Mantine and shadcn/ui emitters; the MCP server may not depend on an adapter, so it writes the `div`. Markdown
 says once that regions stack their items with the layout's gap and padding, and describes each stack in words
-("a vertical stack, 16px gap").
+("a vertical stack, 16px gap", "a horizontal stack, 16px gap, children share the space, spread to the edges").
 
 The TSX export is deterministic: the same spec always gives the same file. It doesn't connect data, events or
 routing. That's the job of the developer or the agent, which is why MCP exists alongside it. Every saved screen

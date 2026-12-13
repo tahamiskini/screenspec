@@ -7,6 +7,8 @@ const settings = (over: Partial<StackSettings>): StackSettings => ({
   gap: 16,
   align: 'stretch',
   wrap: false,
+  justify: 'start',
+  grow: false,
   ...over,
 });
 
@@ -34,10 +36,44 @@ describe('mantineStack', () => {
       'Group',
       ['gap={24}', 'align="center"', 'wrap="wrap"'],
     ],
+    [
+      'a column justified between',
+      { justify: 'between' },
+      'Stack',
+      ['gap={16}', 'justify="space-between"'],
+    ],
+    [
+      'a column justified to the end',
+      { justify: 'end' },
+      'Stack',
+      ['gap={16}', 'justify="flex-end"'],
+    ],
+    [
+      'a row justified to the centre',
+      { direction: 'row', justify: 'center' },
+      'Group',
+      ['gap={16}', 'align="stretch"', 'justify="center"', 'wrap="nowrap"'],
+    ],
+    [
+      'a growing row, which is Group grow',
+      { direction: 'row', grow: true, justify: 'between' },
+      'Group',
+      ['gap={16}', 'align="stretch"', 'justify="space-between"', 'wrap="nowrap"', 'grow'],
+    ],
   ])('writes %s', (_case, over, tag, attributes) => {
     const element = mantineStack(settings(over));
     expect(element.tag).toBe(tag);
     expect(element.attributes).toEqual(attributes);
     expect(element.imports).toEqual([{ from: '@mantine/core', name: tag }]);
+    expect(element.childStyle).toBeUndefined();
+  });
+
+  it('has no grow on Stack, so a growing column wraps each child in a div that shares the height', () => {
+    expect(mantineStack(settings({ grow: true }))).toEqual({
+      tag: 'Stack',
+      attributes: ['gap={16}'],
+      imports: [{ from: '@mantine/core', name: 'Stack' }],
+      childStyle: "flex: '1 1 0', minHeight: 0",
+    });
   });
 });

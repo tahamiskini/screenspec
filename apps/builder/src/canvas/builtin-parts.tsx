@@ -2,6 +2,13 @@ import type { Catalog, ComponentMap, ComponentMapEntry } from '@screen-builder/c
 import { STACK, stackSettings, withBuiltins } from '@screen-builder/spec';
 import type { ElementType, ReactNode } from 'react';
 
+const JUSTIFY_CONTENT = {
+  start: 'flex-start',
+  center: 'center',
+  end: 'flex-end',
+  between: 'space-between',
+} as const;
+
 const ALIGN_ITEMS = {
   stretch: 'stretch',
   start: 'flex-start',
@@ -17,18 +24,21 @@ export function StackBox({
   children,
   ...props
 }: { children?: ReactNode } & Readonly<Record<string, unknown>>) {
-  const { direction, gap, align, wrap } = stackSettings(
+  const { direction, gap, align, wrap, justify, grow } = stackSettings(
     props as Parameters<typeof stackSettings>[0],
   );
   return (
     <div
       className="stack"
       data-align={align}
+      data-direction={direction}
+      data-grow={grow || undefined}
       style={{
         display: 'flex',
         flexDirection: direction,
         gap,
         alignItems: ALIGN_ITEMS[align],
+        justifyContent: JUSTIFY_CONTENT[justify],
         flexWrap: wrap && direction === 'row' ? 'wrap' : 'nowrap',
       }}
     >
@@ -43,7 +53,9 @@ const stackEntry: ComponentMapEntry<ElementType> = {
   import: { from: '@screen-builder/spec', name: STACK },
   preview: false,
   // Explicit, so the props panel shows the chips selected (an unset prop shows none)
-  starter: { props: { direction: 'column', gap: 'md', align: 'stretch' } },
+  starter: {
+    props: { direction: 'column', gap: 'md', align: 'stretch', justify: 'start' },
+  },
 };
 
 /**

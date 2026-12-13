@@ -17,19 +17,30 @@ const ALIGN = {
   end: 'items-end',
 } as const;
 
+const JUSTIFY = {
+  start: undefined,
+  center: 'justify-center',
+  end: 'justify-end',
+  between: 'justify-between',
+} as const;
+
 /** A stack as shadcn/ui writes layout: a `div` with Tailwind flex utilities, at the exact pixel gap. */
 export const shadcnStack: StackEmitter = ({
   direction,
   gap,
   align,
   wrap,
+  justify,
+  grow,
 }: StackSettings): StackElement => {
   const classes = [
     'flex',
     direction === 'column' ? 'flex-col' : 'flex-row',
     GAP[gap],
     ALIGN[align],
+    JUSTIFY[justify],
     direction === 'row' && wrap ? 'flex-wrap' : undefined,
+    grow ? (direction === 'row' ? '*:flex-1 *:min-w-0' : '*:flex-1 *:min-h-0') : undefined,
   ].filter((name) => name !== undefined);
   return { tag: 'div', attributes: [`className="${classes.join(' ')}"`] };
 };
