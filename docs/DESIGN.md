@@ -113,10 +113,11 @@ A pnpm workspace. Arrows are the only allowed dependencies, enforced by each pac
 | `apps/builder`              | Vite + React builder. A dev API middleware for save and load. Live view route                                 | `catalog`, `spec`, `screens-store`, component maps |
 | `apps/storybook`            | Stories for the catalog's Mantine components: the "design system documented in Storybook"                     | Mantine, Storybook                                 |
 | `apps/demo`                 | Screens implemented from saved specs through the MCP server, as an agent writes them                          | Mantine                                            |
+| `apps/harness`              | The accuracy harness (ADR 31): parses an agent's TSX back into a spec and scores it against the saved screen  | `catalog`, `spec`, adapters, `typescript`          |
 
 Rules:
 
-- **Only adapter packages, `apps/storybook` and `apps/demo` name a design system.** The CLI and the builder register
+- **Only adapter packages, `apps/storybook`, `apps/demo` and `apps/harness` name a design system.** The CLI and the builder register
   adapters and component maps. Nothing in `catalog`, `spec`, `extract-ts`, `storybook-source`,
   `screens-store` or `mcp-server` may.
 - **`storybook-source` is design-system-neutral.** It reads any Storybook, not only `apps/storybook`: a

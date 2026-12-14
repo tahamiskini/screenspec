@@ -1,0 +1,87 @@
+# 31. The accuracy harness
+
+Status: accepted · Date: 2026-12-14 · Builds on: ADR 14 (moved the harness to v2)
+
+## Context
+
+The project's promise is that an AI agent turns a saved screen into code that matches it. Today that rests
+on one recorded session (`docs/agent-session.md`): Sonnet built login and team-members, `tsc` and the build
+passed, and a person looked at the result. That proves nothing general:
+
+- `tsc` can't catch design-system mistakes: `variant="neon"` compiles in Mantine because of `string & {}`.
+- One run of two small screens says nothing about bigger screens, the second design system, or spacing.
+- Without a baseline there is no way to say the MCP server helps.
+
+ADR 14 kept revision 1's plan for v2: prompts × conditions × repeats with the Claude Agent SDK, scored by a
+JSX-to-spec parser. Since then the project grew things the harness must cover: shadcn/ui (ADR 27), `@stack`
+spacing with `justify` and `grow` (ADR 30), and bigger example screens such as `project-dashboard`.
+
+## Decision
+
+**1. A manual command, never part of `pnpm check`.** `pnpm harness run` costs money and needs the user's
+Anthropic credentials (`ant auth login` or `ANTHROPIC_API_KEY`). It lives in a new `apps/harness`, which
+may access files, processes and the network. CI and `pnpm check` only run its scorer tests, on fixtures.
+
+**2. Each run is one agent, one screen, one fresh app.** The runner copies a template app per design system
+(Vite + React + Mantine 9.9.0, or the shadcn/ui setup from `adapter-shadcn`) into a temporary folder, then
+starts a headless agent with the Claude Agent SDK (`@anthropic-ai/claude-agent-sdk`, `query()`), with:
+
+- a fixed, uncoached prompt: "Implement the `<name>` screen as `src/Screen.tsx`";
+- tools limited to reading and writing files in that folder and running its `typecheck` and `build`;
+- a cap on turns and a timeout;
+- the model's cost, turns and time read from the SDK's final result message.
+
+**3. Two conditions.**
+
+- **MCP:** the `screen-builder` MCP server is connected, pointed at the harness screens.
+- **Baseline:** no MCP server; the prompt carries a screenshot of the screen's live view (`/view/<name>`),
+  which is what a designer hands a developer today.
+
+**4. Scoring parses the agent's code back into a spec.** A JSX-to-spec parser (TypeScript compiler API,
+already a dependency) reads `src/Screen.tsx`, keeps JSX elements imported from the design system's module,
+and turns spacing wrappers (`Stack`, `Group`, flex `div`s) back into `@stack`. The result is compared with
+the saved spec:
+
+| Score         | What it counts                                                                             |
+| ------------- | ------------------------------------------------------------------------------------------ |
+| Builds        | `typecheck` and `build` pass (gate: a failing run scores 0 on the rest)                    |
+| Components    | Tree match: right components, in the right parent, in the right order (tree edit distance) |
+| Props         | Matching props and values on matched nodes; text content counts as a prop                  |
+| Invalid props | The validator run on the extracted spec: `variant="neon"`, unknown props, bad nesting      |
+| Spacing       | Matched stacks with the right direction, gap, align, justify and grow                      |
+
+Each is 0–100 per run. The report gives the mean and spread per screen, condition and design system.
+Pixel comparison of screenshots is left out: it is noisy, and a wrong prop with the same look still counts
+as a mistake an agent made.
+
+**5. A fixed set of screens and runs.** Five screens: `login`, `team-members`, `project-dashboard`,
+`shadcn-login`, and one larger shadcn/ui screen to write. Five screens × two conditions × three repeats =
+30 runs per model. Results go to `harness-results/<date>/` (raw logs, extracted specs, scores) and a
+Markdown report; only the report is committed.
+
+## Alternatives considered
+
+- **Claude API with our own tool loop** instead of the Agent SDK: more code, and it wouldn't measure what a
+  user actually runs (Claude Code).
+- **Spec JSON pasted into the prompt as the baseline:** that measures the format, not the MCP server, and
+  nobody hands developers spec JSON without this project.
+- **Pixel diffs as the main score:** fuzzy, depends on fonts and timing, and hides wrong props.
+- **An LLM judge:** costs more, varies between runs, and the spec already gives an exact answer.
+
+## Consequences
+
+- The README can make measured claims, with numbers and the date they were taken.
+- One full run costs money: the recorded session cost $0.22 for two small screens on Sonnet, so 30 runs are
+  roughly $10–20 on Sonnet 5.5 and about twice that on Opus 5.5.
+- The JSX-to-spec parser becomes the second place that knows how each design system writes a stack, next to
+  the adapters' emitters. Its tests reuse the golden TSX exports as input: parsing an export must give back
+  the original spec.
+- `apps/harness` adds `@anthropic-ai/claude-agent-sdk` (pinned, old enough for the release-age rule).
+
+## Resolved questions
+
+- **Model:** Sonnet 5.5 (`claude-sonnet-5-5`), what most people use for coding. Opus can be added later as a
+  flag.
+- **Baseline:** a screenshot of the live view, as in decision 3.
+- **Scoring:** parsing the code back into a spec, as in decision 4. No pixel comparison.
+- **Repeats:** start with 3 and check the spread after the first full run.

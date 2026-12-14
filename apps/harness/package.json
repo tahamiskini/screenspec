@@ -1,0 +1,21 @@
+{
+  "name": "@screen-builder/harness",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The accuracy harness: parses an agent's TSX back into a spec and scores it against the saved screen",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@screen-builder/adapter-mantine": "workspace:*",
+    "@screen-builder/adapter-shadcn": "workspace:*",
+    "@screen-builder/catalog": "workspace:*",
+    "@screen-builder/spec": "workspace:*",
+    "typescript": "6.0.3"
+  }
+}

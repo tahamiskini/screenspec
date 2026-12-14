@@ -28,6 +28,7 @@ const ALLOWED: Record<string, string[]> = {
   builder: ['catalog', 'spec', 'screens-store', 'adapter-mantine', 'adapter-shadcn'],
   storybook: [],
   demo: [],
+  harness: ['catalog', 'spec', 'screens-store', 'adapter-mantine', 'adapter-shadcn'],
 };
 
 /** External packages that must never appear in a package's dependencies. */

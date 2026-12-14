@@ -1,0 +1,240 @@
+import { describe, expect, it } from 'vitest';
+import { parseScreenTsx, scoreRun } from './index.ts';
+import { mantine, readGoldenTsx, readScreen } from './testing/design-systems.ts';
+
+function score(name: string, source: string) {
+  const { screen, issues } = parseScreenTsx(source, mantine);
+  return {
+    ...scoreRun(readScreen(name), screen, { catalog: mantine.catalog }),
+    parseIssues: issues,
+  };
+}
+
+/** Replaces text in the golden export, failing if the text is not there so a case can't silently test nothing. */
+function edit(source: string, from: string, to: string): string {
+  if (!source.includes(from)) throw new Error(`Fixture does not contain ${from}`);
+  return source.replace(from, to);
+}
+
+type Check = 'full' | 'less';
+
+interface Case {
+  name: string;
+  change: (login: string) => string;
+  /** Scores not listed must be 100. */
+  expected: Partial<Record<'components' | 'props' | 'invalidProps' | 'spacing', Check>>;
+  difference: RegExp;
+}
+
+const login = readGoldenTsx('login');
+
+describe('scoreRun on a changed login screen', () => {
+  it.each<Case>([
+    {
+      name: 'a wrong component',
+      change: (source) =>
+        edit(
+          edit(
+            source,
+            '<Button variant="light">Cancel</Button>',
+            '<Badge variant="light">Cancel</Badge>',
+          ),
+          'Button, Card',
+          'Badge, Button, Card',
+        ),
+      expected: { components: 'less' },
+      difference: /Cancel/,
+    },
+    {
+      name: 'a missing node',
+      change: (source) => edit(source, '            <Button variant="light">Cancel</Button>\n', ''),
+      expected: { components: 'less' },
+      difference: /missing.*Cancel/,
+    },
+    {
+      name: 'an extra node',
+      change: (source) =>
+        edit(
+          edit(
+            source,
+            '<Button>Sign in</Button>',
+            '<Button>Sign in</Button><Text>Forgot it?</Text>',
+          ),
+          'Button, Card',
+          'Button, Card, Text',
+        ),
+      expected: { components: 'less' },
+      difference: /extra.*Forgot/,
+    },
+    {
+      name: 'a wrong prop value',
+      change: (source) => edit(source, 'variant="light"', 'variant="outline"'),
+      expected: { props: 'less' },
+      difference: /variant/,
+    },
+    {
+      name: 'a wrong text',
+      change: (source) => edit(source, '>Sign in<', '>Log in<'),
+      expected: { props: 'less' },
+      difference: /Sign in/,
+    },
+    {
+      name: 'a variant that compiles but does not exist',
+      change: (source) => edit(source, 'variant="light"', 'variant="neon"'),
+      expected: { props: 'less', invalidProps: 'less' },
+      difference: /neon/,
+    },
+    {
+      name: 'a prop that does not exist',
+      change: (source) => edit(source, '<Button>Sign in', '<Button glow>Sign in'),
+      expected: { props: 'less', invalidProps: 'less' },
+      difference: /glow/,
+    },
+    {
+      name: 'a stack with the wrong gap',
+      change: (source) => edit(source, 'gap={8}', 'gap={24}'),
+      expected: { spacing: 'less' },
+      difference: /gap/,
+    },
+    {
+      name: 'a stack with a gap off the scale',
+      change: (source) => edit(source, 'gap={8}', 'gap={12}'),
+      expected: { spacing: 'less' },
+      difference: /gap/,
+    },
+    {
+      name: 'a stack with the wrong direction',
+      change: (source) =>
+        edit(source, '<Group gap={8} align="stretch" wrap="nowrap">', '<Stack gap={8}>')
+          .replace('</Group>', '</Stack>')
+          .replace('Button, Card, Group', 'Button, Card, Stack'),
+      expected: { spacing: 'less' },
+      difference: /direction/,
+    },
+  ])('$name', ({ change, expected, difference }) => {
+    const result = score('login', change(login));
+    for (const key of ['components', 'props', 'invalidProps', 'spacing'] as const) {
+      if (expected[key] === 'less') expect(result[key], key).toBeLessThan(100);
+      else expect(result[key], key).toBe(100);
+    }
+    expect(result.differences.join('\n')).toMatch(difference);
+  });
+});
+
+describe('scoreRun on code an agent wrote by hand', () => {
+  /** Team members, written the way an agent tends to: plain divs, a wrapper component, a data constant. */
+  const handWritten = `
+import { Badge, Button, Card, Checkbox, Select, Table, Text, TextInput, Title } from '@mantine/core';
+import { useState } from 'react';
+
+const roles = ['Viewer', 'Editor', 'Admin'];
+
+function Page({ children }: { children: React.ReactNode }) {
+  return <div className="page">{children}</div>;
+}
+
+export default function TeamMembers() {
+  const [name, setName] = useState('');
+  return (
+    <Page>
+      <div className="grid">
+        <header>
+          <Title order={2}>Team members</Title>
+          <Text size="sm">Invite people and choose what they can change.</Text>
+        </header>
+        <aside>
+          <Card withBorder padding="lg">
+            <Title order={4}>Invite someone</Title>
+            <TextInput label="Full name" required placeholder="Ada Lovelace" value={name} onChange={(e) => setName(e.target.value)} />
+            <TextInput label="Email" description="We send the invite here." required placeholder="ada@example.com" />
+            <Select label="Role" data={roles} defaultValue="Viewer" />
+            <Checkbox label="Send a welcome email" />
+            <Button fullWidth>Send invite</Button>
+          </Card>
+        </aside>
+        <main>
+          <Card withBorder>
+            <Table striped highlightOnHover>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Name</Table.Th>
+                  <Table.Th>Role</Table.Th>
+                  <Table.Th>Status</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                <Table.Tr>
+                  <Table.Td>Ada Lovelace</Table.Td>
+                  <Table.Td>Admin</Table.Td>
+                  <Table.Td><Badge color="green" variant="light">Active</Badge></Table.Td>
+                </Table.Tr>
+                <Table.Tr>
+                  <Table.Td>Grace Hopper</Table.Td>
+                  <Table.Td>Editor</Table.Td>
+                  <Table.Td><Badge color="green" variant="light">Active</Badge></Table.Td>
+                </Table.Tr>
+                <Table.Tr>
+                  <Table.Td>Alan Turing</Table.Td>
+                  <Table.Td>Viewer</Table.Td>
+                  <Table.Td><Badge color="yellow" size="sm" variant="light">Invited</Badge></Table.Td>
+                </Table.Tr>
+              </Table.Tbody>
+            </Table>
+          </Card>
+        </main>
+      </div>
+    </Page>
+  );
+}
+`;
+
+  it('lifts plain divs and wrapper components, ignores prop order and event handlers', () => {
+    const result = score('team-members', handWritten);
+    expect(result.parseIssues).toEqual([]);
+    expect(result.components).toBe(100);
+  });
+
+  it('scores a data constant as a mismatch, without crashing or an invalid-prop penalty', () => {
+    const result = score('team-members', handWritten);
+    expect(result.props).toBeLessThan(100);
+    expect(result.differences.join('\n')).toMatch(/Select.*data/);
+    expect(result.invalidProps).toBe(100);
+    expect(result.spacing).toBe(100);
+  });
+
+  it('matches a file with no region elements against the regions in reading order', () => {
+    const flat = `
+import { Button, Card, Title } from '@mantine/core';
+export default function Screen() {
+  return (
+    <div>
+      <Title order={2}>Welcome back</Title>
+      <Card>
+        <Button>Sign in</Button>
+      </Card>
+    </div>
+  );
+}`;
+    const result = score('login', flat);
+    expect(result.components).toBeGreaterThan(50);
+    expect(result.components).toBeLessThan(100);
+  });
+});
+
+describe('scoreRun results', () => {
+  it('leaves a place for the build gate, not run yet', () => {
+    const result = score('login', login);
+    expect(result.builds).toBe('not-run');
+  });
+
+  it('scores a screen with nothing in it', () => {
+    const result = score('login', 'export default function Screen() { return <div />; }');
+    expect(result).toMatchObject({ components: 0, spacing: 0 });
+  });
+
+  it('reports a file with no component instead of throwing', () => {
+    const result = score('login', 'export const answer = 42;');
+    expect(result.parseIssues.map((issue) => issue.code)).toEqual(['no_screen_component']);
+    expect(result.components).toBe(0);
+  });
+});

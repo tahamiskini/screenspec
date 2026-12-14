@@ -38,3 +38,4 @@ and describe what revision 1 decided under "Alternatives considered".
 | 28  | [The canvas renders in an iframe, with device widths](0028-canvas-in-an-iframe.md)                     | new     |
 | 29  | [The builder's panels use shadcn/ui on Tailwind](0029-panels-on-shadcn.md)                             | new     |
 | 30  | [Spacing in screens](0030-spacing-in-screens.md)                                                       | new     |
+| 31  | [The accuracy harness](0031-accuracy-harness.md)                                                       | new     |

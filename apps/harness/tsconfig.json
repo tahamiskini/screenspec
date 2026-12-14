@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": ["src"],
+  // Fixture screens import design-system modules that don't exist here; they are test input as strings
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": ["node"],
+    "paths": { "@/components/ui/*": ["../../packages/adapter-shadcn/ui/*"] }
+  }
+}
