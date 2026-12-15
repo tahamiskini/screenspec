@@ -78,6 +78,27 @@ describe('parseScreenTsx stacks', () => {
     expect(node.slots.children).toHaveLength(2);
   });
 
+  it('reads grow wrappers made by a .map loop', () => {
+    const node = first(
+      screen(
+        "import { Card } from '@mantine/core';\nconst cards = ['A', 'B'];",
+        "<div style={{ display: 'flex', flexDirection: 'row', gap: 16 }}>{cards.map((c) => (<div key={c} style={{ flex: '1 1 0', minWidth: 0 }}><Card>{c}</Card></div>))}</div>",
+      ),
+    );
+    expect(node.props).toMatchObject({ grow: true });
+    expect(node.slots.children).toHaveLength(2);
+  });
+
+  it('does not read grow when only some children are wrapped', () => {
+    const node = first(
+      screen(
+        "import { Card } from '@mantine/core';\nconst cards = ['A', 'B'];",
+        "<div style={{ display: 'flex', flexDirection: 'row', gap: 16 }}>{cards.map((c) => (<div key={c} style={{ flex: '1 1 0', minWidth: 0 }}><Card>{c}</Card></div>))}<Card>C</Card></div>",
+      ),
+    );
+    expect(node.props).not.toHaveProperty('grow');
+  });
+
   it('treats a div that is not a flex box as transparent', () => {
     const node = first(
       screen("import { Button } from '@mantine/core';", '<div><Button>A</Button></div>'),

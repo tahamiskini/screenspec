@@ -721,19 +721,45 @@ function readAttribute(
   return item ? { known: true, value: item.value } : { known: false };
 }
 
-/** Children wrapped one by one in a `flex: 1 1 0` div, which is how a stack without `grow` shares space. */
-function growWrappers(children: readonly ts.JsxChild[], env: Env): ts.JsxElement[] | undefined {
+function isGrowWrapper(node: ts.Node, env: Env): node is ts.JsxElement {
+  return (
+    ts.isJsxElement(node) &&
+    ts.isIdentifier(node.openingElement.tagName) &&
+    node.openingElement.tagName.text === 'div' &&
+    isGrowStyle(styleOf(readAttributes(node.openingElement, env)) ?? new Map())
+  );
+}
+
+/** `{list.map((item) => <div style={{ flex: '1 1 0' }}>…</div>)}`: a loop whose every item is a grow wrapper. */
+function isGrowWrapperMap(child: ts.JsxChild, env: Env): boolean {
+  if (!ts.isJsxExpression(child) || !child.expression) return false;
+  const call = unwrapExpression(child.expression);
+  if (!ts.isCallExpression(call) || !ts.isPropertyAccessExpression(call.expression)) return false;
+  if (call.expression.name.text !== 'map') return false;
+  const callback = call.arguments[0] && unwrapExpression(call.arguments[0]);
+  if (!callback || !(ts.isArrowFunction(callback) || ts.isFunctionExpression(callback)))
+    return false;
+  const returned = returnedExpression(callback);
+  return returned !== undefined && isGrowWrapper(returned, env);
+}
+
+/**
+ * Children wrapped one by one in a `flex: 1 1 0` div, which is how a stack without `grow` shares space.
+ * `wrappers` are the ones written out, to lift; wrappers made by a `.map` stay, as a plain div is
+ * transparent anyway.
+ */
+function growWrappers(
+  children: readonly ts.JsxChild[],
+  env: Env,
+): { readonly wrappers: readonly ts.JsxElement[] } | undefined {
   const elements = children.filter(
     (child) => !(ts.isJsxText(child) && child.containsOnlyTriviaWhiteSpaces),
   );
-  const wrappers = elements.filter(
-    (child): child is ts.JsxElement =>
-      ts.isJsxElement(child) &&
-      ts.isIdentifier(child.openingElement.tagName) &&
-      child.openingElement.tagName.text === 'div' &&
-      isGrowStyle(styleOf(readAttributes(child.openingElement, env)) ?? new Map()),
-  );
-  return wrappers.length > 0 && wrappers.length === elements.length ? wrappers : undefined;
+  const wrappers = elements.filter((child) => isGrowWrapper(child, env));
+  const loops = elements.filter((child) => isGrowWrapperMap(child, env));
+  return elements.length > 0 && wrappers.length + loops.length === elements.length
+    ? { wrappers }
+    : undefined;
 }
 
 function stackNode(
@@ -742,15 +768,21 @@ function stackNode(
   context: Context,
   env: Env,
 ): ParsedNode {
-  const wrappers = growWrappers(children, env);
+  const grow = growWrappers(children, env);
   const items = childItems(
-    wrappers ? wrappers.flatMap((wrapper) => [...wrapper.children]) : children,
+    grow
+      ? children.flatMap((child) =>
+          grow.wrappers.includes(child as ts.JsxElement)
+            ? [...(child as ts.JsxElement).children]
+            : [child],
+        )
+      : children,
     context,
     env,
   );
   const { props, unknownProps, gapPx } = stackProps({
     ...raw,
-    grow: raw.grow || wrappers !== undefined,
+    grow: raw.grow || grow !== undefined,
   });
   return {
     component: '@stack',
