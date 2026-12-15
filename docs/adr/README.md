@@ -40,3 +40,4 @@ and describe what revision 1 decided under "Alternatives considered".
 | 30  | [Spacing in screens](0030-spacing-in-screens.md)                                                       | new     |
 | 31  | [The accuracy harness](0031-accuracy-harness.md)                                                       | new     |
 | 32  | [Agents write screens over MCP](0032-writing-screens-over-mcp.md)                                      | new     |
+| 33  | [A screen preview as an MCP App](0033-screen-preview-as-an-mcp-app.md)                                 | new     |

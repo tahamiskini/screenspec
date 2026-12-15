@@ -1,6 +1,13 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src", "e2e", "vite.config.ts", "vitest.config.ts", "playwright.config.ts"],
+  "include": [
+    "src",
+    "e2e",
+    "vite.config.ts",
+    "vite.preview.config.ts",
+    "vitest.config.ts",
+    "playwright.config.ts"
+  ],
   "compilerOptions": {
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "module": "ESNext",

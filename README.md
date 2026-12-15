@@ -81,6 +81,11 @@ The server offers five read-only tools: `list_screens`, `get_screen`, `list_comp
 `validate_spec`. Add `--allow-writes` to the command to let the agent change screens too, with `edit_screen` and
 `save_screen`; each write sends back the `version` it read, so it never overwrites a change made in the builder.
 
+Show a screen in a chat app: run `pnpm build:preview` (one self-contained HTML file in
+`apps/builder/dist-preview/`), then add `--preview apps/builder/dist-preview/preview.html` to the command above.
+That adds `preview_screen`. In Claude Desktop and claude.ai the chat shows the screen itself, drawn with the real
+components; in Claude Code, which can't draw HTML, the tool returns the screen as a text outline.
+
 Set up your agent: `pnpm cli agent-docs` writes a short marked block into `AGENTS.md` (or `--file CLAUDE.md`)
 with the `claude mcp add` command, the agent flow and the rules. Run it again after an upgrade to refresh the
 block, or with `--check` in CI to fail when it is out of date.

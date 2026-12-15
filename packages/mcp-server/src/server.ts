@@ -1,3 +1,8 @@
+import {
+  RESOURCE_MIME_TYPE,
+  registerAppResource,
+  registerAppTool,
+} from '@modelcontextprotocol/ext-apps/server';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { Catalog, Result } from '@screen-builder/catalog';
@@ -24,7 +29,15 @@ export interface ServerOptions {
   readonly version?: string;
   /** Offer `save_screen` and `edit_screen` (`--allow-writes`). Default: false, five read-only tools. */
   readonly allowWrites?: boolean;
+  /**
+   * The built preview page (`--preview`, ADR 33): one self-contained HTML file. With it the server serves it
+   * as an MCP App resource and offers `preview_screen`. Without it neither exists.
+   */
+  readonly previewHtml?: string;
 }
+
+/** The URI of the preview page, which `preview_screen` names in its `_meta.ui.resourceUri`. */
+export const PREVIEW_URI = 'ui://screen-builder/preview.html';
 
 const FLOW =
   'Flow: list_screens → get_screen → get_component for anything unfamiliar → write the code → validate_spec on any spec you changed.';
@@ -35,6 +48,9 @@ const STACKS =
 const WRITE_FLOW =
   'Writing is on. To change a screen: get_screen, then edit_screen with the version it returned and a list of commands. To make a new screen: save_screen with a spec (get_component first for anything unfamiliar). Both return { version, issues }: fix the issues they return, or pass draft: true to save work in progress. If a write is refused as a conflict, the screen changed since you read it: call get_screen again and redo your change.';
 
+const PREVIEW_FLOW =
+  'To show a person a screen, call preview_screen: hosts that can draw it show the screen itself, others show its outline.';
+
 /**
  * The MCP server: five read-only tools, plus `save_screen` and `edit_screen` with `allowWrites`.
  * Transport-free, so tests can use an in-memory client.
@@ -44,17 +60,19 @@ export function createServer({
   store,
   version = '0.0.0',
   allowWrites = false,
+  previewHtml,
 }: ServerOptions): McpServer {
   const ds = describeCatalogs(catalogs);
   const several = new Set(catalogs.map((catalog) => catalog.designSystem.name)).size > 1;
   const choose = (designSystem: string | undefined) => chooseCatalog(catalogs, designSystem);
   const writeFlow = allowWrites ? ` ${WRITE_FLOW}` : '';
+  const previewFlow = previewHtml === undefined ? '' : ` ${PREVIEW_FLOW}`;
   const server = new McpServer(
     { name: 'screen-builder', version },
     {
       instructions: several
-        ? `Screens designed in Screen Builder with components of several design systems: ${ds}. Each screen names its design system (list_screens, get_screen); pass it as designSystem to list_components and get_component. ${STACKS} ${FLOW}${writeFlow}`
-        : `Screens designed in Screen Builder with ${ds} components, ready to implement. ${STACKS} ${FLOW}${writeFlow}`,
+        ? `Screens designed in Screen Builder with components of several design systems: ${ds}. Each screen names its design system (list_screens, get_screen); pass it as designSystem to list_components and get_component. ${STACKS} ${FLOW}${writeFlow}${previewFlow}`
+        : `Screens designed in Screen Builder with ${ds} components, ready to implement. ${STACKS} ${FLOW}${writeFlow}${previewFlow}`,
     },
   );
   const readOnly = { readOnlyHint: true, openWorldHint: false } as const;
@@ -152,11 +170,48 @@ export function createServer({
     async ({ spec }) => json(validateSpec(catalogs, spec)),
   );
 
+  if (previewHtml !== undefined) {
+    registerPreview(server, previewHtml);
+  }
+
   if (allowWrites) {
     registerWriteTools(server);
   }
 
   return server;
+
+  function registerPreview(target: McpServer, html: string) {
+    registerAppResource(
+      target,
+      'Screen preview',
+      PREVIEW_URI,
+      { description: 'Shows a saved screen with its real components. Used by preview_screen.' },
+      async () => ({ contents: [{ uri: PREVIEW_URI, mimeType: RESOURCE_MIME_TYPE, text: html }] }),
+    );
+    registerAppTool(
+      target,
+      'preview_screen',
+      {
+        title: 'Preview a screen',
+        description:
+          'Shows a saved screen, drawn with its real components, in hosts that can display it (such as Claude Desktop). Always returns the screen as a Markdown outline too. Use it to show a person a screen; use get_screen to implement one.',
+        inputSchema: { name: z.string().describe('File name from list_screens, e.g. "login"') },
+        annotations: readOnly,
+        _meta: { ui: { resourceUri: PREVIEW_URI } },
+      },
+      async ({ name }) => {
+        const screen = await getScreen(store, name);
+        if (!screen.ok) {
+          return result(screen);
+        }
+        const { spec, version, issues } = screen.value;
+        return {
+          content: [{ type: 'text', text: toMarkdown(spec, issues) }],
+          structuredContent: { name, spec, version },
+        };
+      },
+    );
+  }
 
   function registerWriteTools(target: McpServer) {
     const draftField = z

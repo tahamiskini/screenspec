@@ -39,6 +39,13 @@ describe('agentDocsBlock', () => {
     expect(block).not.toMatch(/claude mcp add[^\n]*--allow-writes/);
   });
 
+  it('mentions --preview and the build, without adding it to the command', () => {
+    expect(block).toContain('pnpm build:preview');
+    expect(block).toContain('--preview apps/builder/dist-preview/preview.html');
+    expect(block).toContain('`preview_screen`');
+    expect(block).not.toMatch(/claude mcp add[^\n]*--preview/);
+  });
+
   it('names every design system when there are several', () => {
     const several = agentDocsBlock({
       ...options,

@@ -99,22 +99,22 @@ The brief's three deliverables come first. Everything else supports them.
 
 A pnpm workspace. Arrows are the only allowed dependencies, enforced by each package's `package.json`.
 
-| Package                     | Responsibility                                                                                                                            | Depends on                                                 |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `packages/catalog`          | IR types, enrichment, normalization, curation engine, catalog emitters                                                                    | nothing                                                    |
-| `packages/spec`             | Spec format, layouts, validator, pure edit operations, Markdown and TSX export                                                            | `catalog`                                                  |
-| `packages/extract-ts`       | Walks TypeScript types and produces IR types                                                                                              | `catalog`, `typescript`                                    |
-| `packages/storybook-source` | Reads a built Storybook index and its story files. Returns components, categories, descriptions, example args                             | `catalog`, `typescript`, `zod`                             |
-| `packages/adapter-mantine`  | Acquire, discover and identify Mantine. Its curation file and its component map                                                           | `extract-ts`                                               |
-| `packages/adapter-shadcn`   | The committed shadcn/ui components, identified by style and hash. Its curation file and its component map                                 | `extract-ts`                                               |
-| `packages/screens-store`    | Reads, writes and lists `screens/*.screen.json`. Safe file names                                                                          | `spec`                                                     |
-| `packages/cli`              | `extract`, `validate`, `export`, `schema`, `diff`, `agent-docs`                                                                           | everything above                                           |
-| `packages/mcp-server`       | Loads a committed catalog and the screens folder, serves the tools                                                                        | `catalog`, `spec`, `screens-store`                         |
-| `apps/builder`              | Vite + React builder. A dev API middleware for save and load. Live view route                                                             | `catalog`, `spec`, `screens-store`, component maps         |
-| `apps/storybook`            | Stories for the catalog's Mantine components: the "design system documented in Storybook"                                                 | Mantine, Storybook                                         |
-| `apps/demo`                 | Screens implemented from saved specs through the MCP server, as an agent writes them                                                      | Mantine                                                    |
-| `apps/harness`              | The accuracy harness (ADR 31): the runner, and the parser that reads an agent's TSX back into a spec to score it against the saved screen | `catalog`, `spec`, `screens-store`, adapters, `typescript` |
-| `apps/harness/templates/*`  | The small Vite apps (Mantine, shadcn/ui) each harness run starts from; they belong to the harness                                         | their design system                                        |
+| Package                     | Responsibility                                                                                                                            | Depends on                                                        |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `packages/catalog`          | IR types, enrichment, normalization, curation engine, catalog emitters                                                                    | nothing                                                           |
+| `packages/spec`             | Spec format, layouts, validator, pure edit operations, Markdown and TSX export                                                            | `catalog`                                                         |
+| `packages/extract-ts`       | Walks TypeScript types and produces IR types                                                                                              | `catalog`, `typescript`                                           |
+| `packages/storybook-source` | Reads a built Storybook index and its story files. Returns components, categories, descriptions, example args                             | `catalog`, `typescript`, `zod`                                    |
+| `packages/adapter-mantine`  | Acquire, discover and identify Mantine. Its curation file and its component map                                                           | `extract-ts`                                                      |
+| `packages/adapter-shadcn`   | The committed shadcn/ui components, identified by style and hash. Its curation file and its component map                                 | `extract-ts`                                                      |
+| `packages/screens-store`    | Reads, writes and lists `screens/*.screen.json`. Safe file names                                                                          | `spec`                                                            |
+| `packages/cli`              | `extract`, `validate`, `export`, `schema`, `diff`, `agent-docs`                                                                           | everything above                                                  |
+| `packages/mcp-server`       | Loads a committed catalog and the screens folder, serves the tools                                                                        | `catalog`, `spec`, `screens-store`, `zod`, MCP SDK and `ext-apps` |
+| `apps/builder`              | Vite + React builder. A dev API middleware for save and load. Live view route. The single-file MCP App preview (`preview.html`)           | `catalog`, `spec`, `screens-store`, component maps, `ext-apps`    |
+| `apps/storybook`            | Stories for the catalog's Mantine components: the "design system documented in Storybook"                                                 | Mantine, Storybook                                                |
+| `apps/demo`                 | Screens implemented from saved specs through the MCP server, as an agent writes them                                                      | Mantine                                                           |
+| `apps/harness`              | The accuracy harness (ADR 31): the runner, and the parser that reads an agent's TSX back into a spec to score it against the saved screen | `catalog`, `spec`, `screens-store`, adapters, `typescript`        |
+| `apps/harness/templates/*`  | The small Vite apps (Mantine, shadcn/ui) each harness run starts from; they belong to the harness                                         | their design system                                               |
 
 Rules:
 
@@ -629,11 +629,24 @@ stdio transport: `screen-builder-mcp --catalogs catalogs --screens screens/`. `-
 | `validate_spec`   | `{ spec }`                                         | `{ valid, issues: SpecIssue[] }`, checked against the catalog the spec names                                |
 | `save_screen`     | `{ name, spec, version?, draft? }`                 | `{ version, issues }`. Only with `--allow-writes`. Creates a screen, or replaces one whole                  |
 | `edit_screen`     | `{ name, version, commands, draft? }`              | `{ version, issues, createdIds? }`. Only with `--allow-writes`. Changes part of a screen with edit commands |
+| `preview_screen`  | `{ name }`                                         | The Markdown outline as text, and `{ name, spec, version }` as `structuredContent`. Only with `--preview`   |
 
 The intended agent flow, stated in the tool descriptions: `list_screens` → `get_screen` → `get_component` for
 anything unfamiliar → write the code → `validate_spec` on anything changed. `designSystem` is a name (its newest loaded version) or `name@version`; it can be left out only when one design system is
 loaded, and otherwise the error lists the choices. A spec whose catalog isn't loaded gets one `designSystem` issue, not an
 error. Contract tests run the server with an in-memory MCP client against fixture screens.
+
+**Preview (ADR 33).** With `--preview <file>` the server also serves that file as the MCP App resource
+`ui://screen-builder/preview.html` (MIME type `text/html;profile=mcp-app`) and offers the read-only tool
+`preview_screen`, whose `_meta.ui.resourceUri` names it. A host that supports MCP Apps (Claude Desktop, claude.ai)
+loads the file into a sandboxed iframe and hands it the tool result; other hosts, Claude Code included, show the
+text. The file is `apps/builder/dist-preview/preview.html`, built by `pnpm build:preview`: the builder's second Vite
+entry (`preview.html`, `src/preview/`) as one file by `vite-plugin-singlefile`, with both design systems, their CSS
+and every catalog inlined, so it needs no network (no `_meta.ui.csp`). It renders the spec with the same
+`ScreenView` as `/view/<name>`, reports its height through the `ext-apps` `App`'s auto-resize, and uses the host's
+theme only for the page around the screen. The server reads the file once at start-up and exits with a message on
+stderr if it can't; without the flag `tools/list` and `resources` are unchanged. The server imports no builder or
+adapter code, only `@modelcontextprotocol/ext-apps` (pinned to 1.7.5, which works with SDK 1.x).
 
 **Writing (ADR 32).** The server is read-only unless started with `--allow-writes`; without it `save_screen` and
 `edit_screen` aren't listed, so `tools/list` shows the five tools above and the instructions describe no write flow.

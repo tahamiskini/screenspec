@@ -29,6 +29,21 @@ describe('parseConfig', () => {
     expect(off.ok && off.value.allowWrites).toBe(false);
   });
 
+  it('resolves --preview against the working directory, and has no preview without it', () => {
+    const argv = ['--catalogs', 'catalogs', '--screens', 'screens'];
+    const on = parseConfig([...argv, '--preview', 'dist-preview/preview.html'], '/repo');
+    expect(on.ok && on.value.previewFile).toBe('/repo/dist-preview/preview.html');
+    const off = parseConfig(argv, '/repo');
+    expect(off.ok && 'previewFile' in off.value).toBe(false);
+  });
+
+  it('refuses --preview without a file', () => {
+    expect(parseConfig(['--catalogs', 'c', '--screens', 's', '--preview'], '/repo').ok).toBe(false);
+    expect(parseConfig(['--catalogs', 'c', '--screens', 's', '--preview', ''], '/repo').ok).toBe(
+      false,
+    );
+  });
+
   it('refuses a value for --allow-writes', () => {
     const parsed = parseConfig(
       ['--catalogs', 'c', '--screens', 's', '--allow-writes=yes'],

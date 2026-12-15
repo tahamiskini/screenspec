@@ -60,6 +60,7 @@ interface ConnectOptions {
   readonly catalogs?: readonly Catalog[];
   readonly files?: Record<string, string>;
   readonly allowWrites?: boolean;
+  readonly previewHtml?: string;
 }
 
 /** A server over the given catalogs (default: Mantine) and screens, with a client connected to it. */
@@ -67,13 +68,19 @@ async function connect({
   catalogs = [catalog],
   files = { login: JSON.stringify(login), draft: JSON.stringify(draft) },
   allowWrites = false,
+  previewHtml,
 }: ConnectOptions = {}) {
   const store = createMemoryStore(
     files,
     createLookupValidator((id) => findCatalog(catalogs, id)),
   );
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-  await createServer({ catalogs, store, allowWrites }).connect(serverSide);
+  await createServer({
+    catalogs,
+    store,
+    allowWrites,
+    ...(previewHtml !== undefined && { previewHtml }),
+  }).connect(serverSide);
   const client = new Client({ name: 'test', version: '0.0.0' });
   await client.connect(clientSide);
   const call = async (name: string, args: Record<string, unknown> = {}) => {
@@ -88,6 +95,74 @@ async function connect({
   };
   return { client, call, callText, store };
 }
+
+describe('MCP server preview (ADR 33)', () => {
+  const html = '<!doctype html><title>preview</title>';
+
+  it('without a preview file lists no preview tool and no resource', async () => {
+    const { client } = await connect();
+    const { tools } = await client.listTools();
+    expect(tools.map((tool) => tool.name)).not.toContain('preview_screen');
+    expect(tools.some((tool) => tool._meta !== undefined)).toBe(false);
+    // No resources capability at all.
+    await expect(client.listResources()).rejects.toThrow('Method not found');
+    expect(client.getInstructions()).not.toContain('preview_screen');
+  });
+
+  it('with a preview file lists a read-only preview_screen that points at the ui resource', async () => {
+    const { client } = await connect({ previewHtml: html });
+    const { tools } = await client.listTools();
+    const preview = tools.find((tool) => tool.name === 'preview_screen');
+    expect(preview?.annotations?.readOnlyHint).toBe(true);
+    expect(preview?._meta?.ui).toEqual({ resourceUri: 'ui://screen-builder/preview.html' });
+    expect(tools).toHaveLength(6);
+    expect(client.getInstructions()).toContain('preview_screen');
+  });
+
+  it('serves the file as an MCP App resource with the app MIME type', async () => {
+    const { client } = await connect({ previewHtml: html });
+    const { resources } = await client.listResources();
+    expect(resources).toEqual([
+      expect.objectContaining({
+        uri: 'ui://screen-builder/preview.html',
+        mimeType: 'text/html;profile=mcp-app',
+      }),
+    ]);
+    const { contents } = await client.readResource({ uri: 'ui://screen-builder/preview.html' });
+    expect(contents).toEqual([
+      {
+        uri: 'ui://screen-builder/preview.html',
+        mimeType: 'text/html;profile=mcp-app',
+        text: html,
+      },
+    ]);
+  });
+
+  it('returns the outline as text and the screen as structured content', async () => {
+    const { client, store } = await connect({ previewHtml: html });
+    const result = await client.callTool({ name: 'preview_screen', arguments: { name: 'login' } });
+    const saved = await store.load('login');
+    expect(result.isError).toBeFalsy();
+    expect(result.content).toEqual([
+      { type: 'text', text: expect.stringContaining('Welcome back') },
+    ]);
+    expect(saved.ok && result.structuredContent).toEqual({
+      name: 'login',
+      spec: login,
+      version: saved.ok && saved.value.version,
+    });
+  });
+
+  it('refuses an unknown screen like get_screen, naming the closest one', async () => {
+    const { client } = await connect({ previewHtml: html });
+    const result = await client.callTool({ name: 'preview_screen', arguments: { name: 'logn' } });
+    expect(result.isError).toBe(true);
+    const [first] = result.content as { text: string }[];
+    expect(JSON.parse(first?.text ?? '')).toMatchObject({ code: 'not_found' });
+    expect(first?.text).toContain('Did you mean \\"login\\"?');
+    expect(result.structuredContent).toBeUndefined();
+  });
+});
 
 describe('MCP server', () => {
   it('offers the five read-only tools and tells agents the flow', async () => {

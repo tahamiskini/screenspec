@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:preview": "vite build --config vite.preview.config.ts",
     "e2e": "playwright test",
     "typecheck": "tsc --noEmit -p ."
   },
@@ -17,6 +18,7 @@
     "@fontsource/ibm-plex-sans": "5.3.0",
     "@mantine/core": "9.9.0",
     "@mantine/hooks": "9.9.0",
+    "@modelcontextprotocol/ext-apps": "1.7.5",
     "@screen-builder/adapter-mantine": "workspace:*",
     "@screen-builder/adapter-shadcn": "workspace:*",
     "@screen-builder/catalog": "workspace:*",
@@ -44,6 +46,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "jsdom": "31.0.1",
-    "vite": "8.4.2"
+    "vite": "8.4.2",
+    "vite-plugin-singlefile": "2.3.4"
   }
 }

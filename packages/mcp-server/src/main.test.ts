@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -91,6 +91,55 @@ describe('screen-builder-mcp', () => {
     expect(out).toContain('"edit_screen"');
     expect(out).toContain('"save_screen"');
     expect(err).toContain('writes allowed');
+  }, 15_000);
+
+  it('with --preview lists preview_screen and serves the file, writing only protocol messages to stdout', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'preview-'));
+    const file = path.join(dir, 'preview.html');
+    writeFileSync(file, '<!doctype html><title>preview</title>');
+    const { out, err } = await run(
+      ['--catalogs', 'catalogs', '--screens', 'screens', '--preview', file],
+      [
+        {
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'initialize',
+          params: {
+            protocolVersion: '2025-06-18',
+            capabilities: {},
+            clientInfo: { name: 'test', version: '0.0.0' },
+          },
+        },
+        { jsonrpc: '2.0', method: 'notifications/initialized' },
+        { jsonrpc: '2.0', id: 2, method: 'tools/list' },
+        {
+          jsonrpc: '2.0',
+          id: 3,
+          method: 'resources/read',
+          params: { uri: 'ui://screen-builder/preview.html' },
+        },
+      ],
+    );
+
+    const lines = out.split('\n').filter(Boolean);
+    expect(lines.length).toBe(3);
+    for (const line of lines) {
+      expect(JSON.parse(line)).toMatchObject({ jsonrpc: '2.0' });
+    }
+    expect(out).toContain('"preview_screen"');
+    expect(out).toContain('text/html;profile=mcp-app');
+    expect(err).toContain('preview on');
+  }, 15_000);
+
+  it('exits with a message on stderr when the --preview file is missing', async () => {
+    const { out, err, code } = await run(
+      ['--catalogs', 'catalogs', '--screens', 'screens', '--preview', '/nonexistent/preview.html'],
+      [],
+    );
+    expect(code).toBe(1);
+    expect(out).toBe('');
+    expect(err).toContain("Can't read the preview file");
+    expect(err).toContain('pnpm build:preview');
   }, 15_000);
 
   it('still starts with --catalog for one catalog', async () => {

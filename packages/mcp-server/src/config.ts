@@ -4,7 +4,7 @@ import { err, ok, type Result } from '@screen-builder/catalog';
 import { z } from 'zod';
 
 export const USAGE =
-  'Usage: screen-builder-mcp --catalogs <catalogs> --screens <screens> [--allow-writes]\n   or: screen-builder-mcp --catalog <catalogs/mantine@9.9.0> --screens <screens> [--allow-writes]';
+  'Usage: screen-builder-mcp --catalogs <catalogs> --screens <screens> [--allow-writes] [--preview <preview.html>]\n   or: screen-builder-mcp --catalog <catalogs/mantine@9.9.0> --screens <screens> [--allow-writes] [--preview <preview.html>]';
 
 /** Where the server reads from. All paths are absolute. */
 export interface Config {
@@ -16,6 +16,8 @@ export interface Config {
   readonly screensDir: string;
   /** `--allow-writes`: also offer `save_screen` and `edit_screen`. Off by default. */
   readonly allowWrites: boolean;
+  /** `--preview`: the built preview page (`pnpm build:preview`). With it the server offers `preview_screen`. */
+  readonly previewFile?: string;
 }
 
 const Args = z
@@ -24,6 +26,7 @@ const Args = z
     catalog: z.string().min(1, '--catalog needs a folder').optional(),
     screens: z.string({ error: '--screens is required' }).min(1, '--screens is required'),
     'allow-writes': z.boolean().default(false),
+    preview: z.string().min(1, '--preview needs a file').optional(),
   })
   .refine((args) => args.catalogs !== undefined || args.catalog !== undefined, {
     message: '--catalogs (or --catalog) is required',
@@ -43,6 +46,7 @@ export function parseConfig(argv: readonly string[], cwd: string): Result<Config
         catalog: { type: 'string' },
         screens: { type: 'string' },
         'allow-writes': { type: 'boolean' },
+        preview: { type: 'string' },
       },
     }));
   } catch (error) {
@@ -52,11 +56,12 @@ export function parseConfig(argv: readonly string[], cwd: string): Result<Config
   if (!parsed.success) {
     return err(`${parsed.error.issues.map((issue) => issue.message).join('; ')}\n${USAGE}`);
   }
-  const { catalogs, catalog, screens, 'allow-writes': allowWrites } = parsed.data;
+  const { catalogs, catalog, screens, 'allow-writes': allowWrites, preview } = parsed.data;
   return ok({
     ...(catalogs !== undefined ? { catalogsDir: path.resolve(cwd, catalogs) } : {}),
     ...(catalog !== undefined ? { catalogDir: path.resolve(cwd, catalog) } : {}),
     screensDir: path.resolve(cwd, screens),
     allowWrites,
+    ...(preview !== undefined ? { previewFile: path.resolve(cwd, preview) } : {}),
   });
 }

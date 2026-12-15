@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Starts the MCP server on stdio. stdout carries only protocol messages; every log goes to stderr.
+import { readFileSync } from 'node:fs';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { Catalog } from '@screen-builder/catalog';
 import {
@@ -18,7 +19,7 @@ if (!config.ok) {
   console.error(config.error);
   process.exit(2);
 }
-const { catalogsDir, catalogDir, screensDir, allowWrites } = config.value;
+const { catalogsDir, catalogDir, screensDir, allowWrites, previewFile } = config.value;
 
 const catalogs: Catalog[] = [];
 if (catalogDir) {
@@ -45,11 +46,28 @@ if (catalogsDir) {
   }
 }
 
+let previewHtml: string | undefined;
+if (previewFile) {
+  try {
+    previewHtml = readFileSync(previewFile, 'utf8');
+  } catch (error) {
+    console.error(
+      `Can't read the preview file ${previewFile}: ${(error as Error).message}\nBuild it with \`pnpm build:preview\`.`,
+    );
+    process.exit(1);
+  }
+}
+
 const store = createFileStore({
   dir: screensDir,
   validate: createLookupValidator((id) => findCatalog(catalogs, id)),
 });
-await createServer({ catalogs, store, allowWrites }).connect(new StdioServerTransport());
+await createServer({
+  catalogs,
+  store,
+  allowWrites,
+  ...(previewHtml !== undefined && { previewHtml }),
+}).connect(new StdioServerTransport());
 console.error(
-  `screen-builder MCP: ${catalogs.map((c) => `${c.designSystem.name} ${c.designSystem.version}`).join(', ')}; screens in ${screensDir}${allowWrites ? ' (writes allowed)' : ''}`,
+  `screen-builder MCP: ${catalogs.map((c) => `${c.designSystem.name} ${c.designSystem.version}`).join(', ')}; screens in ${screensDir}${allowWrites ? ' (writes allowed)' : ''}${previewHtml === undefined ? '' : ' (preview on)'}`,
 );
