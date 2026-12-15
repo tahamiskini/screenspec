@@ -194,10 +194,11 @@ export default function TeamMembers() {
     expect(result.components).toBe(100);
   });
 
-  it('scores a data constant as a mismatch, without crashing or an invalid-prop penalty', () => {
+  it('reads a data constant, and scores state-bound props as a mismatch without an invalid-prop penalty', () => {
     const result = score('team-members', handWritten);
     expect(result.props).toBeLessThan(100);
-    expect(result.differences.join('\n')).toMatch(/Select.*data/);
+    expect(result.differences.join('\n')).not.toMatch(/Select.*data/);
+    expect(result.differences.join('\n')).toMatch(/TextInput.*value/);
     expect(result.invalidProps).toBe(100);
     expect(result.spacing).toBe(100);
   });

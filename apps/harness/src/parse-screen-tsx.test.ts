@@ -90,7 +90,7 @@ describe('parseScreenTsx values', () => {
     const node = first(
       screen(
         "import { Select } from '@mantine/core';\nconst data = ['a'];",
-        "<Select required order={-2} variant='x' label=\"Role\" data={['a', 'b']} comboboxProps={{ withinPortal: false }} defaultValue={data[0]} />",
+        "<Select required order={-2} variant='x' label=\"Role\" data={['a', 'b']} comboboxProps={{ withinPortal: false }} defaultValue={pick(data)} />",
       ),
     );
     expect(node.props).toMatchObject({

@@ -225,6 +225,7 @@
                                       "id": "n22",
                                       "props": {
                                         "color": "yellow",
+                                        "size": "sm",
                                         "variant": "light"
                                       },
                                       "slots": {

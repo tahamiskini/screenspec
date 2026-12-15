@@ -1,7 +1,20 @@
 import type { Catalog, ComponentDef, ComponentMap } from '@screen-builder/catalog';
 import type { PropValue } from '@screen-builder/spec';
 import ts from 'typescript';
-import { literalValue } from './literal.ts';
+import { classNameText } from './class-names.ts';
+import {
+  type Binding,
+  bindPattern,
+  bindUnknown,
+  condition,
+  declare,
+  EMPTY_ENV,
+  type Env,
+  extend,
+  MAX_ARRAY,
+  resolve,
+  toValue,
+} from './literal.ts';
 import {
   isGrowStyle,
   type RawStack,
@@ -32,12 +45,22 @@ interface Context {
   readonly modules: ReadonlySet<string>;
   readonly moduleDirs: ReadonlySet<string>;
   readonly stacks: StackComponents | undefined;
+  /** Constants at the top of the file. */
+  readonly moduleEnv: Env;
+  /** Components declared in the file, by name. */
+  readonly helpers: ReadonlyMap<string, FunctionNode>;
 }
+
+type FunctionNode = ts.SignatureDeclaration & { body?: ts.ConciseBody };
+
+/** How many local components may be inlined inside each other before the parser gives up. */
+const MAX_HELPER_DEPTH = 8;
 
 type Kind =
   | { readonly kind: 'design'; readonly component: string }
   | { readonly kind: 'stack'; readonly raw: RawStack }
   | { readonly kind: 'region'; readonly name: string }
+  | { readonly kind: 'helper'; readonly fn: FunctionNode; readonly name: string }
   | { readonly kind: 'transparent' };
 
 /** Tags that stand for a layout region when they have no `gridArea`. */
@@ -52,6 +75,25 @@ const MAX_UNKNOWN_TEXT = 80;
 
 /**
  * Reads the screen component of a TSX file back into the regions and components of a spec.
+ *
+ * Known limits, all within the one source file, with no code executed:
+ * - Only `const` declarations with a literal initializer are values: strings, numbers, booleans, `null`,
+ *   arrays and objects of those, with `as const`, `satisfies`, template literals, `+`, comparisons, `!`,
+ *   `&&`, `||`, `??`, `?:`, member access, `.length`, and spreads of known arrays and objects. Calls
+ *   (hooks, `Object.entries`, `.filter`, `.join`), `let`, imports and `enum`s are unknown.
+ * - `.map` is unrolled only over a known array with an arrow or function callback; `.filter`, `.slice`,
+ *   `for` loops, `Array.from` and `flatMap` leave an unknown item. Callback bodies are read through their
+ *   consts and largest `return`, not through `if` statements.
+ * - Local components are inlined when declared in this file at the top level as a function or a `const`
+ *   arrow, and used as a JSX tag. Not followed: components from other files, `memo`/`forwardRef` wrappers,
+ *   components nested in a function, render props, `React.cloneElement`, context, and hooks. Recursion
+ *   stops at a fixed depth and leaves an unknown item.
+ * - Spread attributes are read on local components and on design-system components when the spread value
+ *   is known; otherwise they are ignored.
+ * - `className` is read only for stack detection, from strings, constants, template literals and
+ *   `cn`/`clsx`/`twMerge`-style calls. Classes from `cva` variants, objects not written inline, or other
+ *   functions are not seen.
+ * - Only one return of the screen is read (the largest); early returns and `switch` branches are not.
  *
  * - The screen is the default export, else the first exported function, else the first function that
  *   returns JSX. Its largest `return` is read.
@@ -76,8 +118,8 @@ export function parseScreenTsx(source: string, options: ParseOptions): ParseResu
     ts.ScriptKind.TSX,
   );
   const context = createContext(file, options);
-  const root = findScreenJsx(file);
-  if (!root) {
+  const screen = findScreen(file);
+  if (!screen) {
     return {
       screen: { regions: {} },
       issues: [
@@ -92,8 +134,15 @@ export function parseScreenTsx(source: string, options: ParseOptions): ParseResu
   const add = (name: string, items: readonly ParsedItem[]) => {
     regions.set(name, [...(regions.get(name) ?? []), ...items]);
   };
-  liftRoot(root, context, add);
+  liftRoot(screen.jsx, context, screenEnv(screen.fn, context), add);
   return { screen: { regions: Object.fromEntries(regions) }, issues: [] };
+}
+
+function screenEnv(fn: FunctionNode, context: Context): Env {
+  const env = extend(context.moduleEnv, (bindings) => {
+    for (const parameter of fn.parameters) bindUnknown(parameter.name, bindings);
+  });
+  return fn.body && ts.isBlock(fn.body) ? declare(fn.body.statements, env) : env;
 }
 
 function createContext(file: ts.SourceFile, { catalog, componentMap }: ParseOptions): Context {
@@ -123,7 +172,43 @@ function createContext(file: ts.SourceFile, { catalog, componentMap }: ParseOpti
   const moduleDirs = new Set(
     [...modules].filter((from) => from.includes('components/')).map(dirname),
   );
-  return { catalog, imports, components, modules, moduleDirs, stacks };
+  return {
+    catalog,
+    imports,
+    components,
+    modules,
+    moduleDirs,
+    stacks,
+    moduleEnv: declare(file.statements, EMPTY_ENV),
+    helpers: collectHelpers(file, imports),
+  };
+}
+
+/** Components declared at the top of the file: capitalised functions and `const` arrows, not imports. */
+function collectHelpers(
+  file: ts.SourceFile,
+  imports: ReadonlyMap<string, unknown>,
+): ReadonlyMap<string, FunctionNode> {
+  const helpers = new Map<string, FunctionNode>();
+  const add = (name: string, node: ts.Node | undefined) => {
+    const fn = node && unwrap(node);
+    if (!/^[A-Z]/.test(name) || imports.has(name)) return;
+    if (fn && (ts.isArrowFunction(fn) || ts.isFunctionExpression(fn))) helpers.set(name, fn);
+  };
+  for (const statement of file.statements) {
+    if (
+      ts.isFunctionDeclaration(statement) &&
+      statement.name &&
+      /^[A-Z]/.test(statement.name.text)
+    ) {
+      helpers.set(statement.name.text, statement);
+    } else if (ts.isVariableStatement(statement)) {
+      for (const declaration of statement.declarationList.declarations) {
+        if (ts.isIdentifier(declaration.name)) add(declaration.name.text, declaration.initializer);
+      }
+    }
+  }
+  return helpers;
 }
 
 /** `@/components/ui/button` and `../components/ui/button` are the same module for a project. */
@@ -143,10 +228,10 @@ function isDesignSystemModule(context: Context, from: string): boolean {
   );
 }
 
-function findScreenJsx(file: ts.SourceFile): ts.Expression | undefined {
-  const functions = new Map<string, ts.SignatureDeclaration & { body?: ts.ConciseBody }>();
+function findScreen(file: ts.SourceFile): { fn: FunctionNode; jsx: ts.Expression } | undefined {
+  const functions = new Map<string, FunctionNode>();
   const exported: string[] = [];
-  let defaultFunction: (ts.SignatureDeclaration & { body?: ts.ConciseBody }) | undefined;
+  let defaultFunction: FunctionNode | undefined;
   const asFunction = (node: ts.Node | undefined) => {
     const unwrapped = node && unwrap(node);
     return unwrapped && (ts.isArrowFunction(unwrapped) || ts.isFunctionExpression(unwrapped))
@@ -194,7 +279,7 @@ function findScreenJsx(file: ts.SourceFile): ts.Expression | undefined {
   ];
   for (const candidate of candidates) {
     const jsx = candidate && returnedJsx(candidate);
-    if (jsx) return jsx;
+    if (candidate && jsx) return { fn: candidate, jsx };
   }
   return undefined;
 }
@@ -212,32 +297,42 @@ function unwrap(node: ts.Node): ts.Node {
   return current;
 }
 
+function unwrapExpression(node: ts.Expression): ts.Expression {
+  return unwrap(node) as ts.Expression;
+}
+
 function isJsx(node: ts.Node): node is Element | ts.JsxFragment {
   return ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node) || ts.isJsxFragment(node);
 }
 
 /** The JSX a function returns: its expression body, or the largest JSX `return` of its own body. */
-function returnedJsx(
-  fn: ts.SignatureDeclaration & { body?: ts.ConciseBody },
-): ts.Expression | undefined {
+function returnedJsx(fn: FunctionNode): ts.Expression | undefined {
+  const expression = returnedExpression(fn);
+  return expression && isJsx(expression) ? expression : undefined;
+}
+
+/**
+ * What a function returns: its expression body, else the largest JSX `return` of its own body, else its
+ * first `return`.
+ */
+function returnedExpression(fn: FunctionNode): ts.Expression | undefined {
   const { body } = fn;
   if (!body) return undefined;
-  if (!ts.isBlock(body)) {
-    const expression = unwrap(body);
-    return isJsx(expression) ? expression : undefined;
-  }
+  if (!ts.isBlock(body)) return unwrapExpression(body);
   let best: ts.Expression | undefined;
+  let first: ts.Expression | undefined;
   const visit = (node: ts.Node) => {
     if (ts.isFunctionLike(node)) return;
     if (ts.isReturnStatement(node) && node.expression) {
-      const expression = unwrap(node.expression);
+      const expression = unwrapExpression(node.expression);
+      first ??= expression;
       if (isJsx(expression) && (!best || expression.getWidth() > best.getWidth()))
         best = expression;
     }
     ts.forEachChild(node, visit);
   };
   ts.forEachChild(body, visit);
-  return best;
+  return best ?? first;
 }
 
 function childrenOf(element: Element | ts.JsxFragment): readonly ts.JsxChild[] {
@@ -248,72 +343,229 @@ function openingOf(element: Element): Opening {
   return ts.isJsxElement(element) ? element.openingElement : element;
 }
 
-/** Finds the regions at the top of the screen, looking through transparent elements. */
-function liftRoot(
-  node: ts.Node,
-  context: Context,
-  add: (region: string, items: readonly ParsedItem[]) => void,
-): void {
+type Add = (region: string, items: readonly ParsedItem[]) => void;
+
+/** Finds the regions at the top of the screen, looking through transparent elements and local components. */
+function liftRoot(node: ts.Node, context: Context, env: Env, add: Add): void {
   if (!isJsx(node)) return;
   if (!ts.isJsxFragment(node)) {
-    const kind = classify(node, context);
+    const kind = classify(node, context, env);
     if (kind.kind === 'region') {
-      add(kind.name, childItems(childrenOf(node), context));
+      add(kind.name, childItems(childrenOf(node), context, env));
+      return;
+    }
+    if (kind.kind === 'helper') {
+      const inlined = inlineHelper(node, kind, context, env);
+      if (inlined.expression) liftExpression(inlined.expression, context, inlined.env, add);
+      else add('', inlined.items);
       return;
     }
     if (kind.kind !== 'transparent') {
-      add('', elementItems(node, context));
+      add('', elementItems(node, context, env));
       return;
     }
   }
-  for (const child of childrenOf(node)) {
-    if (isJsx(child)) liftRoot(child, context, add);
-    else {
-      const items = childItem(child, context);
-      if (items.length > 0) add('', items);
-    }
+  for (const child of childrenOf(node)) liftNode(child, context, env, add);
+}
+
+function liftNode(node: ts.JsxChild | ts.Expression, context: Context, env: Env, add: Add): void {
+  if (ts.isJsxText(node)) {
+    add('', childItem(node, context, env));
+  } else if (ts.isJsxExpression(node)) {
+    if (node.expression) liftExpression(node.expression, context, env, add);
+  } else liftExpression(node as ts.Expression, context, env, add);
+}
+
+/** Like {@link liftRoot} for an expression: JSX, a chosen branch, or `children` passed to a local component. */
+function liftExpression(expression: ts.Expression, context: Context, env: Env, add: Add): void {
+  const inner = unwrapExpression(expression);
+  if (isJsx(inner)) {
+    liftRoot(inner, context, env, add);
+    return;
   }
+  const branch = pickBranch(inner, env);
+  if (branch) {
+    if (branch !== 'empty') liftExpression(branch, context, env, add);
+    return;
+  }
+  const binding = resolve(inner, env);
+  if (binding.kind === 'nodes') {
+    for (const node of binding.nodes) liftNode(node, context, binding.env, add);
+    return;
+  }
+  const items = expressionItems(inner, context, env);
+  if (items.length > 0) add('', items);
 }
 
-function childItems(children: readonly ts.JsxChild[], context: Context): ParsedItem[] {
-  return children.flatMap((child) => childItem(child, context));
+function childItems(children: readonly ts.JsxChild[], context: Context, env: Env): ParsedItem[] {
+  return joinText(children.flatMap((child) => childItem(child, context, env)));
 }
 
-function childItem(child: ts.JsxChild, context: Context): ParsedItem[] {
+/** Adjacent text becomes one string, as React renders it; text that is only spaces between others is dropped. */
+function joinText(items: readonly ParsedItem[]): ParsedItem[] {
+  const joined: ParsedItem[] = [];
+  for (const item of items) {
+    const last = joined.at(-1);
+    if (typeof item === 'string' && typeof last === 'string')
+      joined[joined.length - 1] = last + item;
+    else joined.push(item);
+  }
+  return joined.filter((item) => typeof item !== 'string' || item.trim() !== '');
+}
+
+function childItem(child: ts.JsxChild, context: Context, env: Env): ParsedItem[] {
   if (ts.isJsxText(child)) {
     const text = jsxText(child);
     return text === undefined ? [] : [text];
   }
   if (ts.isJsxExpression(child)) {
-    return child.expression ? expressionItems(child.expression, context) : [];
+    return child.expression ? expressionItems(child.expression, context, env) : [];
   }
-  return elementItems(child, context);
+  return elementItems(child, context, env);
 }
 
-function expressionItems(expression: ts.Expression, context: Context): ParsedItem[] {
-  const inner = unwrap(expression);
-  if (isJsx(inner)) return elementItems(inner, context);
-  if (ts.isStringLiteral(inner) || ts.isNoSubstitutionTemplateLiteral(inner)) return [inner.text];
-  if (ts.isNumericLiteral(inner)) return [inner.text];
-  if (
-    inner.kind === ts.SyntaxKind.NullKeyword ||
-    inner.kind === ts.SyntaxKind.TrueKeyword ||
-    inner.kind === ts.SyntaxKind.FalseKeyword
-  ) {
-    return [];
+function nodeItems(node: ts.JsxChild | ts.Expression, context: Context, env: Env): ParsedItem[] {
+  return ts.isJsxText(node) || ts.isJsxExpression(node)
+    ? childItem(node, context, env)
+    : expressionItems(node as ts.Expression, context, env);
+}
+
+/**
+ * The items an expression renders.
+ *
+ * - `a && <X />` keeps `<X />` unless `a` is known to be falsy; an unknown condition keeps it.
+ * - `a ? <X /> : <Y />` takes the branch a known condition picks; an unknown condition takes the first.
+ * - `list.map(...)` over a known array is unrolled; over anything else it is one unknown item.
+ * - Names resolve through constants, `.map` parameters and the props of local components.
+ */
+function expressionItems(expression: ts.Expression, context: Context, env: Env): ParsedItem[] {
+  const inner = unwrapExpression(expression);
+  if (isJsx(inner)) return elementItems(inner, context, env);
+  const branch = pickBranch(inner, env);
+  if (branch) return branch === 'empty' ? [] : expressionItems(branch, context, env);
+  const unrolled = mapItems(inner, context, env);
+  if (unrolled) return unrolled;
+  return bindingItems(resolve(inner, env), inner, context);
+}
+
+function bindingItems(binding: Binding, source: ts.Expression, context: Context): ParsedItem[] {
+  switch (binding.kind) {
+    case 'nodes':
+      return joinText(binding.nodes.flatMap((node) => nodeItems(node, context, binding.env)));
+    case 'undefined':
+      return [];
+    case 'value': {
+      const { value } = binding;
+      if (typeof value === 'string') return value === '' ? [] : [value];
+      if (typeof value === 'number') return [String(value)];
+      if (value === null || typeof value === 'boolean') return [];
+      break;
+    }
   }
+  return [{ unknown: source.getText().slice(0, MAX_UNKNOWN_TEXT) }];
+}
+
+/** The branch a `&&` or ternary renders, `'empty'` for none, or `undefined` when it is neither. */
+function pickBranch(expression: ts.Expression, env: Env): ts.Expression | 'empty' | undefined {
   if (
-    ts.isBinaryExpression(inner) &&
-    inner.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+    ts.isBinaryExpression(expression) &&
+    expression.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
   ) {
-    return expressionItems(inner.right, context);
+    return condition(expression.left, env) === false ? 'empty' : expression.right;
   }
-  return [{ unknown: inner.getText().slice(0, MAX_UNKNOWN_TEXT) }];
+  if (ts.isConditionalExpression(expression)) {
+    return condition(expression.condition, env) === false
+      ? expression.whenFalse
+      : expression.whenTrue;
+  }
+  return undefined;
+}
+
+function mapItems(expression: ts.Expression, context: Context, env: Env): ParsedItem[] | undefined {
+  if (!ts.isCallExpression(expression)) return undefined;
+  const callee = expression.expression;
+  if (!ts.isPropertyAccessExpression(callee) || callee.name.text !== 'map') return undefined;
+  const callback = expression.arguments[0] && unwrap(expression.arguments[0]);
+  if (!callback || !(ts.isArrowFunction(callback) || ts.isFunctionExpression(callback))) {
+    return undefined;
+  }
+  const source = toValue(resolve(callee.expression, env));
+  if (!source || !Array.isArray(source.value) || source.value.length > MAX_ARRAY) {
+    return [{ unknown: expression.getText().slice(0, MAX_UNKNOWN_TEXT) }];
+  }
+  return source.value.flatMap((element, index): ParsedItem[] => {
+    const scope = extend(env, (bindings) => {
+      const args: Binding[] = [
+        { kind: 'value', value: element },
+        { kind: 'value', value: index },
+      ];
+      callback.parameters.forEach((parameter, position) => {
+        bindPattern(parameter.name, args[position] ?? { kind: 'undefined' }, bindings, env.depth);
+      });
+    });
+    const body =
+      callback.body && ts.isBlock(callback.body) ? declare(callback.body.statements, scope) : scope;
+    const returned = returnedExpression(callback);
+    return returned ? expressionItems(returned, context, body) : [];
+  });
+}
+
+/**
+ * Reads a local component's returned JSX with its props bound: attributes become fields of a record
+ * (`{...rest}` of a known object adds its fields), and children become `children`. The body sees the
+ * file's constants and its own parameters, not the caller's names.
+ */
+function inlineHelper(
+  element: Element,
+  kind: { readonly fn: FunctionNode; readonly name: string },
+  context: Context,
+  env: Env,
+): { items: ParsedItem[]; expression?: ts.Expression; env: Env } {
+  if (env.depth >= MAX_HELPER_DEPTH) return { items: [{ unknown: `<${kind.name} />` }], env };
+  const fields = new Map<string, Binding>();
+  let open = false;
+  for (const attribute of openingOf(element).attributes.properties) {
+    if (ts.isJsxSpreadAttribute(attribute)) {
+      const spread = resolve(attribute.expression, env);
+      if (spread.kind === 'record') {
+        for (const [key, field] of spread.fields) fields.set(key, field);
+        open ||= spread.open;
+      } else if (spread.kind === 'value' && isObject(spread.value)) {
+        for (const [key, value] of Object.entries(spread.value))
+          fields.set(key, { kind: 'value', value });
+      } else open = true;
+    } else fields.set(attributeName(attribute), attributeBinding(attribute, env));
+  }
+  if (ts.isJsxElement(element) && element.children.some(isRendered)) {
+    fields.set('children', { kind: 'nodes', nodes: element.children, env });
+  }
+  const depth = env.depth + 1;
+  const scope = extend({ bindings: context.moduleEnv.bindings, depth }, (bindings) => {
+    kind.fn.parameters.forEach((parameter, position) => {
+      bindPattern(
+        parameter.name,
+        position === 0 ? { kind: 'record', fields, open } : { kind: 'unknown' },
+        bindings,
+        depth,
+      );
+    });
+  });
+  const body =
+    kind.fn.body && ts.isBlock(kind.fn.body) ? declare(kind.fn.body.statements, scope) : scope;
+  return { items: [], expression: returnedExpression(kind.fn), env: body };
+}
+
+function isRendered(child: ts.JsxChild): boolean {
+  return !ts.isJsxText(child) || jsxText(child) !== undefined;
+}
+
+function isObject(value: unknown): value is Record<string, never> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /** JSX text the way React reads it: lines trimmed and joined by a space, blank lines dropped. */
 function jsxText(node: ts.JsxText): string | undefined {
-  if (node.containsOnlyTriviaWhiteSpaces) return undefined;
+  if (node.containsOnlyTriviaWhiteSpaces) return /[\r\n]/.test(node.text) ? undefined : ' ';
   const lines = node.text.split(/\r\n|\n|\r/);
   const text = lines
     .map((line, index) => {
@@ -332,19 +584,25 @@ const ENTITIES: Readonly<Record<string, string>> = {
   gt: '>',
   quot: '"',
   apos: "'",
-  nbsp: ' ',
+  nbsp: ' ',
 };
 
-function elementItems(element: Element | ts.JsxFragment, context: Context): ParsedItem[] {
-  if (ts.isJsxFragment(element)) return childItems(element.children, context);
-  const kind = classify(element, context);
+function elementItems(element: Element | ts.JsxFragment, context: Context, env: Env): ParsedItem[] {
+  if (ts.isJsxFragment(element)) return childItems(element.children, context, env);
+  const kind = classify(element, context, env);
   switch (kind.kind) {
     case 'design':
-      return [designNode(element, kind.component, context)];
+      return [designNode(element, kind.component, context, env)];
     case 'stack':
-      return [stackNode(kind.raw, childrenOf(element), context)];
+      return [stackNode(kind.raw, childrenOf(element), context, env)];
+    case 'helper': {
+      const inlined = inlineHelper(element, kind, context, env);
+      return inlined.expression
+        ? expressionItems(inlined.expression, context, inlined.env)
+        : inlined.items;
+    }
     default:
-      return childItems(childrenOf(element), context);
+      return childItems(childrenOf(element), context, env);
   }
 }
 
@@ -360,13 +618,13 @@ function tagParts(tag: ts.JsxTagNameExpression): { local: string; member?: strin
   return undefined;
 }
 
-function classify(element: Element, context: Context): Kind {
+function classify(element: Element, context: Context, env: Env): Kind {
   const opening = openingOf(element);
   const parts = tagParts(opening.tagName);
   const imported = parts && context.imports.get(parts.local);
   if (parts && imported) {
     if (!isDesignSystemModule(context, imported.from)) return { kind: 'transparent' };
-    const attributes = readAttributes(opening);
+    const attributes = readAttributes(opening, env);
     const raw =
       !parts.member && context.stacks
         ? readStackComponent(context.stacks, imported.name, attributes)
@@ -380,25 +638,36 @@ function classify(element: Element, context: Context): Kind {
       component: component ?? (parts.member ? `${imported.name}.${parts.member}` : imported.name),
     };
   }
-  if (!ts.isIdentifier(opening.tagName) || !/^[a-z]/.test(opening.tagName.text)) {
-    return { kind: 'transparent' };
-  }
-  return classifyIntrinsic(opening.tagName.text, readAttributes(opening));
+  if (!ts.isIdentifier(opening.tagName)) return { kind: 'transparent' };
+  const fn = context.helpers.get(opening.tagName.text);
+  if (fn) return { kind: 'helper', fn, name: opening.tagName.text };
+  if (!/^[a-z]/.test(opening.tagName.text)) return { kind: 'transparent' };
+  return classifyIntrinsic(opening, env);
 }
 
-function classifyIntrinsic(tag: string, attributes: Readings): Kind {
+function classifyIntrinsic(opening: Opening, env: Env): Kind {
+  const tag = (opening.tagName as ts.Identifier).text;
+  const attributes = readAttributes(opening, env);
   const style = styleOf(attributes);
   const area = style?.get('gridArea');
   if (area?.known && typeof area.value === 'string') return { kind: 'region', name: area.value };
   const regionTag = REGION_TAGS[tag];
   if (regionTag) return { kind: 'region', name: regionTag };
-  if (tag !== 'div') return { kind: 'transparent' };
-  const className = attributes.get('className');
-  const raw = readFlexBox(
-    style,
-    className?.known && typeof className.value === 'string' ? className.value : undefined,
-  );
+  const raw = readFlexBox(style, classNameOf(opening, env));
   return raw ? { kind: 'stack', raw } : { kind: 'transparent' };
+}
+
+/** The classes an element's `className` writes, from a string, a constant, `cn(...)` and the like. */
+function classNameOf(opening: Opening, env: Env): string | undefined {
+  for (const attribute of opening.attributes.properties) {
+    if (!ts.isJsxAttribute(attribute) || attributeName(attribute) !== 'className') continue;
+    const { initializer } = attribute;
+    if (initializer && ts.isStringLiteral(initializer)) return initializer.text;
+    if (initializer && ts.isJsxExpression(initializer) && initializer.expression) {
+      return classNameText(initializer.expression, env);
+    }
+  }
+  return undefined;
 }
 
 function styleOf(attributes: Readings): Readings | undefined {
@@ -411,11 +680,12 @@ function styleOf(attributes: Readings): Readings | undefined {
 }
 
 /** Every attribute with a literal value, by name. Attributes that are code are listed as unknown. */
-function readAttributes(opening: Opening): Readings {
+function readAttributes(opening: Opening, env: Env): Readings {
   const readings = new Map<string, { known: true; value: PropValue } | { known: false }>();
   for (const attribute of opening.attributes.properties) {
     if (!ts.isJsxAttribute(attribute)) continue;
-    readings.set(attributeName(attribute), readAttribute(attribute));
+    const reading = readAttribute(attribute, env);
+    if (reading) readings.set(attributeName(attribute), reading);
   }
   return readings;
 }
@@ -424,21 +694,30 @@ function attributeName(attribute: ts.JsxAttribute): string {
   return ts.isIdentifier(attribute.name) ? attribute.name.text : attribute.name.getText();
 }
 
+/** What an attribute holds in this scope. Written bare it is `true`; `{undefined}` is `undefined`. */
+function attributeBinding(attribute: ts.JsxAttribute, env: Env): Binding {
+  const { initializer } = attribute;
+  if (!initializer) return { kind: 'value', value: true };
+  if (ts.isStringLiteral(initializer)) return { kind: 'value', value: initializer.text };
+  if (ts.isJsxExpression(initializer)) {
+    return initializer.expression ? resolve(initializer.expression, env) : { kind: 'undefined' };
+  }
+  return resolve(initializer, env);
+}
+
+/** The value of an attribute, `{ known: false }` for code, or `undefined` when it is not passed at all. */
 function readAttribute(
   attribute: ts.JsxAttribute,
-): { known: true; value: PropValue } | { known: false } {
-  const { initializer } = attribute;
-  if (!initializer) return { known: true, value: true };
-  if (ts.isStringLiteral(initializer)) return { known: true, value: initializer.text };
-  if (ts.isJsxExpression(initializer) && initializer.expression) {
-    const literal = literalValue(initializer.expression);
-    return literal ? { known: true, value: literal.value } : { known: false };
-  }
-  return { known: false };
+  env: Env,
+): { known: true; value: PropValue } | { known: false } | undefined {
+  const binding = attributeBinding(attribute, env);
+  if (binding.kind === 'undefined') return undefined;
+  const item = toValue(binding);
+  return item ? { known: true, value: item.value } : { known: false };
 }
 
 /** Children wrapped one by one in a `flex: 1 1 0` div, which is how a stack without `grow` shares space. */
-function growWrappers(children: readonly ts.JsxChild[]): ts.JsxElement[] | undefined {
+function growWrappers(children: readonly ts.JsxChild[], env: Env): ts.JsxElement[] | undefined {
   const elements = children.filter(
     (child) => !(ts.isJsxText(child) && child.containsOnlyTriviaWhiteSpaces),
   );
@@ -447,16 +726,22 @@ function growWrappers(children: readonly ts.JsxChild[]): ts.JsxElement[] | undef
       ts.isJsxElement(child) &&
       ts.isIdentifier(child.openingElement.tagName) &&
       child.openingElement.tagName.text === 'div' &&
-      isGrowStyle(styleOf(readAttributes(child.openingElement)) ?? new Map()),
+      isGrowStyle(styleOf(readAttributes(child.openingElement, env)) ?? new Map()),
   );
   return wrappers.length > 0 && wrappers.length === elements.length ? wrappers : undefined;
 }
 
-function stackNode(raw: RawStack, children: readonly ts.JsxChild[], context: Context): ParsedNode {
-  const wrappers = growWrappers(children);
+function stackNode(
+  raw: RawStack,
+  children: readonly ts.JsxChild[],
+  context: Context,
+  env: Env,
+): ParsedNode {
+  const wrappers = growWrappers(children, env);
   const items = childItems(
     wrappers ? wrappers.flatMap((wrapper) => [...wrapper.children]) : children,
     context,
+    env,
   );
   const { props, unknownProps } = stackProps({ ...raw, grow: raw.grow || wrappers !== undefined });
   return {
@@ -467,27 +752,42 @@ function stackNode(raw: RawStack, children: readonly ts.JsxChild[], context: Con
   };
 }
 
-function designNode(element: Element, component: string, context: Context): ParsedNode {
+function designNode(element: Element, component: string, context: Context, env: Env): ParsedNode {
   const def: ComponentDef | undefined = context.catalog.components[component];
   const props: Record<string, PropValue> = {};
   const slots: Record<string, ParsedItem[]> = {};
   const unknownProps: string[] = [];
+  const skipped = (name: string) =>
+    name === 'key' ||
+    name === 'ref' ||
+    name === 'children' ||
+    (/^on[A-Z]/.test(name) && !def?.props[name]);
 
   for (const attribute of openingOf(element).attributes.properties) {
-    if (!ts.isJsxAttribute(attribute)) continue;
-    const name = attributeName(attribute);
-    if (name === 'key' || name === 'ref' || name === 'children') continue;
-    if (/^on[A-Z]/.test(name) && !def?.props[name]) continue;
-    if (def?.slots[name]) {
-      slots[name] = slotItems(attribute, context);
+    if (ts.isJsxSpreadAttribute(attribute)) {
+      const spread = toValue(resolve(attribute.expression, env));
+      if (!spread || !isObject(spread.value)) continue;
+      for (const [name, value] of Object.entries(spread.value) as [string, PropValue][]) {
+        if (skipped(name)) continue;
+        if (def?.slots[name]) {
+          if (typeof value === 'string' || typeof value === 'number') slots[name] = [String(value)];
+        } else props[name] = value;
+      }
       continue;
     }
-    const reading = readAttribute(attribute);
+    const name = attributeName(attribute);
+    if (skipped(name)) continue;
+    if (def?.slots[name]) {
+      slots[name] = slotItems(attribute, context, env);
+      continue;
+    }
+    const reading = readAttribute(attribute, env);
+    if (!reading) continue;
     if (!reading.known) unknownProps.push(name);
     else if (!isInlineAlignment(name, reading.value)) props[name] = reading.value;
   }
 
-  const children = childItems(childrenOf(element), context);
+  const children = childItems(childrenOf(element), context, env);
   if (children.length > 0) slots.children = children;
   return { component, props, slots, unknownProps };
 }
@@ -504,13 +804,13 @@ function isInlineAlignment(name: string, value: PropValue): boolean {
   );
 }
 
-function slotItems(attribute: ts.JsxAttribute, context: Context): ParsedItem[] {
+function slotItems(attribute: ts.JsxAttribute, context: Context, env: Env): ParsedItem[] {
   const { initializer } = attribute;
   if (!initializer) return [];
   if (ts.isStringLiteral(initializer)) return [initializer.text];
-  if (isJsx(initializer)) return elementItems(initializer, context);
+  if (isJsx(initializer)) return elementItems(initializer, context, env);
   if (ts.isJsxExpression(initializer) && initializer.expression) {
-    return expressionItems(initializer.expression, context);
+    return expressionItems(initializer.expression, context, env);
   }
   return [];
 }
