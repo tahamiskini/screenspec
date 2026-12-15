@@ -76,9 +76,12 @@ describe('compareConditions', () => {
   });
 });
 
+/** The report with table padding collapsed, so cases can name cells without counting spaces. */
+const flat = (text: string) => text.replace(/ {2,}/g, ' ');
+
 describe('formatReport', () => {
   it('writes the header, both tables and the total cost', () => {
-    const text = formatReport(records);
+    const text = flat(formatReport(records));
     expect(text).toContain('- Date: 2026-12-15');
     expect(text).toContain('- Model: claude-sonnet-5-5');
     expect(text).toContain('- Runs: 4 (1 did not finish: login-baseline-1 timeout)');
@@ -93,12 +96,22 @@ describe('formatReport', () => {
   });
 
   it('shows the mean off-catalog count as its own column', () => {
-    const text = formatReport([
-      record({ offCatalog: 2 }),
-      record({ id: 'login-mcp-2', repeat: 2, offCatalog: 4 }),
-    ]);
+    const text = flat(
+      formatReport([
+        record({ offCatalog: 2 }),
+        record({ id: 'login-mcp-2', repeat: 2, offCatalog: 4 }),
+      ]),
+    );
     expect(text).toContain('| Off-catalog |');
     expect(text).toContain('| login | mcp | 2 | 2/2 | 100 | 100 | 100 | 100 | 3.0 (2.0-4.0) |');
+  });
+
+  it('pads table columns to one width, as Biome formats Markdown', () => {
+    const lines = formatReport(records)
+      .split('\n')
+      .filter((line) => line.startsWith('| Measure') || line.startsWith('| builds'));
+    expect(lines.map((line) => line.length)).toEqual([lines[0]?.length, lines[0]?.length]);
+    expect(formatReport(records)).toMatch(/\| -{7,} \| -{5} \|/);
   });
 
   it('says so when there are no runs, and marks a fake agent', () => {

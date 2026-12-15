@@ -9,9 +9,14 @@ function range({ mean, min, max }: Stat, digits = 0): string {
     : `${number(mean, digits)} (${number(min, digits)}-${number(max, digits)})`;
 }
 
+/** A Markdown table with padded columns, the way Biome formats one, so a written report passes lint. */
 function table(header: readonly string[], rows: readonly (readonly string[])[]): string[] {
-  const line = (cells: readonly string[]) => `| ${cells.join(' | ')} |`;
-  return [line(header), line(header.map(() => '---')), ...rows.map(line)];
+  const widths = header.map((cell, column) =>
+    Math.max(3, cell.length, ...rows.map((row) => row[column]?.length ?? 0)),
+  );
+  const line = (cells: readonly string[]) =>
+    `| ${cells.map((cell, column) => cell.padEnd(widths[column] ?? 0)).join(' | ')} |`;
+  return [line(header), line(widths.map((width) => '-'.repeat(width))), ...rows.map(line)];
 }
 
 const optional = (value: number | undefined, digits: number) =>

@@ -10,8 +10,8 @@ export interface PlannedRun {
   readonly repeat: number;
 }
 
-/** The expected cost of one real run in dollars, as a range (ADR 31). */
-export const COST_PER_RUN = { low: 0.35, high: 0.65 } as const;
+/** The expected cost of one real run in dollars, as a range: Sonnet 5.5 runs cost $0.02 to $0.10 on 2026-12-15. */
+export const COST_PER_RUN = { low: 0.03, high: 0.15 } as const;
 
 /** Screens × conditions × repeats, in the order they run: screen, then condition, then repeat. */
 export function planRuns(

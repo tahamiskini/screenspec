@@ -31,8 +31,8 @@ describe('planRuns', () => {
 describe('estimateCost', () => {
   it.each([
     { runs: 0, low: 0, high: 0 },
-    { runs: 10, low: 3.5, high: 6.5 },
-    { runs: 30, low: 10.5, high: 19.5 },
+    { runs: 10, low: 0.3, high: 1.5 },
+    { runs: 30, low: 0.9, high: 4.5 },
   ])('$runs runs', ({ runs, low, high }) => {
     const cost = estimateCost(runs);
     expect(cost.low).toBeCloseTo(low);
@@ -47,6 +47,6 @@ describe('formatPlan', () => {
     const text = formatPlan(parsed.value, planRuns(parsed.value));
     expect(text).toContain('30 runs');
     expect(text).toContain('claude-sonnet-5-5');
-    expect(text).toContain('$10.50 to $19.50');
+    expect(text).toContain('$0.90 to $4.50');
   });
 });
