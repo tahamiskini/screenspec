@@ -18,6 +18,8 @@ export interface ControlProps {
   readonly onChange: (value: PropValue | undefined) => void;
   /** Shown when the prop is unset, e.g. the default `"sm"`. */
   readonly placeholder?: string;
+  /** The value that applies while the prop is unset, when the catalog knows it as a plain value. */
+  readonly defaultValue?: PropValue;
   readonly description?: string;
   readonly error?: string;
 }
@@ -167,10 +169,25 @@ function SwitchControl({ label, value, onChange, description, error }: ControlPr
   );
 }
 
-/** Closed list of up to 4 words, as pill chips. Clicking the selected chip again clears it. */
-function EnumChips({ label, type, value, onChange, description, error }: ControlProps) {
+/**
+ * Closed list of up to 4 words, as pill chips. While the prop is unset, the default's chip shows as chosen
+ * in a quieter style and is described as the default. Choosing the default, or the chosen chip again,
+ * clears the prop.
+ */
+function EnumChips({
+  label,
+  type,
+  value,
+  defaultValue,
+  onChange,
+  description,
+  error,
+}: ControlProps) {
   const values = listValues(type).map(String);
   const field = usePropField({ description, error });
+  const defaultOption = typeof defaultValue === 'string' ? defaultValue : undefined;
+  const shown = typeof value === 'string' ? value : (defaultOption ?? '');
+  const defaultNoteId = `${field.id}-default`;
   return (
     <Field>
       <FieldLabel id={`${field.id}-label`}>{label}</FieldLabel>
@@ -179,16 +196,29 @@ function EnumChips({ label, type, value, onChange, description, error }: Control
         type="single"
         aria-labelledby={`${field.id}-label`}
         aria-describedby={field.control['aria-describedby']}
-        value={typeof value === 'string' ? value : ''}
-        onValueChange={(next) => onChange(next === '' ? undefined : next)}
+        value={shown}
+        onValueChange={(next) => onChange(next === '' || next === defaultOption ? undefined : next)}
         className="flex-wrap gap-1"
       >
-        {values.map((option) => (
-          <ToggleGroupItem key={option} variant="chip" value={option}>
-            {option}
-          </ToggleGroupItem>
-        ))}
+        {values.map((option) => {
+          const isDefault = option === defaultOption;
+          return (
+            <ToggleGroupItem
+              key={option}
+              variant="chip"
+              value={option}
+              title={isDefault ? 'Default' : undefined}
+              data-default={isDefault && value === undefined ? '' : undefined}
+              aria-describedby={isDefault ? defaultNoteId : undefined}
+            >
+              {option}
+            </ToggleGroupItem>
+          );
+        })}
       </ToggleGroup>
+      <span id={defaultNoteId} hidden>
+        Default
+      </span>
       <FieldError id={field.errorId}>{error}</FieldError>
     </Field>
   );

@@ -116,6 +116,44 @@ describe('Stack', () => {
     expect(screen.getByRole('switch', { name: /^grow/ })).toBeTruthy();
   });
 
+  it('shows the default chip as chosen while unset, and clears back to it', async () => {
+    const builder = renderBuilder();
+    await addToMain(builder, 'Stack');
+    const chip = (name: string) => screen.getByRole('radio', { name });
+    const propOf = () =>
+      (findNode(builder.editor.getState().spec, 'n1')?.node.props as Record<string, unknown>)
+        ?.direction;
+
+    // A new stack stores its direction; unset it to see the default
+    builder.editor
+      .getState()
+      .run({ type: 'setProp', nodeId: 'n1', prop: 'direction', value: undefined });
+    await waitFor(() => expect(propOf()).toBeUndefined());
+    expect(chip('column').getAttribute('aria-checked')).toBe('true');
+    expect(chip('column').getAttribute('data-default')).not.toBeNull();
+    expect(chip('column').getAttribute('aria-describedby')).toBeTruthy();
+    expect(chip('row').getAttribute('aria-checked')).toBe('false');
+
+    // The default chip is already chosen: clicking it leaves the prop unset
+    await builder.user.click(chip('column'));
+    expect(propOf()).toBeUndefined();
+    expect(chip('column').getAttribute('aria-checked')).toBe('true');
+
+    await builder.user.click(chip('row'));
+    expect(propOf()).toBe('row');
+    expect(chip('row').getAttribute('aria-checked')).toBe('true');
+    expect(chip('column').getAttribute('aria-checked')).toBe('false');
+    expect(chip('row').getAttribute('data-default')).toBeNull();
+
+    // Back to the default by clicking its chip, or the chosen chip again
+    await builder.user.click(chip('column'));
+    expect(propOf()).toBeUndefined();
+    await builder.user.click(chip('row'));
+    await builder.user.click(chip('row'));
+    expect(propOf()).toBeUndefined();
+    expect(chip('column').getAttribute('aria-checked')).toBe('true');
+  });
+
   it('spreads its items and lets them share the space, from the props panel', async () => {
     const builder = renderBuilder();
     await addToMain(builder, 'Stack');

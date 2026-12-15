@@ -323,6 +323,7 @@ const PropField = memo(function PropField({
       type={prop.type}
       value={value}
       placeholder={defaultText(prop.default)}
+      defaultValue={prop.default && 'value' in prop.default ? prop.default.value : undefined}
       description={prop.description}
       error={error}
       onChange={(next) => run({ type: 'setProp', nodeId, prop: name, value: next })}

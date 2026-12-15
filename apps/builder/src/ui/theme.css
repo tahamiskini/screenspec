@@ -1,6 +1,8 @@
 /*
  * The builder's look as tokens (ADR 29, direction contract in .impeccable/surfaces/src-main-tsx.md).
  * Loaded by the panels' entry only: the canvas frame gets Mantine's CSS and canvas.css and nothing from here.
+ * The raw ink, highlight, muted and danger values live in canvas/canvas.css (`--sb-*`), which is always loaded
+ * next to this file, so they are referenced here and never repeated.
  *
  * Tailwind's layers are in their usual order. The panels are all Tailwind. The design system's CSS is
  * unlayered and loaded only where it is used: written into the canvas frame (editor/CanvasFrame.tsx) and
@@ -14,15 +16,15 @@
 :root {
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --ink: #1d1c19;
+  --ink: var(--sb-ink);
   --paper: #f3f0e8;
   --panel: #f8f6f0;
   --desk: #e8e3d6;
-  --highlight: #ffd84d;
+  --highlight: var(--sb-highlight);
   --green: #1f5c45;
-  --muted-ink: #666153;
+  --muted-ink: var(--sb-muted);
   --ok: #16794c;
-  --danger: #d42f2f;
+  --danger: var(--sb-danger);
   --unsaved: #d97706;
   --hard-shadow: 1.5px 1.5px 0 var(--ink);
 

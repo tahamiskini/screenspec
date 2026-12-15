@@ -21,7 +21,7 @@ const toggleItemVariants = cva(
       variant: {
         segment:
           'px-2.5 py-1 text-muted-foreground hover:text-ink aria-checked:bg-panel aria-checked:font-semibold aria-checked:text-ink',
-        chip: 'rounded-full border border-ink bg-panel px-2.5 py-0.5 text-xs leading-snug hover:bg-desk aria-checked:bg-primary aria-checked:text-primary-foreground',
+        chip: 'rounded-full border border-ink bg-panel px-2.5 py-0.5 text-xs leading-snug hover:bg-desk aria-checked:bg-primary aria-checked:text-primary-foreground data-[default]:aria-checked:border-dashed data-[default]:aria-checked:bg-desk data-[default]:aria-checked:font-semibold data-[default]:aria-checked:text-ink',
       },
     },
     defaultVariants: { variant: 'segment' },

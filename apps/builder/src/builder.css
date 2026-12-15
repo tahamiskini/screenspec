@@ -48,13 +48,13 @@ body.is-dragging .frame-shield {
 
 .drop-zone {
   position: fixed;
-  background: rgb(29 28 25 / 0.06);
+  background: color-mix(in oklab, var(--ink) 6%, transparent);
   border: 2px dashed var(--ink);
   border-radius: 2px;
 }
 
 .drop-zone[data-invalid] {
-  background: rgb(212 47 47 / 0.08);
+  background: color-mix(in oklab, var(--danger) 8%, transparent);
   border-color: var(--danger);
 }
 

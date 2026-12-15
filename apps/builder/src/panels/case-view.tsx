@@ -2,6 +2,7 @@ import { componentLabel } from '@screen-builder/spec';
 import { IconArrowDownRight, IconPlus, IconSearch } from '@tabler/icons-react';
 import { type ComponentPropsWithRef, type ReactNode, useId } from 'react';
 import { cn } from '../ui/cn.ts';
+import { Input } from '../ui/input.tsx';
 
 /** The panel's heading line: the title, and a quiet `note` on the right that gives way before the title. */
 export function CaseHeader({ title, note }: { title: string; note: ReactNode }) {
@@ -18,17 +19,19 @@ export function CaseHeader({ title, note }: { title: string; note: ReactNode }) 
 /** A search field with a magnifier. Pass the input's own props (`value`, `onChange`, `aria-label`). */
 export function CaseSearch({ className, ...props }: ComponentPropsWithRef<'input'>) {
   return (
-    <label className="mx-4 mb-2 flex h-8 items-center gap-2 rounded-sm border border-ink bg-background px-2.5 text-muted-foreground focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30">
-      <IconSearch size={14} stroke={1.75} aria-hidden />
-      <input
+    <div className="relative mx-4 mb-2 text-muted-foreground">
+      <IconSearch
+        size={14}
+        stroke={1.75}
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2"
+      />
+      <Input
         type="search"
-        className={cn(
-          'min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-[13px] text-ink outline-none placeholder:text-muted-foreground',
-          className,
-        )}
+        className={cn('appearance-none bg-background pl-8', className)}
         {...props}
       />
-    </label>
+    </div>
   );
 }
 
