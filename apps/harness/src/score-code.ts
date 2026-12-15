@@ -3,7 +3,7 @@ import { catalogImports, type Spec } from '@screen-builder/spec';
 import { type ParseOptions, parseScreenTsx } from './parse-screen-tsx.ts';
 import { scoreRun } from './score.ts';
 import { toSpec } from './to-spec.ts';
-import type { BuildOutcome, RunScore } from './types.ts';
+import type { BuildOutcome, DesignSystemNames, RunScore } from './types.ts';
 
 /** What {@link scoreCode} returns: the score as scored, the same with the build gate applied, and the extracted spec. */
 export interface ScoredCode {
@@ -14,6 +14,19 @@ export interface ScoredCode {
   /** The spec read back from the code. */
   readonly extracted: Spec;
   readonly parseProblems: readonly string[];
+}
+
+/** The off-catalog names of a design system, from its `raw.json` and the component names its package exports. */
+export function designSystemNames(
+  raw: Readonly<Record<string, Readonly<Record<string, unknown>>>>,
+  exportedComponents: Iterable<string> = [],
+): DesignSystemNames {
+  return {
+    components: new Set([...Object.keys(raw), ...exportedComponents]),
+    props: Object.fromEntries(
+      Object.entries(raw).map(([component, props]) => [component, new Set(Object.keys(props))]),
+    ),
+  };
 }
 
 /** The parser's view of a design system: the catalog's own imports, which equal the component map's. */
@@ -41,9 +54,10 @@ export function scoreCode(
   catalog: Catalog,
   source: string,
   builds: BuildOutcome,
+  names?: DesignSystemNames,
 ): ScoredCode {
   const { screen, issues } = parseScreenTsx(source, parseOptionsFor(catalog));
-  const score = scoreRun(expected, screen, { catalog, builds });
+  const score = scoreRun(expected, screen, { catalog, builds, ...(names ? { names } : {}) });
   const built = builds.typecheck && builds.build;
   return {
     score,

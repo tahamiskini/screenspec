@@ -47,6 +47,18 @@ export interface BuildOutcome {
   readonly build: boolean;
 }
 
+/**
+ * What a design system has beyond the curated catalog, so the scorer can tell a valid use of it from a
+ * mistake. Built from `raw.json` (every prop of each curated component, style props included) plus the
+ * names the design system's package exports.
+ */
+export interface DesignSystemNames {
+  /** Every component the design system has, in the catalog or not. */
+  readonly components: ReadonlySet<string>;
+  /** The names of all props of a component, by component. Only components with a `raw.json` entry. */
+  readonly props: Readonly<Record<string, ReadonlySet<string>>>;
+}
+
 /** The four scores of one run, each 0 to 100, with the differences behind them. */
 export interface RunScore {
   /** `'not-run'` until the runner supplies the outcome of the build. */
@@ -55,9 +67,14 @@ export interface RunScore {
   readonly props: number;
   readonly invalidProps: number;
   readonly spacing: number;
+  /**
+   * How many components and props the code used that exist in the design system but not in the curated
+   * catalog (`Paper`, `mb`). Informational: they are not mistakes, so they cost nothing in `invalidProps`.
+   */
+  readonly offCatalog: number;
   /** One line per difference, in screen order, for the report. */
   readonly differences: readonly string[];
-  /** What the validator said about the extracted spec. */
+  /** What the validator said about the extracted spec, without the off-catalog uses. */
   readonly issues: readonly SpecIssue[];
 }
 

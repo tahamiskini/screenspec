@@ -4,6 +4,7 @@ import path from 'node:path';
 import { createFileStore, readCatalog } from '@screen-builder/screens-store';
 import { formatPlan, planRuns } from '../plan.ts';
 import type { RunOptions } from '../run-args.ts';
+import { loadDesignSystemNames } from './design-system-names.ts';
 import { REPO_ROOT } from './paths.ts';
 import { writeReport } from './report-command.ts';
 import { executeRun, type LoadedScreen } from './run-one.ts';
@@ -23,7 +24,8 @@ async function loadScreens(
     const id = `${spec.designSystem.name}@${spec.designSystem.version}`;
     const catalog = readCatalog(catalogsDir, id);
     if (!catalog.ok) throw new Error(`Screen ${name}: ${catalog.error}`);
-    screens.set(name, { name, spec, catalog: catalog.value });
+    const names = await loadDesignSystemNames(catalogsDir, id, spec.designSystem.name);
+    screens.set(name, { name, spec, catalog: catalog.value, ...(names ? { names } : {}) });
   }
   return screens;
 }
@@ -72,7 +74,7 @@ export async function runCommand(options: RunOptions): Promise<number> {
       const record = await executeRun(context, run);
       const scores = record.scores;
       console.log(
-        `[${index + 1}/${runs.length}] ${run.id}: ${record.status}, ${record.built ? 'builds' : 'does not build'}, components ${scores.components.toFixed(0)}, props ${scores.props.toFixed(0)}, invalid props ${scores.invalidProps.toFixed(0)}, spacing ${scores.spacing.toFixed(0)}, $${record.costUsd.toFixed(2)}${record.error ? ` (${record.error})` : ''}`,
+        `[${index + 1}/${runs.length}] ${run.id}: ${record.status}, ${record.built ? 'builds' : 'does not build'}, components ${scores.components.toFixed(0)}, props ${scores.props.toFixed(0)}, invalid props ${scores.invalidProps.toFixed(0)}, spacing ${scores.spacing.toFixed(0)}, off-catalog ${record.offCatalog}, $${record.costUsd.toFixed(2)}${record.error ? ` (${record.error})` : ''}`,
       );
     }
   } finally {

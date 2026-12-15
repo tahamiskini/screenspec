@@ -7,6 +7,7 @@ import { referenceTsx } from '../reference-tsx.ts';
 import type { RunOptions } from '../run-args.ts';
 import type { RunRecord, RunStatus } from '../run-record.ts';
 import { scoreCode } from '../score-code.ts';
+import type { DesignSystemNames } from '../types.ts';
 import { type AgentOutcome, type McpFolders, runAgent } from './agent.ts';
 import { checkProject } from './checks.ts';
 import { createWorkspace, removeWorkspace, templateFor } from './workspace.ts';
@@ -16,6 +17,8 @@ export interface LoadedScreen {
   readonly name: string;
   readonly spec: Spec;
   readonly catalog: Catalog;
+  /** What the design system has beyond the catalog; without it nothing counts as off-catalog. */
+  readonly names?: DesignSystemNames;
 }
 
 /** What every run of one `pnpm harness run` shares. */
@@ -68,6 +71,7 @@ export async function executeRun(context: RunContext, run: PlannedRun): Promise<
     durationMs: Date.now() - started,
     built: false,
     scores: { components: 0, props: 0, invalidProps: 0, spacing: 0 },
+    offCatalog: 0,
   });
 
   let workspace: string | undefined;
@@ -98,7 +102,7 @@ export async function executeRun(context: RunContext, run: PlannedRun): Promise<
 
     const source = await readFile(path.join(workspace, 'src/Screen.tsx'), 'utf8');
     await writeFile(path.join(folder, 'Screen.tsx'), source);
-    const scored = scoreCode(screen.spec, screen.catalog, source, checks.outcome);
+    const scored = scoreCode(screen.spec, screen.catalog, source, checks.outcome, screen.names);
     await writeJson(path.join(folder, 'spec.json'), scored.extracted);
     await writeJson(path.join(folder, 'score.json'), {
       ...scored.score,
@@ -119,6 +123,7 @@ export async function executeRun(context: RunContext, run: PlannedRun): Promise<
         invalidProps: scored.gated.invalidProps,
         spacing: scored.gated.spacing,
       },
+      offCatalog: scored.score.offCatalog,
     };
   } catch (error) {
     record = failed('crash', error instanceof Error ? error.message : String(error));

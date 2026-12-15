@@ -13,6 +13,7 @@ import { extractSpec, fromSpec, type NodeUnknowns } from './to-spec.ts';
 import { alignForests, type FlatNode, flatten } from './tree-match.ts';
 import {
   type BuildOutcome,
+  type DesignSystemNames,
   isUnknownItem,
   type ParsedNode,
   type ParsedScreen,
@@ -25,6 +26,11 @@ export interface ScoreOptions {
   readonly catalog: Catalog;
   /** The outcome of `typecheck` and `build`, once the runner has it. Reported as is; it does not change the scores here. */
   readonly builds?: BuildOutcome;
+  /**
+   * What the design system has beyond the catalog. A component or prop in it is counted as `offCatalog`
+   * instead of an invalid prop. Without it, nothing is off-catalog.
+   */
+  readonly names?: DesignSystemNames;
 }
 
 /** Points taken off `invalidProps` for each issue the validator reports. */
@@ -46,7 +52,11 @@ const STACK_FIELDS = ['direction', 'gap', 'align', 'justify', 'grow'] as const;
  *   in either node, plus the text of each slot, count one each. The score is the share that are equal.
  *   A value that was code in the agent's file never equals anything.
  * - **invalidProps**: the validator runs on the spec extracted from the code. `100 - 10` per issue, at least 0.
- *   Issues about a prop or slot that was code in the file ("needs the prop `data`") are not counted.
+ *   Issues about a prop or slot that was code in the file ("needs the prop `data`") are not counted, and
+ *   neither are unknown components and props that the design system does have (`options.names`): those are
+ *   valid, only not curated, and are counted as `offCatalog` instead (already priced into components and
+ *   props). A component that exists nowhere, a prop that exists nowhere, a slot given as a prop, a bad
+ *   enum value or a wrong type still cost 10.
  * - **spacing**: each `@stack` has up to six fields (direction, gap, align, justify, grow, and wrap for rows).
  *   The base is the share of fields that are equal in matched stacks, out of the fields of every expected stack
  *   (so a missing stack counts all its fields as wrong), or 100 when the design has no stacks. Then 5 points
@@ -116,7 +126,14 @@ export function scoreRun(expected: Spec, actual: ParsedScreen, options: ScoreOpt
   }
 
   const { spec, unknowns } = extractSpec(actual, expected.designSystem);
-  const issues = countedIssues(spec, validate(spec, catalog), unknowns);
+  const { issues, offCatalog } = countedIssues(
+    spec,
+    validate(spec, catalog),
+    unknowns,
+    catalog,
+    options.names,
+  );
+  differences.push(...offCatalog);
 
   return {
     builds: options.builds ?? 'not-run',
@@ -129,6 +146,7 @@ export function scoreRun(expected: Spec, actual: ParsedScreen, options: ScoreOpt
         percent(tally.spacingEqual, tally.spacing) - EXTRA_STACK_PENALTY * tally.extraStacks,
       ),
     ),
+    offCatalog: offCatalog.length,
     differences,
     issues,
   };
@@ -263,23 +281,45 @@ function squash(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
-/** Validator issues, without those that only say something the file wrote as code is missing. */
+/**
+ * Validator issues split in two: those that count as mistakes, and one line per use of something the
+ * design system has but the catalog lacks. Issues that only say something the file wrote as code is
+ * missing are dropped.
+ */
 function countedIssues(
   spec: Spec,
   issues: readonly SpecIssue[],
   unknowns: ReadonlyMap<object, NodeUnknowns>,
-): SpecIssue[] {
+  catalog: Catalog,
+  names: DesignSystemNames | undefined,
+): { issues: SpecIssue[]; offCatalog: string[] } {
   const byPath = new Map<string, NodeUnknowns>();
+  const componentAt = new Map<string, string>();
   walkSpec(spec, {
     node: (node, ctx) => {
+      componentAt.set(ctx.path, node.component);
       const found = unknowns.get(node);
       if (found) byPath.set(ctx.path, found);
     },
   });
-  return issues.filter((issue) => {
+  const offCatalog: string[] = [];
+  const counted = issues.filter((issue) => {
+    if (issue.code === 'unknown_component' && names?.components.has(String(issue.got))) {
+      offCatalog.push(`off-catalog ${String(issue.got)}`);
+      return false;
+    }
     const match = /^(.*)\.(props|slots)\.([^.[\]]+)$/.exec(issue.path);
     if (!match) return true;
     const [, path = '', part, name = ''] = match;
+    if (issue.code === 'unknown_prop') {
+      const component = componentAt.get(path);
+      const isSlot =
+        component !== undefined && name in (catalog.components[component]?.slots ?? {});
+      if (component !== undefined && !isSlot && names?.props[component]?.has(name)) {
+        offCatalog.push(`off-catalog prop ${name} on ${component}`);
+        return false;
+      }
+    }
     const found = byPath.get(path);
     if (!found) return true;
     if (issue.code === 'missing_required_prop' && part === 'props')
@@ -288,6 +328,7 @@ function countedIssues(
       return !found.slots.includes(name);
     return true;
   });
+  return { issues: counted, offCatalog };
 }
 
 function percent(part: number, whole: number): number {

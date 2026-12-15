@@ -82,7 +82,7 @@ export function Screen() {
 let mutable = 'x';
 const computed = compute();
 export function Screen() {
-  const [value, setValue] = useState('a');
+  const value = useMemo(() => 'a', []);
   return <><Text>{mutable}</Text><Text>{computed}</Text><Select data={[value]} /></>;
 }`,
       expected: 'Text(?) Text(?) Select!data',
@@ -92,6 +92,79 @@ export function Screen() {
       source: `import { Text } from '@mantine/core';
 import { title } from './strings';
 export function Screen() { return <Text>{title}</Text>; }`,
+      expected: 'Text(?)',
+    },
+  ])('$name', ({ source, expected }) => {
+    expect(parse(source)).toBe(expected);
+  });
+});
+
+describe('useState initial values', () => {
+  const rows = "{ name: 'Ada' }, { name: 'Alan' }";
+  const list = '{rows.map((r) => <Text key={r.name}>{r.name}</Text>)}';
+  it.each<Case>([
+    {
+      name: 'the state array is unrolled by .map',
+      source: core('Text', `<>${list}</>`, `const initial = [${rows}];`).replace(
+        'export function Screen() {',
+        'export function Screen() {\n  const [rows, setRows] = useState(initial);',
+      ),
+      expected: 'Text("Ada") Text("Alan")',
+    },
+    {
+      name: 'a type argument and an inline array',
+      source: core('Text', `<>${list}</>`).replace(
+        'export function Screen() {',
+        `export function Screen() {\n  const [rows, setRows] = useState<{ name: string }[]>([${rows}]);`,
+      ),
+      expected: 'Text("Ada") Text("Alan")',
+    },
+    {
+      name: 'React.useState with a string, used as a prop',
+      source: core('Text', '<Text size={size}>{size}</Text>').replace(
+        'export function Screen() {',
+        "export function Screen() {\n  const [size, setSize] = React.useState('sm');",
+      ),
+      expected: 'Text{"size":"sm"}("sm")',
+    },
+    {
+      name: 'the lazy form with an expression body',
+      source: core('Text', `<>${list}</>`).replace(
+        'export function Screen() {',
+        `export function Screen() {\n  const [rows, setRows] = useState(() => [${rows}]);`,
+      ),
+      expected: 'Text("Ada") Text("Alan")',
+    },
+    {
+      name: 'the lazy form with a block body is unknown',
+      source: core('Text', '<Text>{label}</Text>').replace(
+        'export function Screen() {',
+        "export function Screen() {\n  const [label] = useState(() => { return 'x'; });",
+      ),
+      expected: 'Text(?)',
+    },
+    {
+      name: 'the setter and the other elements are unknown',
+      source: core('Text', '<Text>{setLabel}</Text>').replace(
+        'export function Screen() {',
+        "export function Screen() {\n  const [label, setLabel] = useState('x');",
+      ),
+      expected: 'Text(?)',
+    },
+    {
+      name: 'let and other hooks are still unknown',
+      source: core('Text', '<Text>{label}</Text>').replace(
+        'export function Screen() {',
+        "export function Screen() {\n  let [label] = useState('x');",
+      ),
+      expected: 'Text(?)',
+    },
+    {
+      name: 'a name that is not the React hook',
+      source: core('Text', '<Text>{label}</Text>').replace(
+        'export function Screen() {',
+        "export function Screen() {\n  const [label] = other.useState('x');",
+      ),
       expected: 'Text(?)',
     },
   ])('$name', ({ source, expected }) => {

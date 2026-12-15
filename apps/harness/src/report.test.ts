@@ -22,6 +22,7 @@ function record(
     durationMs: 60_000,
     built: true,
     scores: { components: 100, props: 100, invalidProps: 100, spacing: 100, ...scores },
+    offCatalog: 0,
     ...rest,
   };
 }
@@ -83,10 +84,21 @@ describe('formatReport', () => {
     expect(text).toContain('- Runs: 4 (1 did not finish: login-baseline-1 timeout)');
     expect(text).toContain('- Total cost: $1.90');
     expect(text).toContain(
-      '| login | mcp | 2 | 2/2 | 100 | 90 (80-100) | 100 | 100 | $0.50 | 12 (10-14) | 60 s |',
+      '| login | mcp | 2 | 2/2 | 100 | 90 (80-100) | 100 | 100 | 0.0 | $0.50 | 12 (10-14) | 60 s |',
     );
-    expect(text).toContain('| login | baseline | 1 | 0/1 | 0 | 0 | 0 | 0 | $0.50 | 10 | 60 s |');
+    expect(text).toContain(
+      '| login | baseline | 1 | 0/1 | 0 | 0 | 0 | 0 | 0.0 | $0.50 | 10 | 60 s |',
+    );
     expect(text).toContain('| builds (%) | 100.0 | 0.0 | +100.0 |');
+  });
+
+  it('shows the mean off-catalog count as its own column', () => {
+    const text = formatReport([
+      record({ offCatalog: 2 }),
+      record({ id: 'login-mcp-2', repeat: 2, offCatalog: 4 }),
+    ]);
+    expect(text).toContain('| Off-catalog |');
+    expect(text).toContain('| login | mcp | 2 | 2/2 | 100 | 100 | 100 | 100 | 3.0 (2.0-4.0) |');
   });
 
   it('says so when there are no runs, and marks a fake agent', () => {

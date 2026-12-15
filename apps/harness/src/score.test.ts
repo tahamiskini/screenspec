@@ -1,12 +1,20 @@
+import path from 'node:path';
 import type { Spec } from '@screen-builder/spec';
 import { describe, expect, it } from 'vitest';
 import { parseScreenTsx, scoreRun } from './index.ts';
+import { loadDesignSystemNames } from './runner/design-system-names.ts';
 import { mantine, readGoldenTsx, readScreen } from './testing/design-systems.ts';
+
+const catalogs = path.resolve(import.meta.dirname, '../../../catalogs');
+const names = await loadDesignSystemNames(catalogs, 'mantine@9.9.0', 'mantine');
 
 function score(name: string, source: string) {
   const { screen, issues } = parseScreenTsx(source, mantine);
   return {
-    ...scoreRun(readScreen(name), screen, { catalog: mantine.catalog }),
+    ...scoreRun(readScreen(name), screen, {
+      catalog: mantine.catalog,
+      ...(names ? { names } : {}),
+    }),
     parseIssues: issues,
   };
 }
@@ -203,6 +211,8 @@ export default function TeamMembers() {
     expect(result.differences.join('\n')).not.toMatch(/Select.*data/);
     expect(result.differences.join('\n')).toMatch(/TextInput.*value/);
     expect(result.invalidProps).toBe(100);
+    expect(result.offCatalog).toBe(1);
+    expect(result.differences).toContain('off-catalog prop value on TextInput');
     expect(result.spacing).toBe(100);
   });
 
@@ -345,5 +355,78 @@ export default function Screen() {
     },
   ])('$name', ({ score: run, expected }) => {
     expect(run()).toBe(expected);
+  });
+});
+
+describe('off-catalog names are not invalid props', () => {
+  const login = readGoldenTsx('login');
+
+  it('loads the full names: Mantine components and style props beyond the catalog', () => {
+    expect(names?.components.has('Paper')).toBe(true);
+    expect(names?.components.has('NativeSelect')).toBe(true);
+    expect(names?.components.has('Foo')).toBe(false);
+    expect(names?.props.TextInput?.has('mb')).toBe(true);
+    expect(names?.props.TextInput?.has('nonsense')).toBe(false);
+  });
+
+  it.each([
+    {
+      name: 'a real component the catalog lacks',
+      change: (source: string) =>
+        edit(
+          edit(source, '<Button variant="light">Cancel</Button>', '<Paper>Cancel</Paper>'),
+          'Button,',
+          'Button, Paper,',
+        ),
+      offCatalog: ['off-catalog Paper'],
+      invalid: 100,
+    },
+    {
+      name: 'a style prop the catalog lacks',
+      change: (source: string) =>
+        edit(source, '<Button variant="light">', '<Button mb="xs" variant="light">'),
+      offCatalog: ['off-catalog prop mb on Button'],
+      invalid: 100,
+    },
+    {
+      name: 'a component that does not exist',
+      change: (source: string) =>
+        edit(
+          edit(source, '<Button variant="light">Cancel</Button>', '<Foo>Cancel</Foo>'),
+          'Button,',
+          'Button, Foo,',
+        ),
+      offCatalog: [],
+      invalid: 90,
+    },
+    {
+      name: 'a bad enum value on a prop the catalog has',
+      change: (source: string) =>
+        edit(source, '<Button variant="light">', '<Button variant="neon">'),
+      offCatalog: [],
+      invalid: 90,
+    },
+    {
+      name: 'a prop that exists nowhere',
+      change: (source: string) =>
+        edit(source, '<Button variant="light">', '<Button wobble variant="light">'),
+      offCatalog: [],
+      invalid: 90,
+    },
+  ])('$name', ({ change, offCatalog, invalid }) => {
+    const result = score('login', change(login));
+    expect(result.invalidProps).toBe(invalid);
+    expect(result.differences.filter((line) => line.startsWith('off-catalog'))).toEqual(offCatalog);
+    expect(result.offCatalog).toBe(offCatalog.length);
+  });
+
+  it('counts everything as invalid when no names are given', () => {
+    const { screen } = parseScreenTsx(
+      edit(login, '<Button variant="light">', '<Button mb="xs" variant="light">'),
+      mantine,
+    );
+    const result = scoreRun(readScreen('login'), screen, { catalog: mantine.catalog });
+    expect(result.invalidProps).toBe(90);
+    expect(result.offCatalog).toBe(0);
   });
 });

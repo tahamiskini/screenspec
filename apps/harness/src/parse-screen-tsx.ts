@@ -79,8 +79,10 @@ const MAX_UNKNOWN_TEXT = 80;
  * Known limits, all within the one source file, with no code executed:
  * - Only `const` declarations with a literal initializer are values: strings, numbers, booleans, `null`,
  *   arrays and objects of those, with `as const`, `satisfies`, template literals, `+`, comparisons, `!`,
- *   `&&`, `||`, `??`, `?:`, member access, `.length`, and spreads of known arrays and objects. Calls
- *   (hooks, `Object.entries`, `.filter`, `.join`), `let`, imports and `enum`s are unknown.
+ *   `&&`, `||`, `??`, `?:`, member access, `.length`, and spreads of known arrays and objects. The one
+ *   hook read is `const [x, setX] = useState(init)` (also `React.useState`, `useState<T>(init)` and the
+ *   lazy `useState(() => init)`): `x` is its initial value, as if it never changed, and `setX` is unknown.
+ *   Other calls (`Object.entries`, `.filter`, `.join`, other hooks), `let`, imports and `enum`s are unknown.
  * - `.map` is unrolled only over a known array with an arrow or function callback; `.filter`, `.slice`,
  *   `for` loops, `Array.from` and `flatMap` leave an unknown item. Callback bodies are read through their
  *   consts and largest `return`, not through `if` statements.

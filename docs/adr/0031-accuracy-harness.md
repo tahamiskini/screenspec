@@ -63,6 +63,22 @@ as a mistake an agent made.
 > counts all its fields as wrong. An extra wrapper is a small cost, not a total loss. The design side was fixed
 > too: `team-members` now has that stack. Components, props and invalid props are scored as before.
 
+> **Amendment, 2026-12-15 (invalid props and state).** The first screenshot-only run of `team-members` scored 0
+> on invalid props, for two reasons that were the scorer's, not the agent's. (1) The agent kept its rows in
+> `const [members, setMembers] = useState(initialMembers)`; the parser now reads the initial value of
+> `useState` (also `React.useState`, with a type argument, and the lazy `useState(() => value)`), so `.map`
+> over the state unrolls and every row counts instead of going missing. (2) The validator flags real Mantine
+> that the curated catalog leaves out (`Paper`, `NativeSelect`, style props such as `mb` and `mt`) as
+> `unknown_component` and `unknown_prop`. Those are already priced into the components and props scores, so
+> they no longer cost invalid-prop points. They are counted as `offCatalog` instead, listed in the run's
+> differences as `off-catalog Paper` and `off-catalog prop mb on TextInput`, saved in `score.json` and
+> `run.json`, and shown as an "Off-catalog" column (a mean count, not a 0-100 score) in the report. A name is
+> off-catalog when the full design system has it: `catalogs/<id>/raw.json` lists every prop of each curated
+> component (style props included), and the components come from the design system's package exports (Mantine)
+> or `raw.json` (shadcn/ui, which has no package). A component or prop that exists nowhere, a slot given as a
+> prop, a bad enum value and a wrong type still cost 10 points each. A component outside the catalog is not
+> checked for props.
+
 **5. A fixed set of screens and runs.** Five screens: `login`, `team-members`, `project-dashboard`,
 `shadcn-login`, and one larger shadcn/ui screen to write. Five screens × two conditions × three repeats =
 30 runs per model. Results go to `harness-results/<date>/` (raw logs, extracted specs, scores) and a

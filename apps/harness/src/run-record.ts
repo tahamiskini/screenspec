@@ -37,6 +37,8 @@ export const RunRecordSchema = z.object({
     invalidProps: Score,
     spacing: Score,
   }),
+  /** Components and props the code used that the design system has but the catalog lacks. Informational. */
+  offCatalog: z.number().int().min(0).default(0),
 });
 
 /** A run's `run.json`. */

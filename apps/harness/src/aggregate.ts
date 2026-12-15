@@ -18,6 +18,8 @@ export interface Group {
   readonly props: Stat;
   readonly invalidProps: Stat;
   readonly spacing: Stat;
+  /** Informational count, not a score. */
+  readonly offCatalog: Stat;
   readonly costUsd: Stat;
   readonly turns: Stat;
   readonly seconds: Stat;
@@ -48,6 +50,7 @@ export function groupRuns(records: readonly RunRecord[]): Group[] {
           props: score('props'),
           invalidProps: score('invalidProps'),
           spacing: score('spacing'),
+          offCatalog: stat(runs.map((run) => run.offCatalog)),
           costUsd: stat(runs.map((run) => run.costUsd)),
           turns: stat(runs.map((run) => run.turns)),
           seconds: stat(runs.map((run) => run.durationMs / 1000)),
@@ -78,6 +81,7 @@ export function compareConditions(records: readonly RunRecord[]): Comparison[] {
   return [
     row('builds', (record) => (record.built ? 100 : 0)),
     ...SCORE_NAMES.map((score) => row(score, (record) => record.scores[score])),
+    row('off-catalog', (record) => record.offCatalog),
     row('cost', (record) => record.costUsd),
     row('turns', (record) => record.turns),
     row('seconds', (record) => record.durationMs / 1000),

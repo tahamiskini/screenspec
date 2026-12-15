@@ -390,12 +390,57 @@ export function declare(statements: readonly ts.Statement[], env: Env): Env {
       if (!ts.isVariableStatement(statement)) continue;
       const isConst = (statement.declarationList.flags & ts.NodeFlags.Const) !== 0;
       for (const declaration of statement.declarationList.declarations) {
+        const here: Env = { bindings, depth: env.depth };
+        const pattern = ts.isArrayBindingPattern(declaration.name) ? declaration.name : undefined;
+        const state =
+          isConst && declaration.initializer && pattern
+            ? stateInitial(declaration.initializer, here)
+            : undefined;
+        if (state && pattern) {
+          // `const [x, setX] = useState(init)`: only `x` has a value, and only its first one.
+          pattern.elements.forEach((element, index) => {
+            if (ts.isOmittedExpression(element)) return;
+            if (index === 0 && !element.dotDotDotToken) {
+              bindPattern(element.name, state, bindings, env.depth);
+            } else bindUnknown(element.name, bindings);
+          });
+          continue;
+        }
         const binding =
-          isConst && declaration.initializer
-            ? resolve(declaration.initializer, { bindings, depth: env.depth })
-            : UNKNOWN;
+          isConst && declaration.initializer ? resolve(declaration.initializer, here) : UNKNOWN;
         bindPattern(declaration.name, binding, bindings, env.depth);
       }
     }
   });
+}
+
+/**
+ * The initial value of `useState(init)` or `React.useState(init)` (with or without a type argument), or
+ * of the lazy form `useState(() => init)` when the arrow returns an expression. `undefined` for any
+ * other expression.
+ */
+function stateInitial(node: ts.Expression, env: Env): Binding | undefined {
+  const call = unwrapParens(node);
+  if (!ts.isCallExpression(call)) return undefined;
+  const callee = call.expression;
+  const isState =
+    (ts.isIdentifier(callee) && callee.text === 'useState') ||
+    (ts.isPropertyAccessExpression(callee) &&
+      callee.name.text === 'useState' &&
+      ts.isIdentifier(callee.expression) &&
+      callee.expression.text === 'React');
+  if (!isState) return undefined;
+  const initial = call.arguments[0];
+  if (!initial) return UNDEFINED;
+  const arg = unwrapParens(initial);
+  if (ts.isArrowFunction(arg) && arg.parameters.length === 0) {
+    return ts.isBlock(arg.body) ? UNKNOWN : resolve(arg.body, env);
+  }
+  return resolve(initial, env);
+}
+
+function unwrapParens(node: ts.Expression): ts.Expression {
+  let current = node;
+  while (ts.isParenthesizedExpression(current)) current = current.expression;
+  return current;
 }

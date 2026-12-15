@@ -39,6 +39,7 @@ export function formatReport(records: readonly RunRecord[]): string {
     range(group.props),
     range(group.invalidProps),
     range(group.spacing),
+    range(group.offCatalog, 1),
     `$${number(group.costUsd.mean, 2)}`,
     range(group.turns),
     `${range(group.seconds)} s`,
@@ -66,7 +67,7 @@ export function formatReport(records: readonly RunRecord[]): string {
     '',
     '## By screen and condition',
     '',
-    'Scores are 0-100: mean, with the range when runs differ. A run that did not build scores 0.',
+    'Scores are 0-100: mean, with the range when runs differ. A run that did not build scores 0. Off-catalog is a count, not a score: components and props the design system has but the catalog lacks.',
     '',
     ...table(
       [
@@ -78,6 +79,7 @@ export function formatReport(records: readonly RunRecord[]): string {
         'Props',
         'Invalid props',
         'Spacing',
+        'Off-catalog',
         'Cost',
         'Turns',
         'Time',
