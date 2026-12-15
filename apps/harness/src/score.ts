@@ -30,6 +30,9 @@ export interface ScoreOptions {
 /** Points taken off `invalidProps` for each issue the validator reports. */
 export const INVALID_PROP_PENALTY = 10;
 
+/** Points taken off `spacing` for each actual stack that matched no expected stack (an extra wrapper). */
+export const EXTRA_STACK_PENALTY = 5;
+
 const STACK_FIELDS = ['direction', 'gap', 'align', 'justify', 'grow'] as const;
 
 /**
@@ -45,8 +48,9 @@ const STACK_FIELDS = ['direction', 'gap', 'align', 'justify', 'grow'] as const;
  * - **invalidProps**: the validator runs on the spec extracted from the code. `100 - 10` per issue, at least 0.
  *   Issues about a prop or slot that was code in the file ("needs the prop `data`") are not counted.
  * - **spacing**: each `@stack` has up to six fields (direction, gap, align, justify, grow, and wrap for rows).
- *   The score is the share of fields that match in matched stacks, out of the fields of every expected stack
- *   plus those of actual stacks that matched nothing.
+ *   The base is the share of fields that are equal in matched stacks, out of the fields of every expected stack
+ *   (so a missing stack counts all its fields as wrong), or 100 when the design has no stacks. Then 5 points
+ *   come off for each actual stack that matched nothing (an extra wrapper), at least 0.
  *
  * A score with nothing to compare (no props, no stacks) is 100 when both sides are empty of it.
  */
@@ -56,7 +60,15 @@ export function scoreRun(expected: Spec, actual: ParsedScreen, options: ScoreOpt
   const forests = pairForests(expected, wanted, actual);
 
   const differences: string[] = [];
-  const tally = { nodes: 0, distance: 0, props: 0, propsEqual: 0, spacing: 0, spacingEqual: 0 };
+  const tally = {
+    nodes: 0,
+    distance: 0,
+    props: 0,
+    propsEqual: 0,
+    spacing: 0,
+    spacingEqual: 0,
+    extraStacks: 0,
+  };
 
   for (const { expected: e, actual: a } of forests) {
     const { distance, pairs } = alignForests(e, a, (x, y) => difference(x.node, y.node, catalog));
@@ -73,7 +85,7 @@ export function scoreRun(expected: Spec, actual: ParsedScreen, options: ScoreOpt
     a.forEach((node, index) => {
       if (matchedActual.has(index)) return;
       differences.push(`extra ${node.path}`);
-      if (node.node.component === STACK) tally.spacing += stackFields(node.node).size;
+      if (node.node.component === STACK) tally.extraStacks += 1;
     });
 
     for (const [i, j] of pairs) {
@@ -111,7 +123,12 @@ export function scoreRun(expected: Spec, actual: ParsedScreen, options: ScoreOpt
     components: percent(tally.nodes - tally.distance, tally.nodes),
     props: percent(tally.propsEqual, tally.props),
     invalidProps: round(Math.max(0, 100 - INVALID_PROP_PENALTY * issues.length)),
-    spacing: percent(tally.spacingEqual, tally.spacing),
+    spacing: round(
+      Math.max(
+        0,
+        percent(tally.spacingEqual, tally.spacing) - EXTRA_STACK_PENALTY * tally.extraStacks,
+      ),
+    ),
     differences,
     issues,
   };

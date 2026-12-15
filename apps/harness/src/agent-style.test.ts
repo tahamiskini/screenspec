@@ -7,7 +7,7 @@ import { parseScreenTsx, scoreRun } from './index.ts';
 import { mantine, readScreen, shadcn } from './testing/design-systems.ts';
 
 const teamMembers = `
-import { Badge, Button, Card, Checkbox, Select, Table, Text, TextInput, Title } from '@mantine/core';
+import { Badge, Button, Card, Checkbox, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
 
 const roles = ['Viewer', 'Editor', 'Admin'] as const;
 
@@ -26,12 +26,14 @@ export default function TeamMembers() {
       </header>
       <aside>
         <Card withBorder padding="lg">
-          <Title order={4}>Invite someone</Title>
-          <TextInput label="Full name" placeholder="Ada Lovelace" required />
-          <TextInput label="Email" placeholder="ada@example.com" description="We send the invite here." required />
-          <Select label="Role" data={[...roles]} defaultValue={roles[0]} />
-          <Checkbox label="Send a welcome email" />
-          <Button fullWidth>Send invite</Button>
+          <Stack gap={8}>
+            <Title order={4}>Invite someone</Title>
+            <TextInput label="Full name" placeholder="Ada Lovelace" required />
+            <TextInput label="Email" placeholder="ada@example.com" description="We send the invite here." required />
+            <Select label="Role" data={[...roles]} defaultValue={roles[0]} />
+            <Checkbox label="Send a welcome email" />
+            <Button fullWidth>Send invite</Button>
+          </Stack>
         </Card>
       </aside>
       <main>

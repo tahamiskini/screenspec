@@ -4,6 +4,7 @@ import {
   Card,
   Checkbox,
   Select,
+  Stack,
   Table,
   Text,
   TextInput,
@@ -29,17 +30,19 @@ export function TeamMembersScreen() {
       </header>
       <aside style={{ gridArea: 'sidebar' }}>
         <Card withBorder padding="lg">
-          <Title order={4}>Invite someone</Title>
-          <TextInput label="Full name" placeholder="Ada Lovelace" required />
-          <TextInput
-            label="Email"
-            description="We send the invite here."
-            placeholder="ada@example.com"
-            required
-          />
-          <Select label="Role" data={['Viewer', 'Editor', 'Admin']} defaultValue="Viewer" />
-          <Checkbox label="Send a welcome email" />
-          <Button fullWidth>Send invite</Button>
+          <Stack gap={8}>
+            <Title order={4}>Invite someone</Title>
+            <TextInput label="Full name" placeholder="Ada Lovelace" required />
+            <TextInput
+              label="Email"
+              description="We send the invite here."
+              placeholder="ada@example.com"
+              required
+            />
+            <Select label="Role" data={['Viewer', 'Editor', 'Admin']} defaultValue="Viewer" />
+            <Checkbox label="Send a welcome email" />
+            <Button fullWidth>Send invite</Button>
+          </Stack>
         </Card>
       </aside>
       <main style={{ gridArea: 'main' }}>

@@ -18,8 +18,18 @@ const FILE_TOOLS = new Set(['Read', 'Write', 'Edit', 'Glob', 'Grep']);
 const SCRIPT = /^npm run (typecheck|build)$/;
 
 function inside(cwd: string, target: string): boolean {
+  if (target.startsWith('~')) return false;
   const relative = path.relative(cwd, path.resolve(cwd, target));
   return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+}
+
+/** Whether a glob could reach outside the folder: an absolute or `~` path, or a `..` segment. */
+function globEscapes(glob: string): boolean {
+  return (
+    path.isAbsolute(glob) ||
+    glob.startsWith('~') ||
+    glob.split(/[\\/]/).some((part) => part === '..')
+  );
 }
 
 /**
@@ -39,16 +49,39 @@ export function decideToolUse(
       : { allow: false, message: 'Bash may only run `npm run typecheck` and `npm run build`.' };
   }
   if (FILE_TOOLS.has(toolName)) {
+    // `Read`, `Grep` and `Glob` default to the run's folder when they get no path.
     const targets = [input.file_path, input.path].filter(
       (value): value is string => typeof value === 'string',
     );
-    const pattern = typeof input.pattern === 'string' ? input.pattern : '';
-    const outside =
-      targets.some((target) => !inside(cwd, target)) ||
-      (toolName === 'Glob' && (pattern.includes('..') || path.isAbsolute(pattern)));
+    const globs = [
+      toolName === 'Glob' ? input.pattern : undefined,
+      toolName === 'Grep' ? input.glob : undefined,
+    ].filter((value): value is string => typeof value === 'string');
+    const outside = targets.some((target) => !inside(cwd, target)) || globs.some(globEscapes);
     return outside
       ? { allow: false, message: 'Files outside the project folder are off limits.' }
       : { allow: true };
   }
   return { allow: false, message: `${toolName} is not available in this task.` };
+}
+
+/** What a `PreToolUse` hook returns to the SDK: allow the call, or deny it with a reason the agent sees. */
+export interface PreToolUseOutput {
+  readonly hookSpecificOutput: {
+    readonly hookEventName: 'PreToolUse';
+    readonly permissionDecision: 'allow' | 'deny';
+    readonly permissionDecisionReason?: string;
+  };
+}
+
+/** Turns a {@link ToolDecision} into the output of a `PreToolUse` hook. */
+export function preToolUseOutput(decision: ToolDecision): PreToolUseOutput {
+  return {
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      ...(decision.allow
+        ? { permissionDecision: 'allow' as const }
+        : { permissionDecision: 'deny' as const, permissionDecisionReason: decision.message }),
+    },
+  };
 }

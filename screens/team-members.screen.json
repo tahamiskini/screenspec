@@ -261,81 +261,92 @@
         "slots": {
           "children": [
             {
-              "component": "Title",
-              "id": "n3",
+              "component": "@stack",
+              "id": "n33",
               "props": {
-                "order": 4
+                "gap": "sm"
               },
               "slots": {
                 "children": [
-                  "Invite someone"
-                ]
-              }
-            },
-            {
-              "component": "TextInput",
-              "id": "n4",
-              "props": {
-                "placeholder": "Ada Lovelace",
-                "required": true
-              },
-              "slots": {
-                "label": [
-                  "Full name"
-                ]
-              }
-            },
-            {
-              "component": "TextInput",
-              "id": "n5",
-              "props": {
-                "placeholder": "ada@example.com",
-                "required": true
-              },
-              "slots": {
-                "description": [
-                  "We send the invite here."
-                ],
-                "label": [
-                  "Email"
-                ]
-              }
-            },
-            {
-              "component": "Select",
-              "id": "n6",
-              "props": {
-                "data": [
-                  "Viewer",
-                  "Editor",
-                  "Admin"
-                ],
-                "defaultValue": "Viewer"
-              },
-              "slots": {
-                "label": [
-                  "Role"
-                ]
-              }
-            },
-            {
-              "component": "Checkbox",
-              "id": "n7",
-              "slots": {
-                "label": [
-                  "Send a welcome email"
-                ]
-              }
-            },
-            {
-              "component": "Button",
-              "id": "n8",
-              "props": {
-                "fullWidth": true
-              },
-              "slots": {
-                "children": [
-                  "Send invite"
+                  {
+                    "component": "Title",
+                    "id": "n3",
+                    "props": {
+                      "order": 4
+                    },
+                    "slots": {
+                      "children": [
+                        "Invite someone"
+                      ]
+                    }
+                  },
+                  {
+                    "component": "TextInput",
+                    "id": "n4",
+                    "props": {
+                      "placeholder": "Ada Lovelace",
+                      "required": true
+                    },
+                    "slots": {
+                      "label": [
+                        "Full name"
+                      ]
+                    }
+                  },
+                  {
+                    "component": "TextInput",
+                    "id": "n5",
+                    "props": {
+                      "placeholder": "ada@example.com",
+                      "required": true
+                    },
+                    "slots": {
+                      "description": [
+                        "We send the invite here."
+                      ],
+                      "label": [
+                        "Email"
+                      ]
+                    }
+                  },
+                  {
+                    "component": "Select",
+                    "id": "n6",
+                    "props": {
+                      "data": [
+                        "Viewer",
+                        "Editor",
+                        "Admin"
+                      ],
+                      "defaultValue": "Viewer"
+                    },
+                    "slots": {
+                      "label": [
+                        "Role"
+                      ]
+                    }
+                  },
+                  {
+                    "component": "Checkbox",
+                    "id": "n7",
+                    "slots": {
+                      "label": [
+                        "Send a welcome email"
+                      ]
+                    }
+                  },
+                  {
+                    "component": "Button",
+                    "id": "n8",
+                    "props": {
+                      "fullWidth": true
+                    },
+                    "slots": {
+                      "children": [
+                        "Send invite"
+                      ]
+                    }
+                  }
                 ]
               }
             }

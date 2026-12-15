@@ -1,6 +1,12 @@
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
 import type { SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
-import { BLOCKED_TOOLS, BUILTIN_TOOLS, decideToolUse, MCP_SERVER_NAME } from '../tool-policy.ts';
+import {
+  BLOCKED_TOOLS,
+  BUILTIN_TOOLS,
+  decideToolUse,
+  MCP_SERVER_NAME,
+  preToolUseOutput,
+} from '../tool-policy.ts';
 import { MCP_MAIN } from './paths.ts';
 
 /** The prompt of every run: nothing but the task (ADR 31, decision 2). */
@@ -59,7 +65,7 @@ async function userMessage(input: AgentInput): Promise<SDKUserMessage> {
 
 /**
  * Runs one agent with the Claude Agent SDK, in `input.cwd`, with the user's own settings, memory and
- * CLAUDE.md left out, only file tools and the two npm scripts, and no web or subagents. This costs money:
+ * CLAUDE.md left out, only file tools and the two npm scripts (enforced by a `PreToolUse` hook), and no web or subagents. This costs money:
  * only the real run calls it.
  */
 export async function runAgent(input: AgentInput): Promise<AgentOutcome> {
@@ -86,6 +92,26 @@ export async function runAgent(input: AgentInput): Promise<AgentOutcome> {
       tools: [...BUILTIN_TOOLS],
       disallowedTools: [...BLOCKED_TOOLS],
       permissionMode: 'default',
+      // The hook is what enforces the policy: it runs for every tool call, including the read-only ones
+      // Claude Code never sends to `canUseTool`. `canUseTool` stays as a second check for calls the hook
+      // let through to a prompt; both read the same `decideToolUse`.
+      hooks: {
+        PreToolUse: [
+          {
+            onFailure: 'block',
+            hooks: [
+              async (hookInput) => {
+                if (hookInput.hook_event_name !== 'PreToolUse') return {};
+                const toolInput =
+                  typeof hookInput.tool_input === 'object' && hookInput.tool_input !== null
+                    ? (hookInput.tool_input as Record<string, unknown>)
+                    : {};
+                return preToolUseOutput(decideToolUse(hookInput.tool_name, toolInput, input.cwd));
+              },
+            ],
+          },
+        ],
+      },
       canUseTool: async (name, toolInput) => {
         const decision = decideToolUse(name, toolInput, input.cwd);
         return decision.allow

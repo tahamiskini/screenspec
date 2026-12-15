@@ -54,6 +54,15 @@ Each is 0–100 per run. The report gives the mean and spread per screen, condit
 Pixel comparison of screenshots is left out: it is noisy, and a wrong prop with the same look still counts
 as a mistake an agent made.
 
+> **Amendment, 2026-12-15 (spacing score).** The first real run of `team-members` wrapped the "Invite someone"
+> card's children in a `Stack`, which is sensible because Mantine's `Card` doesn't space its children, but the
+> saved screen had no stack there. Spacing scored 0: that extra stack was the only stack anywhere, and an
+> unmatched actual stack added all its fields to the denominator. The rule is now: the base is 100 times the
+> equal fields in matched stacks over the fields of every expected stack (100 when the design has no stacks);
+> each actual stack that matched nothing then takes 5 points off, down to 0. A missing expected stack still
+> counts all its fields as wrong. An extra wrapper is a small cost, not a total loss. The design side was fixed
+> too: `team-members` now has that stack. Components, props and invalid props are scored as before.
+
 **5. A fixed set of screens and runs.** Five screens: `login`, `team-members`, `project-dashboard`,
 `shadcn-login`, and one larger shadcn/ui screen to write. Five screens × two conditions × three repeats =
 30 runs per model. Results go to `harness-results/<date>/` (raw logs, extracted specs, scores) and a

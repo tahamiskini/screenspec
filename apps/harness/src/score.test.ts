@@ -1,3 +1,4 @@
+import type { Spec } from '@screen-builder/spec';
 import { describe, expect, it } from 'vitest';
 import { parseScreenTsx, scoreRun } from './index.ts';
 import { mantine, readGoldenTsx, readScreen } from './testing/design-systems.ts';
@@ -124,7 +125,7 @@ describe('scoreRun on a changed login screen', () => {
 describe('scoreRun on code an agent wrote by hand', () => {
   /** Team members, written the way an agent tends to: plain divs, a wrapper component, a data constant. */
   const handWritten = `
-import { Badge, Button, Card, Checkbox, Select, Table, Text, TextInput, Title } from '@mantine/core';
+import { Badge, Button, Card, Checkbox, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
 import { useState } from 'react';
 
 const roles = ['Viewer', 'Editor', 'Admin'];
@@ -144,12 +145,14 @@ export default function TeamMembers() {
         </header>
         <aside>
           <Card withBorder padding="lg">
-            <Title order={4}>Invite someone</Title>
-            <TextInput label="Full name" required placeholder="Ada Lovelace" value={name} onChange={(e) => setName(e.target.value)} />
-            <TextInput label="Email" description="We send the invite here." required placeholder="ada@example.com" />
-            <Select label="Role" data={roles} defaultValue="Viewer" />
-            <Checkbox label="Send a welcome email" />
-            <Button fullWidth>Send invite</Button>
+            <Stack gap={8}>
+              <Title order={4}>Invite someone</Title>
+              <TextInput label="Full name" required placeholder="Ada Lovelace" value={name} onChange={(e) => setName(e.target.value)} />
+              <TextInput label="Email" description="We send the invite here." required placeholder="ada@example.com" />
+              <Select label="Role" data={roles} defaultValue="Viewer" />
+              <Checkbox label="Send a welcome email" />
+              <Button fullWidth>Send invite</Button>
+            </Stack>
           </Card>
         </aside>
         <main>
@@ -237,5 +240,110 @@ describe('scoreRun results', () => {
     const result = score('login', 'export const answer = 42;');
     expect(result.parseIssues.map((issue) => issue.code)).toEqual(['no_screen_component']);
     expect(result.components).toBe(0);
+  });
+});
+
+describe('the spacing score', () => {
+  const stackless = `
+import { Button, Card, Title } from '@mantine/core';
+export default function Screen() {
+  return (
+    <div>
+      <header><Title order={2}>Welcome back</Title></header>
+      <main><Card><Button>Sign in</Button><Button variant="light">Cancel</Button></Card></main>
+    </div>
+  );
+}
+`;
+
+  /** A design without stacks: the login screen with its Group taken out. */
+  function withoutStack(): Spec {
+    return {
+      ...readScreen('login'),
+      regions: {
+        header: [
+          {
+            id: 'n1',
+            component: 'Title',
+            props: { order: 2 },
+            slots: { children: ['Welcome back'] },
+          },
+        ],
+        main: [
+          {
+            id: 'n2',
+            component: 'Card',
+            slots: {
+              children: [
+                { id: 'n3', component: 'Button', slots: { children: ['Sign in'] } },
+                {
+                  id: 'n4',
+                  component: 'Button',
+                  props: { variant: 'light' },
+                  slots: { children: ['Cancel'] },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    };
+  }
+
+  function scoreStackless(source: string) {
+    const { screen } = parseScreenTsx(source, mantine);
+    return scoreRun(withoutStack(), screen, { catalog: mantine.catalog });
+  }
+
+  it.each([
+    {
+      name: 'no stacks in the design and none in the code',
+      score: () => scoreStackless(stackless).spacing,
+      expected: 100,
+    },
+    {
+      name: 'no stacks in the design and one extra stack',
+      score: () =>
+        scoreStackless(
+          edit(
+            edit(stackless, '<Card>', '<Card><Stack gap={8}>'),
+            '</Card>',
+            '</Stack></Card>',
+          ).replace('Button, Card', 'Button, Card, Stack'),
+        ).spacing,
+      expected: 95,
+    },
+    {
+      name: 'every stack matching',
+      score: () => score('login', login).spacing,
+      expected: 100,
+    },
+    {
+      name: 'one matching stack and one extra stack',
+      score: () =>
+        score(
+          'login',
+          edit(
+            edit(login, '<Card>', '<Stack gap={24}><Card>'),
+            '</Card>',
+            '</Card></Stack>',
+          ).replace('Button, Card', 'Button, Card, Stack'),
+        ).spacing,
+      expected: 95,
+    },
+    {
+      name: 'a missing stack: all its fields are wrong',
+      score: () =>
+        score(
+          'login',
+          edit(login, '<Group gap={8} align="stretch" wrap="nowrap">', '<div>').replace(
+            '</Group>',
+            '</div>',
+          ),
+        ).spacing,
+      expected: 0,
+    },
+  ])('$name', ({ score: run, expected }) => {
+    expect(run()).toBe(expected);
   });
 });
