@@ -1,6 +1,7 @@
 packages:
   - packages/*
   - apps/*
+  - apps/harness/templates/*
 
 allowBuilds:
   # esbuild ships its binary as a platform package; its install script only re-checks it.

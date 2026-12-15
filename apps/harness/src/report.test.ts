@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import { compareConditions, groupRuns, stat } from './aggregate.ts';
+import { formatReport } from './report.ts';
+import type { RunRecord } from './run-record.ts';
+
+function record(
+  overrides: Partial<Omit<RunRecord, 'scores'>> & { scores?: Partial<RunRecord['scores']> },
+): RunRecord {
+  const { scores, ...rest } = overrides;
+  return {
+    id: 'login-mcp-1',
+    screen: 'login',
+    condition: 'mcp',
+    repeat: 1,
+    designSystem: 'mantine',
+    model: 'claude-sonnet-5-5',
+    fakeAgent: false,
+    startedAt: '2026-12-15T10:00:00.000Z',
+    status: 'ok',
+    costUsd: 0.4,
+    turns: 10,
+    durationMs: 60_000,
+    built: true,
+    scores: { components: 100, props: 100, invalidProps: 100, spacing: 100, ...scores },
+    ...rest,
+  };
+}
+
+const records: RunRecord[] = [
+  record({ id: 'login-mcp-1' }),
+  record({ id: 'login-mcp-2', repeat: 2, costUsd: 0.6, turns: 14, scores: { props: 80 } }),
+  record({
+    id: 'login-baseline-1',
+    condition: 'baseline',
+    costUsd: 0.5,
+    built: false,
+    status: 'timeout',
+    scores: { components: 0, props: 0, invalidProps: 0, spacing: 0 },
+  }),
+  record({ id: 'team-members-mcp-1', screen: 'team-members', scores: { spacing: 50 } }),
+];
+
+describe('stat', () => {
+  it.each([
+    { values: [], expected: { mean: 0, min: 0, max: 0 } },
+    { values: [4], expected: { mean: 4, min: 4, max: 4 } },
+    { values: [1, 2, 6], expected: { mean: 3, min: 1, max: 6 } },
+  ])('$values', ({ values, expected }) => {
+    expect(stat(values)).toEqual(expected);
+  });
+});
+
+describe('groupRuns', () => {
+  it('groups by screen then condition, with means and ranges', () => {
+    const groups = groupRuns(records);
+    expect(groups.map((g) => `${g.screen}/${g.condition}/${g.runs}/${g.built}`)).toEqual([
+      'login/mcp/2/2',
+      'login/baseline/1/0',
+      'team-members/mcp/1/1',
+    ]);
+    expect(groups[0]?.props).toEqual({ mean: 90, min: 80, max: 100 });
+    expect(groups[0]?.costUsd.mean).toBeCloseTo(0.5);
+    expect(groups[0]?.turns.mean).toBe(12);
+  });
+});
+
+describe('compareConditions', () => {
+  it('averages over all runs of each condition, and leaves a missing condition undefined', () => {
+    const rows = Object.fromEntries(compareConditions(records).map((row) => [row.name, row]));
+    expect(rows.builds).toEqual({ name: 'builds', mcp: 100, baseline: 0 });
+    expect(rows.props?.mcp).toBeCloseTo(93.33, 1);
+    expect(
+      compareConditions([record({})]).find((row) => row.name === 'props')?.baseline,
+    ).toBeUndefined();
+  });
+});
+
+describe('formatReport', () => {
+  it('writes the header, both tables and the total cost', () => {
+    const text = formatReport(records);
+    expect(text).toContain('- Date: 2026-12-15');
+    expect(text).toContain('- Model: claude-sonnet-5-5');
+    expect(text).toContain('- Runs: 4 (1 did not finish: login-baseline-1 timeout)');
+    expect(text).toContain('- Total cost: $1.90');
+    expect(text).toContain(
+      '| login | mcp | 2 | 2/2 | 100 | 90 (80-100) | 100 | 100 | $0.50 | 12 (10-14) | 60 s |',
+    );
+    expect(text).toContain('| login | baseline | 1 | 0/1 | 0 | 0 | 0 | 0 | $0.50 | 10 | 60 s |');
+    expect(text).toContain('| builds (%) | 100.0 | 0.0 | +100.0 |');
+  });
+
+  it('says so when there are no runs, and marks a fake agent', () => {
+    expect(formatReport([])).toContain('No runs found.');
+    expect(formatReport([record({ fakeAgent: true })])).toContain('fake agent');
+  });
+
+  it('is the same text for the same records', () => {
+    expect(formatReport(records)).toBe(formatReport([...records]));
+  });
+});

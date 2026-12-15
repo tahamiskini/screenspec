@@ -99,25 +99,26 @@ The brief's three deliverables come first. Everything else supports them.
 
 A pnpm workspace. Arrows are the only allowed dependencies, enforced by each package's `package.json`.
 
-| Package                     | Responsibility                                                                                                | Depends on                                         |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `packages/catalog`          | IR types, enrichment, normalization, curation engine, catalog emitters                                        | nothing                                            |
-| `packages/spec`             | Spec format, layouts, validator, pure edit operations, Markdown and TSX export                                | `catalog`                                          |
-| `packages/extract-ts`       | Walks TypeScript types and produces IR types                                                                  | `catalog`, `typescript`                            |
-| `packages/storybook-source` | Reads a built Storybook index and its story files. Returns components, categories, descriptions, example args | `catalog`, `typescript`, `zod`                     |
-| `packages/adapter-mantine`  | Acquire, discover and identify Mantine. Its curation file and its component map                               | `extract-ts`                                       |
-| `packages/adapter-shadcn`   | The committed shadcn/ui components, identified by style and hash. Its curation file and its component map     | `extract-ts`                                       |
-| `packages/screens-store`    | Reads, writes and lists `screens/*.screen.json`. Safe file names                                              | `spec`                                             |
-| `packages/cli`              | `extract`, `validate`, `export`, `schema`, `diff`, `agent-docs`                                               | everything above                                   |
-| `packages/mcp-server`       | Loads a committed catalog and the screens folder, serves the tools                                            | `catalog`, `spec`, `screens-store`                 |
-| `apps/builder`              | Vite + React builder. A dev API middleware for save and load. Live view route                                 | `catalog`, `spec`, `screens-store`, component maps |
-| `apps/storybook`            | Stories for the catalog's Mantine components: the "design system documented in Storybook"                     | Mantine, Storybook                                 |
-| `apps/demo`                 | Screens implemented from saved specs through the MCP server, as an agent writes them                          | Mantine                                            |
-| `apps/harness`              | The accuracy harness (ADR 31): parses an agent's TSX back into a spec and scores it against the saved screen  | `catalog`, `spec`, adapters, `typescript`          |
+| Package                     | Responsibility                                                                                                                            | Depends on                                                 |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `packages/catalog`          | IR types, enrichment, normalization, curation engine, catalog emitters                                                                    | nothing                                                    |
+| `packages/spec`             | Spec format, layouts, validator, pure edit operations, Markdown and TSX export                                                            | `catalog`                                                  |
+| `packages/extract-ts`       | Walks TypeScript types and produces IR types                                                                                              | `catalog`, `typescript`                                    |
+| `packages/storybook-source` | Reads a built Storybook index and its story files. Returns components, categories, descriptions, example args                             | `catalog`, `typescript`, `zod`                             |
+| `packages/adapter-mantine`  | Acquire, discover and identify Mantine. Its curation file and its component map                                                           | `extract-ts`                                               |
+| `packages/adapter-shadcn`   | The committed shadcn/ui components, identified by style and hash. Its curation file and its component map                                 | `extract-ts`                                               |
+| `packages/screens-store`    | Reads, writes and lists `screens/*.screen.json`. Safe file names                                                                          | `spec`                                                     |
+| `packages/cli`              | `extract`, `validate`, `export`, `schema`, `diff`, `agent-docs`                                                                           | everything above                                           |
+| `packages/mcp-server`       | Loads a committed catalog and the screens folder, serves the tools                                                                        | `catalog`, `spec`, `screens-store`                         |
+| `apps/builder`              | Vite + React builder. A dev API middleware for save and load. Live view route                                                             | `catalog`, `spec`, `screens-store`, component maps         |
+| `apps/storybook`            | Stories for the catalog's Mantine components: the "design system documented in Storybook"                                                 | Mantine, Storybook                                         |
+| `apps/demo`                 | Screens implemented from saved specs through the MCP server, as an agent writes them                                                      | Mantine                                                    |
+| `apps/harness`              | The accuracy harness (ADR 31): the runner, and the parser that reads an agent's TSX back into a spec to score it against the saved screen | `catalog`, `spec`, `screens-store`, adapters, `typescript` |
+| `apps/harness/templates/*`  | The small Vite apps (Mantine, shadcn/ui) each harness run starts from; they belong to the harness                                         | their design system                                        |
 
 Rules:
 
-- **Only adapter packages, `apps/storybook`, `apps/demo` and `apps/harness` name a design system.** The CLI and the builder register
+- **Only adapter packages, `apps/storybook`, `apps/demo` and `apps/harness` (with its templates) name a design system.** The CLI and the builder register
   adapters and component maps. Nothing in `catalog`, `spec`, `extract-ts`, `storybook-source`,
   `screens-store` or `mcp-server` may.
 - **`storybook-source` is design-system-neutral.** It reads any Storybook, not only `apps/storybook`: a

@@ -1,0 +1,25 @@
+{
+  "name": "@screen-builder/harness-template-mantine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The Vite + React + Mantine app each harness run starts from",
+  "license": "MIT",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@mantine/core": "9.9.0",
+    "@mantine/hooks": "9.9.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.2"
+  }
+}

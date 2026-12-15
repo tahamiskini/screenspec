@@ -3,7 +3,7 @@
  * pnpm's strict node_modules already stops imports of undeclared packages; this test stops undeclared
  * *declarations*, so a boundary can't be crossed by adding a line to a package.json.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -29,6 +29,8 @@ const ALLOWED: Record<string, string[]> = {
   storybook: [],
   demo: [],
   harness: ['catalog', 'spec', 'screens-store', 'adapter-mantine', 'adapter-shadcn'],
+  'harness-template-mantine': [],
+  'harness-template-shadcn': [],
 };
 
 /** External packages that must never appear in a package's dependencies. */
@@ -47,9 +49,10 @@ interface PackageJson {
 }
 
 function workspacePackages(): { dir: string; pkg: PackageJson }[] {
-  return ['packages', 'apps'].flatMap((group) =>
+  return ['packages', 'apps', 'apps/harness/templates'].flatMap((group) =>
     readdirSync(join(root, group), { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
+      .filter((entry) => existsSync(join(root, group, entry.name, 'package.json')))
       .map((entry) => {
         const dir = join(group, entry.name);
         const pkg = JSON.parse(

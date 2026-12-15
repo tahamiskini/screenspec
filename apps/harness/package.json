@@ -12,10 +12,15 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.341",
+    "@anthropic-ai/sdk": "1.19.0",
     "@screen-builder/adapter-mantine": "workspace:*",
     "@screen-builder/adapter-shadcn": "workspace:*",
     "@screen-builder/catalog": "workspace:*",
+    "@screen-builder/screens-store": "workspace:*",
     "@screen-builder/spec": "workspace:*",
-    "typescript": "6.0.3"
+    "playwright": "1.65.2",
+    "typescript": "6.0.3",
+    "zod": "4.6.7"
   }
 }

@@ -7,3 +7,7 @@ storybook-static
 .claude/settings.local.json
 test-results/
 playwright-report/
+
+# Accuracy harness runs: keep only the reports (ADR 31)
+harness-results/*/*
+!harness-results/*/report.md
