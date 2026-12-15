@@ -45,8 +45,8 @@ describe('formatPlan', () => {
     const parsed = parseRunArgs([], '2026-12-15');
     if (!parsed.ok) throw new Error(parsed.error);
     const text = formatPlan(parsed.value, planRuns(parsed.value));
-    expect(text).toContain('24 runs');
+    expect(text).toContain('30 runs');
     expect(text).toContain('claude-sonnet-5-5');
-    expect(text).toContain('$8.40 to $15.60');
+    expect(text).toContain('$10.50 to $19.50');
   });
 });

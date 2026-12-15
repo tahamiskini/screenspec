@@ -1,0 +1,873 @@
+{
+  "specVersion": 1,
+  "designSystem": {
+    "name": "shadcn",
+    "version": "new-york-v4-023e3242"
+  },
+  "name": "Shadcn settings",
+  "layout": "sidebar",
+  "regions": {
+    "header": [
+      {
+        "id": "n7",
+        "component": "@stack",
+        "props": {
+          "direction": "row",
+          "justify": "between",
+          "align": "center"
+        },
+        "slots": {
+          "children": [
+            {
+              "id": "n3",
+              "component": "@stack",
+              "props": {
+                "direction": "row",
+                "gap": "sm",
+                "align": "center"
+              },
+              "slots": {
+                "children": [
+                  {
+                    "id": "n1",
+                    "component": "Badge",
+                    "props": {
+                      "variant": "secondary"
+                    },
+                    "slots": {
+                      "children": [
+                        "Pro plan"
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n2",
+                    "component": "Badge",
+                    "props": {
+                      "variant": "outline"
+                    },
+                    "slots": {
+                      "children": [
+                        "2 unsaved changes"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "n6",
+              "component": "@stack",
+              "props": {
+                "direction": "row",
+                "gap": "sm"
+              },
+              "slots": {
+                "children": [
+                  {
+                    "id": "n4",
+                    "component": "Button",
+                    "props": {
+                      "variant": "ghost"
+                    },
+                    "slots": {
+                      "children": [
+                        "Discard"
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n5",
+                    "component": "Button",
+                    "slots": {
+                      "children": [
+                        "Save changes"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "sidebar": [
+      {
+        "id": "n16",
+        "component": "Card",
+        "slots": {
+          "children": [
+            {
+              "id": "n9",
+              "component": "CardHeader",
+              "slots": {
+                "children": [
+                  {
+                    "id": "n8",
+                    "component": "CardTitle",
+                    "slots": {
+                      "children": [
+                        "Settings"
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "n15",
+              "component": "CardContent",
+              "slots": {
+                "children": [
+                  {
+                    "id": "n14",
+                    "component": "@stack",
+                    "props": {
+                      "gap": "xs",
+                      "align": "stretch"
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "id": "n10",
+                          "component": "Button",
+                          "props": {
+                            "variant": "secondary"
+                          },
+                          "slots": {
+                            "children": [
+                              "Profile"
+                            ]
+                          }
+                        },
+                        {
+                          "id": "n11",
+                          "component": "Button",
+                          "props": {
+                            "variant": "ghost"
+                          },
+                          "slots": {
+                            "children": [
+                              "Billing"
+                            ]
+                          }
+                        },
+                        {
+                          "id": "n12",
+                          "component": "Button",
+                          "props": {
+                            "variant": "ghost"
+                          },
+                          "slots": {
+                            "children": [
+                              "Notifications"
+                            ]
+                          }
+                        },
+                        {
+                          "id": "n13",
+                          "component": "Button",
+                          "props": {
+                            "variant": "ghost"
+                          },
+                          "slots": {
+                            "children": [
+                              "Security"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "id": "n82",
+        "component": "@stack",
+        "props": {
+          "gap": "lg"
+        },
+        "slots": {
+          "children": [
+            {
+              "id": "n37",
+              "component": "Card",
+              "slots": {
+                "children": [
+                  {
+                    "id": "n18",
+                    "component": "CardHeader",
+                    "slots": {
+                      "children": [
+                        {
+                          "id": "n17",
+                          "component": "CardTitle",
+                          "slots": {
+                            "children": [
+                              "Profile"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n36",
+                    "component": "CardContent",
+                    "slots": {
+                      "children": [
+                        {
+                          "id": "n35",
+                          "component": "@stack",
+                          "props": {
+                            "gap": "md"
+                          },
+                          "slots": {
+                            "children": [
+                              {
+                                "id": "n25",
+                                "component": "@stack",
+                                "props": {
+                                  "direction": "row",
+                                  "gap": "md",
+                                  "grow": true,
+                                  "align": "start"
+                                },
+                                "slots": {
+                                  "children": [
+                                    {
+                                      "id": "n21",
+                                      "component": "@stack",
+                                      "props": {
+                                        "gap": "sm"
+                                      },
+                                      "slots": {
+                                        "children": [
+                                          {
+                                            "id": "n19",
+                                            "component": "Label",
+                                            "props": {
+                                              "htmlFor": "first-name"
+                                            },
+                                            "slots": {
+                                              "children": [
+                                                "First name"
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "id": "n20",
+                                            "component": "Input",
+                                            "props": {
+                                              "id": "first-name",
+                                              "placeholder": "Ada"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "id": "n24",
+                                      "component": "@stack",
+                                      "props": {
+                                        "gap": "sm"
+                                      },
+                                      "slots": {
+                                        "children": [
+                                          {
+                                            "id": "n22",
+                                            "component": "Label",
+                                            "props": {
+                                              "htmlFor": "last-name"
+                                            },
+                                            "slots": {
+                                              "children": [
+                                                "Last name"
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "id": "n23",
+                                            "component": "Input",
+                                            "props": {
+                                              "id": "last-name",
+                                              "placeholder": "Lovelace"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n28",
+                                "component": "@stack",
+                                "props": {
+                                  "gap": "sm"
+                                },
+                                "slots": {
+                                  "children": [
+                                    {
+                                      "id": "n26",
+                                      "component": "Label",
+                                      "props": {
+                                        "htmlFor": "email"
+                                      },
+                                      "slots": {
+                                        "children": [
+                                          "Email"
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "id": "n27",
+                                      "component": "Input",
+                                      "props": {
+                                        "id": "email",
+                                        "placeholder": "ada@example.com",
+                                        "type": "email",
+                                        "required": true
+                                      }
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n31",
+                                "component": "@stack",
+                                "props": {
+                                  "gap": "sm"
+                                },
+                                "slots": {
+                                  "children": [
+                                    {
+                                      "id": "n29",
+                                      "component": "Label",
+                                      "props": {
+                                        "htmlFor": "username"
+                                      },
+                                      "slots": {
+                                        "children": [
+                                          "Username"
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "id": "n30",
+                                      "component": "Input",
+                                      "props": {
+                                        "id": "username",
+                                        "placeholder": "ada",
+                                        "readOnly": true
+                                      }
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n34",
+                                "component": "@stack",
+                                "props": {
+                                  "direction": "row",
+                                  "gap": "sm",
+                                  "justify": "end"
+                                },
+                                "slots": {
+                                  "children": [
+                                    {
+                                      "id": "n32",
+                                      "component": "Button",
+                                      "props": {
+                                        "variant": "outline"
+                                      },
+                                      "slots": {
+                                        "children": [
+                                          "Cancel"
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "id": "n33",
+                                      "component": "Button",
+                                      "props": {
+                                        "type": "submit"
+                                      },
+                                      "slots": {
+                                        "children": [
+                                          "Update profile"
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "n71",
+              "component": "Card",
+              "slots": {
+                "children": [
+                  {
+                    "id": "n39",
+                    "component": "CardHeader",
+                    "slots": {
+                      "children": [
+                        {
+                          "id": "n38",
+                          "component": "CardTitle",
+                          "slots": {
+                            "children": [
+                              "Billing"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n70",
+                    "component": "CardContent",
+                    "slots": {
+                      "children": [
+                        {
+                          "id": "n69",
+                          "component": "@stack",
+                          "props": {
+                            "gap": "lg"
+                          },
+                          "slots": {
+                            "children": [
+                              {
+                                "id": "n61",
+                                "component": "@stack",
+                                "props": {
+                                  "direction": "row",
+                                  "gap": "md",
+                                  "grow": true
+                                },
+                                "slots": {
+                                  "children": [
+                                    {
+                                      "id": "n46",
+                                      "component": "Card",
+                                      "slots": {
+                                        "children": [
+                                          {
+                                            "id": "n41",
+                                            "component": "CardHeader",
+                                            "slots": {
+                                              "children": [
+                                                {
+                                                  "id": "n40",
+                                                  "component": "CardTitle",
+                                                  "slots": {
+                                                    "children": [
+                                                      "Free"
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "id": "n45",
+                                            "component": "CardContent",
+                                            "slots": {
+                                              "children": [
+                                                {
+                                                  "id": "n44",
+                                                  "component": "@stack",
+                                                  "props": {
+                                                    "gap": "sm",
+                                                    "align": "start"
+                                                  },
+                                                  "slots": {
+                                                    "children": [
+                                                      {
+                                                        "id": "n42",
+                                                        "component": "Badge",
+                                                        "props": {
+                                                          "variant": "outline"
+                                                        },
+                                                        "slots": {
+                                                          "children": [
+                                                            "$0 / month"
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "id": "n43",
+                                                        "component": "Button",
+                                                        "props": {
+                                                          "variant": "outline",
+                                                          "size": "sm"
+                                                        },
+                                                        "slots": {
+                                                          "children": [
+                                                            "Switch to Free"
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "id": "n53",
+                                      "component": "Card",
+                                      "slots": {
+                                        "children": [
+                                          {
+                                            "id": "n48",
+                                            "component": "CardHeader",
+                                            "slots": {
+                                              "children": [
+                                                {
+                                                  "id": "n47",
+                                                  "component": "CardTitle",
+                                                  "slots": {
+                                                    "children": [
+                                                      "Pro"
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "id": "n52",
+                                            "component": "CardContent",
+                                            "slots": {
+                                              "children": [
+                                                {
+                                                  "id": "n51",
+                                                  "component": "@stack",
+                                                  "props": {
+                                                    "gap": "sm",
+                                                    "align": "start"
+                                                  },
+                                                  "slots": {
+                                                    "children": [
+                                                      {
+                                                        "id": "n49",
+                                                        "component": "Badge",
+                                                        "props": {
+                                                          "variant": "default"
+                                                        },
+                                                        "slots": {
+                                                          "children": [
+                                                            "$24 / month"
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "id": "n50",
+                                                        "component": "Button",
+                                                        "props": {
+                                                          "variant": "secondary",
+                                                          "size": "sm",
+                                                          "disabled": true
+                                                        },
+                                                        "slots": {
+                                                          "children": [
+                                                            "Current plan"
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "id": "n60",
+                                      "component": "Card",
+                                      "slots": {
+                                        "children": [
+                                          {
+                                            "id": "n55",
+                                            "component": "CardHeader",
+                                            "slots": {
+                                              "children": [
+                                                {
+                                                  "id": "n54",
+                                                  "component": "CardTitle",
+                                                  "slots": {
+                                                    "children": [
+                                                      "Team"
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "id": "n59",
+                                            "component": "CardContent",
+                                            "slots": {
+                                              "children": [
+                                                {
+                                                  "id": "n58",
+                                                  "component": "@stack",
+                                                  "props": {
+                                                    "gap": "sm",
+                                                    "align": "start"
+                                                  },
+                                                  "slots": {
+                                                    "children": [
+                                                      {
+                                                        "id": "n56",
+                                                        "component": "Badge",
+                                                        "props": {
+                                                          "variant": "outline"
+                                                        },
+                                                        "slots": {
+                                                          "children": [
+                                                            "$60 / month"
+                                                          ]
+                                                        }
+                                                      },
+                                                      {
+                                                        "id": "n57",
+                                                        "component": "Button",
+                                                        "props": {
+                                                          "variant": "outline",
+                                                          "size": "sm"
+                                                        },
+                                                        "slots": {
+                                                          "children": [
+                                                            "Switch to Team"
+                                                          ]
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n68",
+                                "component": "@stack",
+                                "props": {
+                                  "direction": "row",
+                                  "gap": "md",
+                                  "grow": true,
+                                  "align": "start"
+                                },
+                                "slots": {
+                                  "children": [
+                                    {
+                                      "id": "n64",
+                                      "component": "@stack",
+                                      "props": {
+                                        "gap": "sm"
+                                      },
+                                      "slots": {
+                                        "children": [
+                                          {
+                                            "id": "n62",
+                                            "component": "Label",
+                                            "props": {
+                                              "htmlFor": "card"
+                                            },
+                                            "slots": {
+                                              "children": [
+                                                "Card number"
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "id": "n63",
+                                            "component": "Input",
+                                            "props": {
+                                              "id": "card",
+                                              "placeholder": "4242 4242 4242 4242"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "id": "n67",
+                                      "component": "@stack",
+                                      "props": {
+                                        "gap": "sm"
+                                      },
+                                      "slots": {
+                                        "children": [
+                                          {
+                                            "id": "n65",
+                                            "component": "Label",
+                                            "props": {
+                                              "htmlFor": "expiry"
+                                            },
+                                            "slots": {
+                                              "children": [
+                                                "Expiry"
+                                              ]
+                                            }
+                                          },
+                                          {
+                                            "id": "n66",
+                                            "component": "Input",
+                                            "props": {
+                                              "id": "expiry",
+                                              "placeholder": "12/28"
+                                            }
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "n81",
+              "component": "Card",
+              "slots": {
+                "children": [
+                  {
+                    "id": "n73",
+                    "component": "CardHeader",
+                    "slots": {
+                      "children": [
+                        {
+                          "id": "n72",
+                          "component": "CardTitle",
+                          "slots": {
+                            "children": [
+                              "Danger zone"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "id": "n80",
+                    "component": "CardContent",
+                    "slots": {
+                      "children": [
+                        {
+                          "id": "n79",
+                          "component": "@stack",
+                          "props": {
+                            "direction": "row",
+                            "justify": "between",
+                            "align": "end",
+                            "gap": "md"
+                          },
+                          "slots": {
+                            "children": [
+                              {
+                                "id": "n77",
+                                "component": "@stack",
+                                "props": {
+                                  "gap": "sm",
+                                  "align": "start"
+                                },
+                                "slots": {
+                                  "children": [
+                                    {
+                                      "id": "n74",
+                                      "component": "Badge",
+                                      "props": {
+                                        "variant": "destructive"
+                                      },
+                                      "slots": {
+                                        "children": [
+                                          "Cannot be undone"
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "id": "n75",
+                                      "component": "Label",
+                                      "props": {
+                                        "htmlFor": "confirm"
+                                      },
+                                      "slots": {
+                                        "children": [
+                                          "Type DELETE to confirm"
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "id": "n76",
+                                      "component": "Input",
+                                      "props": {
+                                        "id": "confirm",
+                                        "placeholder": "DELETE"
+                                      }
+                                    }
+                                  ]
+                                }
+                              },
+                              {
+                                "id": "n78",
+                                "component": "Button",
+                                "props": {
+                                  "variant": "destructive"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "Delete account"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

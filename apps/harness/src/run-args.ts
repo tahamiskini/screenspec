@@ -4,7 +4,13 @@ import { z } from 'zod';
 import { CONDITIONS } from './run-record.ts';
 
 /** The screens a run covers when `--screens` is not given. */
-export const DEFAULT_SCREENS = ['login', 'team-members', 'project-dashboard', 'shadcn-login'];
+export const DEFAULT_SCREENS = [
+  'login',
+  'team-members',
+  'project-dashboard',
+  'shadcn-login',
+  'shadcn-settings',
+];
 
 /** The model a run uses when `--model` is not given (ADR 31). */
 export const DEFAULT_MODEL = 'claude-sonnet-5-5';

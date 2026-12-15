@@ -97,7 +97,7 @@ as a mistake an agent made.
 > time stay, and runs that did not end `ok` keep their failure scores.
 
 **5. A fixed set of screens and runs.** Five screens: `login`, `team-members`, `project-dashboard`,
-`shadcn-login`, and one larger shadcn/ui screen to write. Five screens × two conditions × three repeats =
+`shadcn-login`, and `shadcn-settings` (a larger shadcn/ui screen). Five screens × two conditions × three repeats =
 30 runs per model. Results go to `harness-results/<date>/` (raw logs, extracted specs, scores) and a
 Markdown report; only the report is committed.
 
