@@ -104,6 +104,28 @@ pnpm cli validate login                   # one line per issue, exit code 1 if t
 pnpm cli schema --catalog mantine@9.9.0 --out spec.schema.json
 ```
 
+## Measured accuracy
+
+Does the MCP server help? The accuracy harness ([ADR 31](docs/adr/0031-accuracy-harness.md)) gives a fresh
+Claude Code agent one saved screen and a blank app, then parses the code it writes back into a spec and
+compares it with the design. Each screen runs with the MCP server, and as a baseline with only a screenshot
+of the screen, which is what a developer usually gets.
+
+Claude Sonnet 5.5, 5 screens (3 Mantine, 2 shadcn/ui), 3 runs per screen and condition, 2026-12-15
+([full report](harness-results/2026-12-15-final/report.md)):
+
+| Score (0–100)        | With MCP | Screenshot only |
+| -------------------- | -------- | --------------- |
+| Right components     | 100      | 86              |
+| Right props and text | 100      | 68              |
+| No invalid props     | 100      | 95              |
+| Right spacing        | 99.9     | 41              |
+
+All 30 runs built. With the MCP server, agents built every screen as designed, in fewer turns and at the
+same cost (about $0.05 a run). With a screenshot, they built screens that look close but get a third of the
+props and most of the spacing wrong, and reach for components the design system's catalog doesn't have.
+Run it yourself with `pnpm harness run` (it calls the model, so it asks for `--yes` first).
+
 ## Docs
 
 - [Design](docs/DESIGN.md): what v1 is, architecture, formats, milestones
@@ -127,6 +149,8 @@ packages/
 apps/
   builder            the visual builder
   storybook          stories for the catalog's components
+  demo               screens implemented by an agent through MCP
+  harness            the accuracy harness: template apps, agent runner, code-to-spec scorer
 tooling/             repository-wide tests (package boundaries, pinned versions)
 docs/                design and ADRs
 spike/v0/            throwaway first spike, deleted after M1
@@ -144,12 +168,13 @@ pnpm install
 pnpm check        # lint + typecheck + test
 ```
 
-| Script           | What it does                                  |
-| ---------------- | --------------------------------------------- |
-| `pnpm test`      | Vitest, all packages                          |
-| `pnpm lint`      | Biome lint and format check                   |
-| `pnpm format`    | Biome fixes                                   |
-| `pnpm typecheck` | `tsc --noEmit` for the repo and every package |
+| Script           | What it does                                                       |
+| ---------------- | ------------------------------------------------------------------ |
+| `pnpm test`      | Vitest, all packages                                               |
+| `pnpm lint`      | Biome lint and format check                                        |
+| `pnpm format`    | Biome fixes                                                        |
+| `pnpm typecheck` | `tsc --noEmit` for the repo and every package                      |
+| `pnpm harness`   | The accuracy harness: `run`, `rescore`, `report` (calls the model) |
 
 Internal packages have no build step: they export TypeScript sources, which Node 24, Vite and Vitest run
 directly ([ADR 15](docs/adr/0015-toolchain.md)).
