@@ -82,7 +82,10 @@ const MAX_UNKNOWN_TEXT = 80;
  *   `&&`, `||`, `??`, `?:`, member access, `.length`, and spreads of known arrays and objects. The one
  *   hook read is `const [x, setX] = useState(init)` (also `React.useState`, `useState<T>(init)` and the
  *   lazy `useState(() => init)`): `x` is its initial value, as if it never changed, and `setX` is unknown.
- *   Other calls (`Object.entries`, `.filter`, `.join`, other hooks), `let`, imports and `enum`s are unknown.
+ *   A call of a local arrow or function whose body is one returned expression (`const col = (gap, extra = {})
+ *   => ({ display: 'flex', gap, ...extra })`) is evaluated with its arguments, defaults and destructured
+ *   parameters, up to a fixed call depth. Other calls (`Object.entries`, `.filter`, `.join`, other hooks,
+ *   functions with several statements), `let`, imports and `enum`s are unknown.
  * - `.map` is unrolled only over a known array with an arrow or function callback; `.filter`, `.slice`,
  *   `for` loops, `Array.from` and `flatMap` leave an unknown item. Callback bodies are read through their
  *   consts and largest `return`, not through `if` statements.
@@ -745,12 +748,16 @@ function stackNode(
     context,
     env,
   );
-  const { props, unknownProps } = stackProps({ ...raw, grow: raw.grow || wrappers !== undefined });
+  const { props, unknownProps, gapPx } = stackProps({
+    ...raw,
+    grow: raw.grow || wrappers !== undefined,
+  });
   return {
     component: '@stack',
     props,
     slots: items.length > 0 ? { children: items } : {},
     unknownProps,
+    ...(gapPx === undefined ? {} : { gapPx }),
   };
 }
 

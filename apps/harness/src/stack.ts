@@ -215,6 +215,7 @@ function tailwindGap(name: string): Maybe<number> {
 export function stackProps(raw: RawStack): {
   props: Record<string, PropValue>;
   unknownProps: string[];
+  gapPx?: number;
 } {
   const props: Record<string, PropValue> = {};
   const unknownProps: string[] = [];
@@ -223,12 +224,15 @@ export function stackProps(raw: RawStack): {
     else if (value !== fallback) props[name] = value;
   };
   set('direction', raw.direction, 'column');
-  set('gap', raw.gap === UNKNOWN ? UNKNOWN : gapName(raw.gap), 'md');
+  const named = raw.gap === UNKNOWN ? UNKNOWN : gapName(raw.gap);
+  // A gap in px that has no name (`gap="sm"` in Mantine is 12) is kept as a number, not as an unknown.
+  const gapPx = raw.gap !== UNKNOWN && named === UNKNOWN ? raw.gap : undefined;
+  set('gap', gapPx === undefined ? named : 'md', 'md');
   set('align', raw.align, 'stretch');
   set('justify', raw.justify, 'start');
   set('wrap', raw.direction === 'row' ? raw.wrap : false, false);
   set('grow', raw.grow, false);
-  return { props, unknownProps };
+  return { props, unknownProps, ...(gapPx === undefined ? {} : { gapPx }) };
 }
 
 function gapName(px: number): string | typeof UNKNOWN {

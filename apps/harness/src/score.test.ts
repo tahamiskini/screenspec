@@ -109,7 +109,7 @@ describe('scoreRun on a changed login screen', () => {
       name: 'a stack with a gap off the scale',
       change: (source) => edit(source, 'gap={8}', 'gap={12}'),
       expected: { spacing: 'less' },
-      difference: /gap/,
+      difference: /gap expected 8, got 12/,
     },
     {
       name: 'a stack with the wrong direction',

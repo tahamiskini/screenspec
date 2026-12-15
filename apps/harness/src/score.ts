@@ -268,7 +268,14 @@ function stackFields(node: ParsedNode): Facts {
   ];
   const facts = new Map<string, string | null>();
   for (const field of fields) {
-    facts.set(field, node.unknownProps.includes(field) ? null : JSON.stringify(settings[field]));
+    facts.set(
+      field,
+      field === 'gap' && node.gapPx !== undefined
+        ? String(node.gapPx)
+        : node.unknownProps.includes(field)
+          ? null
+          : JSON.stringify(settings[field]),
+    );
   }
   return facts;
 }

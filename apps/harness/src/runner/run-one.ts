@@ -4,6 +4,7 @@ import type { Catalog } from '@screen-builder/catalog';
 import type { Spec } from '@screen-builder/spec';
 import type { PlannedRun } from '../plan.ts';
 import { referenceTsx } from '../reference-tsx.ts';
+import { recordScores, scoreFile } from '../rescore.ts';
 import type { RunOptions } from '../run-args.ts';
 import type { RunRecord, RunStatus } from '../run-record.ts';
 import { scoreCode } from '../score-code.ts';
@@ -104,10 +105,7 @@ export async function executeRun(context: RunContext, run: PlannedRun): Promise<
     await writeFile(path.join(folder, 'Screen.tsx'), source);
     const scored = scoreCode(screen.spec, screen.catalog, source, checks.outcome, screen.names);
     await writeJson(path.join(folder, 'spec.json'), scored.extracted);
-    await writeJson(path.join(folder, 'score.json'), {
-      ...scored.score,
-      parseProblems: scored.parseProblems,
-    });
+    await writeJson(path.join(folder, 'score.json'), scoreFile(scored));
 
     record = {
       ...base,
@@ -117,13 +115,7 @@ export async function executeRun(context: RunContext, run: PlannedRun): Promise<
       turns: outcome.turns,
       durationMs: outcome.durationMs,
       built: checks.outcome.typecheck && checks.outcome.build,
-      scores: {
-        components: scored.gated.components,
-        props: scored.gated.props,
-        invalidProps: scored.gated.invalidProps,
-        spacing: scored.gated.spacing,
-      },
-      offCatalog: scored.score.offCatalog,
+      ...recordScores(scored),
     };
   } catch (error) {
     record = failed('crash', error instanceof Error ? error.message : String(error));

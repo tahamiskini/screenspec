@@ -18,6 +18,11 @@ export interface ParsedNode {
   readonly slots: Readonly<Record<string, readonly ParsedItem[]>>;
   /** Names of props whose value is not a literal (a variable, a call): they can't be compared. */
   readonly unknownProps: readonly string[];
+  /**
+   * For `@stack` only: the gap in px when it is a number the stack's gap sizes don't have (Mantine's
+   * `gap="sm"` is 12px, a stack's `sm` is 8px). The spec can't hold it, so only the scorer reads it.
+   */
+  readonly gapPx?: number;
 }
 
 /** The screen component's JSX read back into regions of items, like a spec's `regions`. */

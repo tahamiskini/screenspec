@@ -7,6 +7,7 @@ import ts from 'typescript';
  * - `value`: plain data (a `const` with a literal initializer, a `.map` element).
  * - `record`: the props a local component received. Fields can hold any binding, including JSX.
  * - `nodes`: JSX that has not been read yet, with the scope it must be read in (`children`, `icon={<X />}`).
+ * - `function`: a local arrow or function whose call the parser may evaluate (`const col = (gap) => ({ gap })`).
  * - `undefined`: a prop that was not passed. React ignores it, so the parser does too.
  * - `unknown`: code the parser can't evaluate. A name that shadows a known one is also `unknown`.
  */
@@ -23,8 +24,17 @@ export type Binding =
       readonly nodes: readonly (ts.JsxChild | ts.Expression)[];
       readonly env: Env;
     }
+  | {
+      readonly kind: 'function';
+      readonly fn: LocalFunction;
+      /** The names in scope where the function was written. */
+      readonly bindings: ReadonlyMap<string, Binding>;
+    }
   | { readonly kind: 'undefined' }
   | { readonly kind: 'unknown' };
+
+/** A function the parser can call: an arrow, a function expression or a function declaration. */
+export type LocalFunction = ts.ArrowFunction | ts.FunctionExpression | ts.FunctionDeclaration;
 
 /** The names in scope at a point of the file, and how many local components deep the reader is. */
 export interface Env {
@@ -37,6 +47,9 @@ export const EMPTY_ENV: Env = { bindings: new Map(), depth: 0 };
 
 const UNKNOWN: Binding = { kind: 'unknown' };
 const UNDEFINED: Binding = { kind: 'undefined' };
+
+/** How many calls of local functions may be nested before the parser gives up and leaves the result unknown. */
+export const MAX_CALL_DEPTH = 8;
 
 /** Arrays longer than this are not unrolled or spread; a screen has no use for them. */
 export const MAX_ARRAY = 500;
@@ -108,6 +121,10 @@ export function resolve(node: ts.Expression, env: Env): Binding {
     if (!key || (typeof key.value !== 'string' && typeof key.value !== 'number')) return UNKNOWN;
     return member(resolve(node.expression, env), key.value);
   }
+  if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
+    return { kind: 'function', fn: node, bindings: env.bindings };
+  }
+  if (ts.isCallExpression(node)) return call(node, env);
   if (ts.isTemplateExpression(node)) return template(node, env);
   if (ts.isArrayLiteralExpression(node)) return arrayLiteral(node, env);
   if (ts.isObjectLiteralExpression(node)) return objectLiteral(node, env);
@@ -119,6 +136,42 @@ export function resolve(node: ts.Expression, env: Env): Binding {
     return resolve(test ? node.whenTrue : node.whenFalse, env);
   }
   return UNKNOWN;
+}
+
+/** The one expression a pure function returns: its expression body, or `return <expr>` as its only statement. */
+function returnedValue(fn: LocalFunction): ts.Expression | undefined {
+  const { body } = fn;
+  if (!body || fn.asteriskToken) return undefined;
+  if (ts.getCombinedModifierFlags(fn) & ts.ModifierFlags.Async) return undefined;
+  if (!ts.isBlock(body)) return body;
+  const [only, ...others] = body.statements;
+  if (others.length > 0 || !only || !ts.isReturnStatement(only)) return undefined;
+  return only.expression;
+}
+
+/**
+ * The value of calling a local function in this scope: the parameters are bound to the arguments (or to
+ * their defaults), then the returned expression is read. Anything else about the call is `unknown`.
+ */
+function call(node: ts.CallExpression, env: Env): Binding {
+  if (node.questionDotToken || env.depth >= MAX_CALL_DEPTH) return UNKNOWN;
+  const callee = resolve(node.expression, env);
+  if (callee.kind !== 'function' || node.arguments.some(ts.isSpreadElement)) return UNKNOWN;
+  const returned = returnedValue(callee.fn);
+  if (!returned) return UNKNOWN;
+  const depth = env.depth + 1;
+  const bindings = new Map(callee.bindings);
+  const scope: Env = { bindings, depth };
+  callee.fn.parameters.forEach((parameter, position) => {
+    const argument = node.arguments[position];
+    const given = parameter.dotDotDotToken
+      ? UNKNOWN
+      : argument
+        ? resolve(argument, env)
+        : UNDEFINED;
+    bindPattern(parameter.name, withDefault(given, parameter.initializer, scope), bindings, depth);
+  });
+  return resolve(returned, scope);
 }
 
 function val(value: PropValue): Binding {
@@ -387,6 +440,10 @@ export function bindUnknown(name: ts.BindingName, bindings: Map<string, Binding>
 export function declare(statements: readonly ts.Statement[], env: Env): Env {
   return extend(env, (bindings) => {
     for (const statement of statements) {
+      if (ts.isFunctionDeclaration(statement) && statement.name) {
+        bindings.set(statement.name.text, { kind: 'function', fn: statement, bindings });
+        continue;
+      }
       if (!ts.isVariableStatement(statement)) continue;
       const isConst = (statement.declarationList.flags & ts.NodeFlags.Const) !== 0;
       for (const declaration of statement.declarationList.declarations) {

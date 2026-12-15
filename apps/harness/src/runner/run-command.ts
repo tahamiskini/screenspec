@@ -1,34 +1,13 @@
 import { cp, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { createFileStore, readCatalog } from '@screen-builder/screens-store';
 import { formatPlan, planRuns } from '../plan.ts';
 import type { RunOptions } from '../run-args.ts';
-import { loadDesignSystemNames } from './design-system-names.ts';
+import { loadScreens } from './load-screens.ts';
 import { REPO_ROOT } from './paths.ts';
 import { writeReport } from './report-command.ts';
-import { executeRun, type LoadedScreen } from './run-one.ts';
+import { executeRun } from './run-one.ts';
 import { builderIsReachable, takeScreenshots, unreachableMessage } from './screenshot.ts';
-
-async function loadScreens(
-  names: readonly string[],
-  screensDir: string,
-  catalogsDir: string,
-): Promise<Map<string, LoadedScreen>> {
-  const store = createFileStore({ dir: screensDir });
-  const screens = new Map<string, LoadedScreen>();
-  for (const name of names) {
-    const loaded = await store.load(name);
-    if (!loaded.ok) throw new Error(`Screen ${name}: ${loaded.error.message}`);
-    const { spec } = loaded.value;
-    const id = `${spec.designSystem.name}@${spec.designSystem.version}`;
-    const catalog = readCatalog(catalogsDir, id);
-    if (!catalog.ok) throw new Error(`Screen ${name}: ${catalog.error}`);
-    const names = await loadDesignSystemNames(catalogsDir, id, spec.designSystem.name);
-    screens.set(name, { name, spec, catalog: catalog.value, ...(names ? { names } : {}) });
-  }
-  return screens;
-}
 
 /**
  * `pnpm harness run`. Returns the process exit code. A real run first prints its plan and stops unless

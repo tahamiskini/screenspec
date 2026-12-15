@@ -8,13 +8,14 @@ function outline(item: ParsedItem): string {
   if (isUnknownItem(item)) return '?';
   const props = Object.keys(item.props).length > 0 ? JSON.stringify(item.props) : '';
   const unknown = item.unknownProps.length > 0 ? `!${item.unknownProps.join(',')}` : '';
+  const gap = item.gapPx === undefined ? '' : `~gap${item.gapPx}`;
   const slots = Object.entries(item.slots)
     .map(
       ([slot, items]) =>
         `${slot === 'children' ? '' : `${slot}=`}(${items.map(outline).join(' ')})`,
     )
     .join('');
-  return `${item.component}${props}${unknown}${slots}`;
+  return `${item.component}${props}${unknown}${gap}${slots}`;
 }
 
 function parse(source: string, design: TestDesignSystem = mantine, region = ''): string {
@@ -490,6 +491,128 @@ describe('class names built by cn, clsx and template literals', () => {
       name: 'a constant class string',
       source: flex('{base}', "const base = 'flex flex-row gap-2';"),
       expected: '@stack{"direction":"row","gap":"sm"}(Button("a"))',
+    },
+  ])('$name', ({ source, expected }) => {
+    expect(parse(source, shadcn)).toBe(expected);
+  });
+});
+
+describe('calls of local style helpers', () => {
+  const div = (style: string, before: string) =>
+    core('Button', `<div style={${style}}><Button>a</Button></div>`, before);
+  const colRow = `const col = (gap: number, extra: React.CSSProperties = {}): React.CSSProperties => ({ display: 'flex', flexDirection: 'column', gap, ...extra });
+const row = (gap: number, extra: React.CSSProperties = {}): React.CSSProperties => ({ display: 'flex', flexDirection: 'row', gap, ...extra });`;
+
+  it.each<Case>([
+    {
+      name: 'the col helper with a gap and an extra style',
+      source: div("col(8, { alignItems: 'flex-start' })", colRow),
+      expected: '@stack{"gap":"sm","align":"start"}(Button("a"))',
+    },
+    {
+      name: 'the row helper, with its default extra',
+      source: div('row(16)', colRow),
+      expected: '@stack{"direction":"row"}(Button("a"))',
+    },
+    {
+      name: 'a helper spread into a larger style',
+      source: div('{ ...col(4), padding: 8 }', colRow),
+      expected: '@stack{"gap":"xs"}(Button("a"))',
+    },
+    {
+      name: 'a function declaration with a return statement',
+      source: div('col(8)', "function col(gap: number) { return { display: 'flex', gap }; }"),
+      expected: '@stack{"direction":"row","gap":"sm"}(Button("a"))',
+    },
+    {
+      name: 'a destructured parameter with defaults',
+      source: div(
+        'box({ gap: 4 })',
+        "const box = ({ gap = 8, dir = 'column' }) => ({ display: 'flex', flexDirection: dir, gap });",
+      ),
+      expected: '@stack{"gap":"xs"}(Button("a"))',
+    },
+    {
+      name: 'a default that uses an earlier parameter',
+      source: div(
+        'box(8)',
+        "const box = (gap: number, pad = gap * 2) => ({ display: 'flex', gap, padding: pad });",
+      ),
+      expected: '@stack{"direction":"row","gap":"sm"}(Button("a"))',
+    },
+    {
+      name: 'a helper that calls another helper',
+      source: div(
+        'wide()',
+        "const col = (gap) => ({ display: 'flex', flexDirection: 'column', gap });\nconst wide = () => col(24);",
+      ),
+      expected: '@stack{"gap":"lg"}(Button("a"))',
+    },
+    {
+      name: 'a helper with several statements stays unknown',
+      source: div(
+        'col(8)',
+        "const col = (gap) => { const x = 1; return { display: 'flex', gap }; };",
+      ),
+      expected: 'Button("a")',
+    },
+    {
+      name: 'an argument that is code leaves the whole style unknown',
+      source: div(
+        'col(size)',
+        "const size = useSize();\nconst col = (gap) => ({ display: 'flex', flexDirection: 'column', gap });",
+      ),
+      expected: 'Button("a")',
+    },
+    {
+      name: 'a helper that calls itself stops at the depth cap',
+      source: div('loop(1)', 'const loop = (n) => loop(n + 1);'),
+      expected: 'Button("a")',
+    },
+    {
+      name: 'a spread argument is not evaluated',
+      source: div(
+        'col(...args)',
+        "const args = [8];\nconst col = (gap) => ({ display: 'flex', gap });",
+      ),
+      expected: 'Button("a")',
+    },
+  ])('$name', ({ source, expected }) => {
+    expect(parse(source)).toBe(expected);
+  });
+});
+
+describe('Mantine spacing tokens', () => {
+  it.each<Case>([
+    {
+      name: 'Stack gap="sm" is 12px, not a stack size',
+      source: core('Stack, Text', '<Stack gap="sm"><Text>a</Text></Stack>'),
+      expected: '@stack~gap12(Text("a"))',
+    },
+    {
+      name: 'Group gap="xs" is 10px',
+      source: core('Group, Text', '<Group gap="xs"><Text>a</Text></Group>'),
+      expected: '@stack{"direction":"row","align":"center","wrap":true}~gap10(Text("a"))',
+    },
+    {
+      name: 'Stack gap="md" and a number gap keep their stack names',
+      source: core('Stack, Text', '<Stack gap="md"><Stack gap={8}><Text>a</Text></Stack></Stack>'),
+      expected: '@stack(@stack{"gap":"sm"}(Text("a")))',
+    },
+    {
+      name: 'xl is 32px, lg is 20px',
+      source: core('Stack, Text', '<Stack gap="xl"><Stack gap="lg"><Text>a</Text></Stack></Stack>'),
+      expected: '@stack{"gap":"xl"}(@stack~gap20(Text("a")))',
+    },
+  ])('$name', ({ source, expected }) => {
+    expect(parse(source)).toBe(expected);
+  });
+
+  it.each<Case>([
+    {
+      name: 'a Tailwind gap with no stack size (gap-3 is 12px)',
+      source: `import { Button } from '@/components/ui/button';\nexport function Screen() { return <div className="flex flex-col gap-3"><Button>a</Button></div>; }`,
+      expected: '@stack~gap12(Button("a"))',
     },
   ])('$name', ({ source, expected }) => {
     expect(parse(source, shadcn)).toBe(expected);

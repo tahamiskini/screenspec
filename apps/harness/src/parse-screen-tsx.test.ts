@@ -33,9 +33,10 @@ describe('parseScreenTsx stacks', () => {
     expect(node.props).toEqual(props);
   });
 
-  it('marks a gap Mantine does not share with the stack scale as unknown', () => {
+  it('keeps a gap Mantine does not share with the stack scale as px, not as unknown', () => {
     const node = first(screen("import { Stack } from '@mantine/core';", '<Stack gap="lg" />'));
-    expect(node.unknownProps).toEqual(['gap']);
+    expect(node.unknownProps).toEqual([]);
+    expect(node.gapPx).toBe(20);
   });
 
   it('reads flex divs from Tailwind classes', () => {

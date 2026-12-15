@@ -79,6 +79,23 @@ as a mistake an agent made.
 > prop, a bad enum value and a wrong type still cost 10 points each. A component outside the catalog is not
 > checked for props.
 
+> **Amendment, 2026-12-15 (style helpers, token gaps, rescore).** The first full run scored MCP `project-dashboard`
+> low on spacing for two reasons that were the scorer's. (1) An agent wrote `const col = (gap, extra = {}) =>
+> ({ display: 'flex', flexDirection: 'column', gap, ...extra })` and used `style={col(8, { alignItems: 'flex-start' })}`;
+> the parser could not evaluate the call, so every stack was missing. The literal evaluator now calls local arrow
+> functions, function expressions and function declarations whose body is one returned expression (or `return <expr>`
+> as the only statement), binding parameters to the arguments, applying defaults and destructuring, up to the same
+> depth cap as local components. Anything else stays unknown. (2) `<Stack gap="sm">` was reported as "code that is
+> not a literal" because Mantine's `sm` is 12px and the stack scale has no 12. Mantine's spacing tokens are resolved
+> to the default theme's px (xs 10, sm 12, md 16, lg 20, xl 32, from `@mantine/core`'s default theme) and a gap with
+> no stack name is kept as a number on the parsed node (`gapPx`), so it is compared as a number and the difference
+> reads `gap expected 8, got 12`. It is not put in the spec, so it costs no invalid-prop points. Tailwind gaps
+> (`gap-3` is 12px) work the same way. Mantine's `Group` does wrap by default (`flex-wrap: wrap`), so
+> `wrap expected false, got true` is a fair difference. `pnpm harness rescore [--out <folder>]` parses and scores the
+> saved `Screen.tsx` of each run again against the current saved screens and rewrites `score.json`, `spec.json`, the
+> scores in `run.json` and `report.md`, without rebuilding or calling a model: the build outcome, cost, turns and
+> time stay, and runs that did not end `ok` keep their failure scores.
+
 **5. A fixed set of screens and runs.** Five screens: `login`, `team-members`, `project-dashboard`,
 `shadcn-login`, and one larger shadcn/ui screen to write. Five screens × two conditions × three repeats =
 30 runs per model. Results go to `harness-results/<date>/` (raw logs, extracted specs, scores) and a
