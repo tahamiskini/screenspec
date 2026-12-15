@@ -145,7 +145,7 @@ describe('editor store', () => {
     expect(isDirty(store.getState())).toBe(false);
     add('Button');
     expect(isDirty(store.getState())).toBe(true);
-    store.getState().markSaved('login');
+    store.getState().markSaved('login', 'v1');
     expect(isDirty(store.getState())).toBe(false);
     add('Title');
     expect(isDirty(store.getState())).toBe(true);

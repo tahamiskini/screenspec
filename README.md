@@ -78,7 +78,8 @@ claude mcp add screen-builder -- node packages/mcp-server/src/main.ts --catalogs
 ```
 
 The server offers five read-only tools: `list_screens`, `get_screen`, `list_components`, `get_component` and
-`validate_spec`.
+`validate_spec`. Add `--allow-writes` to the command to let the agent change screens too, with `edit_screen` and
+`save_screen`; each write sends back the `version` it read, so it never overwrites a change made in the builder.
 
 Set up your agent: `pnpm cli agent-docs` writes a short marked block into `AGENTS.md` (or `--file CLAUDE.md`)
 with the `claude mcp add` command, the agent flow and the rules. Run it again after an upgrade to refresh the

@@ -12,7 +12,7 @@ describe('handleScreens', () => {
     const store = createMemoryStore();
     expect(await handleScreens(store, 'PUT', '/login', emptySpec('Login'))).toEqual({
       status: 200,
-      body: { issues: [] },
+      body: { issues: [], version: expect.stringMatching(/^[0-9a-f]{16}$/) },
     });
     const list = await handleScreens(store, 'GET', '', undefined);
     expect(list.body).toEqual([expect.objectContaining({ name: 'login', title: 'Login' })]);
@@ -32,6 +32,53 @@ describe('handleScreens', () => {
   });
 });
 
+describe('saving over a change made elsewhere', () => {
+  const version = async (store: ReturnType<typeof createMemoryStore>) =>
+    ((await handleScreens(store, 'GET', '/login', undefined)).body as { version: string }).version;
+
+  it('saves when If-Match is the version on disk, and answers 409 when it is not', async () => {
+    const store = createMemoryStore();
+    await handleScreens(store, 'PUT', '/login', emptySpec('Login'));
+    const loaded = await version(store);
+
+    // Someone else (an agent over MCP) saves in between.
+    await store.save('login', emptySpec('Changed elsewhere'));
+
+    const refused = await handleScreens(store, 'PUT', '/login', emptySpec('Mine'), {
+      ifMatch: loaded,
+    });
+    expect(refused).toEqual({
+      status: 409,
+      body: { code: 'conflict', message: expect.any(String), currentVersion: await version(store) },
+    });
+    const kept = await handleScreens(store, 'GET', '/login', undefined);
+    expect(kept.body).toMatchObject({ spec: { name: 'Changed elsewhere' } });
+
+    const retried = await handleScreens(store, 'PUT', '/login', emptySpec('Mine'), {
+      ifMatch: await version(store),
+    });
+    expect(retried.status).toBe(200);
+  });
+
+  it('answers 409 to a create-only save of a screen that exists', async () => {
+    const store = createMemoryStore();
+    expect(
+      (await handleScreens(store, 'PUT', '/login', emptySpec('Login'), { createOnly: true }))
+        .status,
+    ).toBe(200);
+    expect(
+      (await handleScreens(store, 'PUT', '/login', emptySpec('Again'), { createOnly: true }))
+        .status,
+    ).toBe(409);
+  });
+
+  it('overwrites without conditions, as before', async () => {
+    const store = createMemoryStore();
+    await handleScreens(store, 'PUT', '/login', emptySpec('Login'));
+    expect((await handleScreens(store, 'PUT', '/login', emptySpec('Other'))).status).toBe(200);
+  });
+});
+
 describe('saving with several catalogs', () => {
   let store: ReturnType<typeof createMemoryStore>;
 
@@ -48,10 +95,12 @@ describe('saving with several catalogs', () => {
   });
 
   it('checks each spec against the catalog it names', async () => {
-    expect((await handleScreens(store, 'PUT', '/login', emptySpec('Login'))).body).toEqual({
+    expect((await handleScreens(store, 'PUT', '/login', emptySpec('Login'))).body).toMatchObject({
       issues: [],
     });
-    expect((await handleScreens(store, 'PUT', '/home', acmeSpec)).body).toEqual({ issues: [] });
+    expect((await handleScreens(store, 'PUT', '/home', acmeSpec)).body).toMatchObject({
+      issues: [],
+    });
 
     // A Mantine component in an acme screen is wrong for acme, not for Mantine.
     const wrong = { ...acmeSpec, regions: { main: [{ id: 'n1', component: 'Button' }] } };

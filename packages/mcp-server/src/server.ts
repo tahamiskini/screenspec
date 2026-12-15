@@ -5,6 +5,7 @@ import type { ScreensStore } from '@screen-builder/screens-store';
 import { catalogImports, toMarkdown, toTsx } from '@screen-builder/spec';
 import { z } from 'zod';
 import { chooseCatalog, describeCatalogs, findCatalog } from './catalog-set.ts';
+import { commandSchema } from './command-schema.ts';
 import {
   getComponent,
   getScreen,
@@ -13,6 +14,7 @@ import {
   type ToolError,
   validateSpec,
 } from './tools.ts';
+import { editScreen, saveScreen } from './write-tools.ts';
 
 export interface ServerOptions {
   /** Every catalog the server serves: one per design system version. At least one. */
@@ -20,6 +22,8 @@ export interface ServerOptions {
   readonly store: ScreensStore;
   /** Reported to clients. */
   readonly version?: string;
+  /** Offer `save_screen` and `edit_screen` (`--allow-writes`). Default: false, five read-only tools. */
+  readonly allowWrites?: boolean;
 }
 
 const FLOW =
@@ -28,17 +32,29 @@ const FLOW =
 const STACKS =
   'A component named @stack is a built-in spacing container in every design system (e.g. a vertical stack, 16px gap): get_component describes it. Keep its gap as the exact pixel number (Mantine: gap={8}, not gap="sm": the design system\'s size names are other sizes), and keep a row on one line unless the stack says it wraps (Mantine: wrap="nowrap" on Group, which wraps by default).';
 
-/** The MCP server with its five read-only tools. Transport-free, so tests can use an in-memory client. */
-export function createServer({ catalogs, store, version = '0.0.0' }: ServerOptions): McpServer {
+const WRITE_FLOW =
+  'Writing is on. To change a screen: get_screen, then edit_screen with the version it returned and a list of commands. To make a new screen: save_screen with a spec (get_component first for anything unfamiliar). Both return { version, issues }: fix the issues they return, or pass draft: true to save work in progress. If a write is refused as a conflict, the screen changed since you read it: call get_screen again and redo your change.';
+
+/**
+ * The MCP server: five read-only tools, plus `save_screen` and `edit_screen` with `allowWrites`.
+ * Transport-free, so tests can use an in-memory client.
+ */
+export function createServer({
+  catalogs,
+  store,
+  version = '0.0.0',
+  allowWrites = false,
+}: ServerOptions): McpServer {
   const ds = describeCatalogs(catalogs);
   const several = new Set(catalogs.map((catalog) => catalog.designSystem.name)).size > 1;
   const choose = (designSystem: string | undefined) => chooseCatalog(catalogs, designSystem);
+  const writeFlow = allowWrites ? ` ${WRITE_FLOW}` : '';
   const server = new McpServer(
     { name: 'screen-builder', version },
     {
       instructions: several
-        ? `Screens designed in Screen Builder with components of several design systems: ${ds}. Each screen names its design system (list_screens, get_screen); pass it as designSystem to list_components and get_component. ${STACKS} ${FLOW}`
-        : `Screens designed in Screen Builder with ${ds} components, ready to implement. ${STACKS} ${FLOW}`,
+        ? `Screens designed in Screen Builder with components of several design systems: ${ds}. Each screen names its design system (list_screens, get_screen); pass it as designSystem to list_components and get_component. ${STACKS} ${FLOW}${writeFlow}`
+        : `Screens designed in Screen Builder with ${ds} components, ready to implement. ${STACKS} ${FLOW}${writeFlow}`,
     },
   );
   const readOnly = { readOnlyHint: true, openWorldHint: false } as const;
@@ -53,7 +69,7 @@ export function createServer({ catalogs, store, version = '0.0.0' }: ServerOptio
     'list_screens',
     {
       title: 'List saved screens',
-      description: `Lists the screens designed in Screen Builder: file name, title, layout, design system and issue count (checked against the screen's own catalog). Start here. ${FLOW}`,
+      description: `Lists the screens designed in Screen Builder: file name, title, layout, design system and issue count (checked against the screen's own catalog)${allowWrites ? ' and version' : ''}. Start here. ${FLOW}`,
       annotations: readOnly,
     },
     async () => json(await listScreens(store)),
@@ -63,7 +79,7 @@ export function createServer({ catalogs, store, version = '0.0.0' }: ServerOptio
     'get_screen',
     {
       title: 'Get a screen',
-      description: `Returns one saved screen, plus any issues it has. As JSON (the default) the spec is a tree of components of the design system the spec names (${ds}): regions of the layout hold nodes, and each node has a component, props and slots (text or child nodes). As Markdown it is the same tree as a short nested list, easier to read, and it describes each @stack in words ("a vertical stack, 16px gap"). As TSX it is a starting React component with the real imports and the layout as a CSS grid; events, data and routing are left to connect. Implement it with these exact components and props, and keep the TSX's spacing values (pixel gaps, wrap, align) as they are.`,
+      description: `Returns one saved screen, plus any issues it has. As JSON (the default) the spec is a tree of components of the design system the spec names (${ds}): regions of the layout hold nodes, and each node has a component, props and slots (text or child nodes). As Markdown it is the same tree as a short nested list, easier to read, and it describes each @stack in words ("a vertical stack, 16px gap"). As TSX it is a starting React component with the real imports and the layout as a CSS grid; events, data and routing are left to connect. Implement it with these exact components and props, and keep the TSX's spacing values (pixel gaps, wrap, align) as they are.${allowWrites ? " The result has the screen's version, which edit_screen and save_screen need to change it." : ''}`,
       inputSchema: {
         name: z.string().describe('File name from list_screens, e.g. "login"'),
         format: z
@@ -136,7 +152,57 @@ export function createServer({ catalogs, store, version = '0.0.0' }: ServerOptio
     async ({ spec }) => json(validateSpec(catalogs, spec)),
   );
 
+  if (allowWrites) {
+    registerWriteTools(server);
+  }
+
   return server;
+
+  function registerWriteTools(target: McpServer) {
+    const draftField = z
+      .boolean()
+      .optional()
+      .describe(
+        'true to save even when the screen has issues (a work in progress). Without it, issues refuse the write and are returned.',
+      );
+
+    target.registerTool(
+      'save_screen',
+      {
+        title: 'Save a screen',
+        description: `Creates a screen, or replaces one whole. Without version it only creates: it is refused if the screen exists. With the version get_screen returned it replaces the screen, and is refused with a conflict if the screen changed since. The spec is checked against the catalog it names (${ds}); if it has issues nothing is written and they are returned, unless draft is true. Returns { version, issues }. To change part of a screen use edit_screen instead: it costs fewer tokens and can't drop nodes by accident.`,
+        inputSchema: {
+          name: z
+            .string()
+            .describe('File name: lowercase letters, digits and dashes, e.g. "invite-form"'),
+          spec: z.unknown().describe('The whole screen spec, in the format get_screen returns'),
+          version: z
+            .string()
+            .optional()
+            .describe('The version get_screen returned, to replace a screen. Leave out to create.'),
+          draft: draftField,
+        },
+        annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+      },
+      async (args) => result(await saveScreen(store, catalogs, args)),
+    );
+
+    target.registerTool(
+      'edit_screen',
+      {
+        title: 'Edit a screen',
+        description: `Changes part of a saved screen with edit commands, applied in order as one change. Commands: addNode { container: { region } or { nodeId, slot }, node, index? }, removeNode, shiftNode, moveNode, setProp (leave value out to remove the prop), setSlotText, addSlotText, setSlotItemText, removeSlotItem, setLayout, setName, and batch. Node ids may be left out of an added node: the result lists the ids it got (createdIds). Needs the version get_screen returned; refused with a conflict if the screen changed since. A command that can't apply (unknown node id, region or slot, bad index) stops the edit, names its step, and writes nothing. The result is checked against the screen's catalog (${ds}): with issues nothing is written and they are returned, unless draft is true. Returns { version, issues, createdIds? }.`,
+        inputSchema: {
+          name: z.string().describe('File name from list_screens, e.g. "login"'),
+          version: z.string().describe('The version get_screen returned'),
+          commands: z.array(commandSchema).min(1).describe('The edits, applied in order'),
+          draft: draftField,
+        },
+        annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+      },
+      async (args) => result(await editScreen(store, catalogs, args)),
+    );
+  }
 }
 
 function json(value: unknown): CallToolResult {

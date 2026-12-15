@@ -1,5 +1,6 @@
 import { createStore } from './screens.ts';
 import type { ScreensStore, Validator } from './store.ts';
+import { versionOf } from './version.ts';
 
 /**
  * A store kept in memory, with the same rules as the file store. For tests of the builder API and the
@@ -19,5 +20,6 @@ export function createMemoryStore(
       },
     },
     validate,
+    versionOf,
   );
 }

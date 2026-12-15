@@ -101,7 +101,11 @@ export function setUpBuilderEnvironment(options: RenderBuilderOptions) {
         body = undefined;
       }
     }
-    const response = await handleScreens(store, init?.method ?? 'GET', path, body);
+    const headers = new Headers(init?.headers);
+    const response = await handleScreens(store, init?.method ?? 'GET', path, body, {
+      ...(headers.has('if-match') && { ifMatch: headers.get('if-match') ?? '' }),
+      createOnly: headers.get('if-none-match') === '*',
+    });
     return new Response(JSON.stringify(response.body), { status: response.status });
   });
   vi.stubGlobal('confirm', () => true);

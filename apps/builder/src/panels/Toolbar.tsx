@@ -85,14 +85,16 @@ export function Toolbar() {
           Save
         </Button>
         <span
-          className="status min-w-0 max-w-40 shrink truncate text-xs leading-tight text-muted-foreground max-[1100px]:not-data-[error]:hidden data-[error]:text-danger"
+          className="status min-w-0 max-w-40 shrink truncate text-xs leading-tight text-muted-foreground max-[1100px]:not-data-[error]:hidden data-[conflict]:max-w-64 data-[conflict]:whitespace-normal data-[error]:text-danger"
           title={label.text}
           data-e2e="toolbar:status"
           data-error={label.error || undefined}
+          data-conflict={toolbar.changedOnDisk || undefined}
           data-dirty={dirty || undefined}
         >
           {label.text}
         </span>
+        {toolbar.changedOnDisk && <Button onClick={toolbar.reload}>Reload</Button>}
       </div>
     </header>
   );

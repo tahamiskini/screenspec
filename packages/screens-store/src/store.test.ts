@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { createFileStore } from './file-store.ts';
 import { createMemoryStore } from './memory-store.ts';
 import type { ScreensStore, Validator } from './store.ts';
+import { versionOf } from './version.ts';
 
 const spec: Spec = {
   specVersion: 1,
@@ -68,7 +69,10 @@ describe.each<[string, Setup]>([
     const saved = await store.save('login', spec);
     expect(saved).toEqual({
       ok: true,
-      value: { issues: [expect.objectContaining({ message: 'test issue' })] },
+      value: {
+        issues: [expect.objectContaining({ message: 'test issue' })],
+        version: expect.stringMatching(/^[0-9a-f]{16}$/),
+      },
     });
     const loaded = await store.load('login');
     expect(loaded.ok && loaded.value.spec).toEqual(spec);
@@ -86,6 +90,7 @@ describe.each<[string, Setup]>([
         layout: spec.layout,
         designSystem: spec.designSystem,
         issueCount: 1,
+        version: expect.stringMatching(/^[0-9a-f]{16}$/),
       },
       {
         name: 'signup',
@@ -93,6 +98,7 @@ describe.each<[string, Setup]>([
         layout: spec.layout,
         designSystem: spec.designSystem,
         issueCount: 0,
+        version: expect.stringMatching(/^[0-9a-f]{16}$/),
       },
     ]);
   });
@@ -130,6 +136,62 @@ describe.each<[string, Setup]>([
     expect(await store.list()).toEqual([]);
   });
 
+  it('gives the same version on save, load and list, and a new one when the screen changes', async () => {
+    const { store } = await setup();
+    const saved = await store.save('login', spec);
+    const version = saved.ok ? saved.value.version : undefined;
+    const loaded = await store.load('login');
+    expect(loaded.ok && loaded.value.version).toBe(version);
+    expect((await store.list())[0]?.version).toBe(version);
+
+    const changed = await store.save('login', { ...spec, name: 'Sign in' });
+    expect(changed.ok && changed.value.version).not.toBe(version);
+  });
+
+  it('replaces a screen only with the version it has now', async () => {
+    const { store } = await setup();
+    const first = await store.save('login', spec);
+    const v1 = first.ok ? first.value.version : '';
+    const second = await store.save('login', { ...spec, name: 'Two' }, { expectedVersion: v1 });
+    expect(second.ok).toBe(true);
+    const v2 = second.ok ? second.value.version : '';
+
+    const stale = await store.save('login', { ...spec, name: 'Three' }, { expectedVersion: v1 });
+    expect(stale).toEqual({
+      ok: false,
+      error: { code: 'conflict', message: expect.any(String), currentVersion: v2 },
+    });
+    const loaded = await store.load('login');
+    expect(loaded.ok && loaded.value.spec.name).toBe('Two');
+  });
+
+  it('refuses an expected version when the screen does not exist', async () => {
+    const { store } = await setup();
+    const saved = await store.save('login', spec, { expectedVersion: 'abc' });
+    expect(saved.ok || saved.error.code).toBe('conflict');
+    expect(await store.list()).toEqual([]);
+  });
+
+  it('creates only when createOnly and there is no screen', async () => {
+    const { store } = await setup();
+    expect((await store.save('login', spec, { createOnly: true })).ok).toBe(true);
+    const again = await store.save('login', { ...spec, name: 'Other' }, { createOnly: true });
+    expect(again.ok || again.error.code).toBe('conflict');
+    const loaded = await store.load('login');
+    expect(loaded.ok && loaded.value.spec.name).toBe('Login');
+  });
+
+  it('lets only one of two saves with the same version win', async () => {
+    const { store } = await setup();
+    const first = await store.save('login', spec);
+    const expectedVersion = first.ok ? first.value.version : '';
+    const results = await Promise.all([
+      store.save('login', { ...spec, name: 'A' }, { expectedVersion }),
+      store.save('login', { ...spec, name: 'B' }, { expectedVersion }),
+    ]);
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+  });
+
   it('saves with sorted keys, so files diff cleanly', async () => {
     const { store, raw } = await setup();
     await store.save('login', spec);
@@ -153,6 +215,18 @@ describe('file store', () => {
     expect(text.startsWith('{\n  "designSystem"')).toBe(true);
     expect(text.endsWith('}\n')).toBe(true);
     expect(await readdir(path.join(dir, 'screens'))).toEqual(['login.screen.json']);
+  });
+
+  it('gives the version of the file bytes, so a change made outside the store is seen', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'screens-'));
+    const store = createFileStore({ dir });
+    const saved = await store.save('login', spec);
+    const version = saved.ok ? saved.value.version : '';
+    expect(version).toBe(versionOf(await readFile(path.join(dir, 'login.screen.json'), 'utf8')));
+
+    await writeFile(path.join(dir, 'login.screen.json'), JSON.stringify({ ...spec, name: 'Hand' }));
+    const stale = await store.save('login', spec, { expectedVersion: version });
+    expect(stale.ok || stale.error.code).toBe('conflict');
   });
 
   it('ignores files that are not screens', async () => {

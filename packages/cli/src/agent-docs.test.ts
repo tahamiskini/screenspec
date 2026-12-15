@@ -30,6 +30,15 @@ describe('agentDocsBlock', () => {
     expect(block).not.toContain('\r');
   });
 
+  it('says writing is off, and how to turn it on', () => {
+    expect(block).toContain('--allow-writes');
+    for (const tool of ['edit_screen', 'save_screen']) {
+      expect(block).toContain(`\`${tool}\``);
+    }
+    // The command it tells people to run stays read-only.
+    expect(block).not.toMatch(/claude mcp add[^\n]*--allow-writes/);
+  });
+
   it('names every design system when there are several', () => {
     const several = agentDocsBlock({
       ...options,

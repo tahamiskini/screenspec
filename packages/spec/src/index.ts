@@ -3,6 +3,7 @@ import { IR_VERSION } from '@screen-builder/catalog';
 /** The catalog IR version this spec package was written against. */
 export const SUPPORTED_IR_VERSION = IR_VERSION;
 
+export { applyCommandChecked } from './apply-checked.ts';
 export type { StackGap } from './builtins.ts';
 export {
   BUILTIN_COMPONENTS,
@@ -28,6 +29,8 @@ export type { JsonSchema } from './export-schema.ts';
 export { toJsonSchema } from './export-schema.ts';
 export type { ImportTable } from './export-tsx.ts';
 export { toTsx } from './export-tsx.ts';
+export type { FilledIds } from './fill-ids.ts';
+export { fillNodeIds } from './fill-ids.ts';
 export type { IssueCode, SpecIssue } from './issues.ts';
 export type { Layout } from './layouts.ts';
 export { LAYOUTS, regionSpacing } from './layouts.ts';

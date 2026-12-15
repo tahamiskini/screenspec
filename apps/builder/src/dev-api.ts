@@ -6,17 +6,33 @@ export interface ApiResponse {
   readonly body: unknown;
 }
 
-const STATUS = { invalid_name: 400, not_found: 404, invalid_json: 422, invalid_shape: 422 };
+const STATUS = {
+  invalid_name: 400,
+  not_found: 404,
+  conflict: 409,
+  invalid_json: 422,
+  invalid_shape: 422,
+};
+
+/** What a PUT requires of the file on disk, from the `If-Match` and `If-None-Match: *` headers. */
+export interface SaveConditions {
+  /** The version the client loaded: the save is refused (409) when the file has another. */
+  readonly ifMatch?: string;
+  /** The save is refused (409) when the screen already exists. */
+  readonly createOnly?: boolean;
+}
 
 /**
  * Handles `/api/screens` requests (DESIGN.md §11). `path` is the part after `/api/screens`, e.g. "" or
- * "/login". `body` is the parsed JSON body of a PUT, or undefined when it was not valid JSON.
+ * "/login". `body` is the parsed JSON body of a PUT, or undefined when it was not valid JSON. A PUT without
+ * `conditions` overwrites.
  */
 export async function handleScreens(
   store: ScreensStore,
   method: string,
   path: string,
   body: unknown,
+  conditions: SaveConditions = {},
 ): Promise<ApiResponse> {
   const name = decodeURIComponent(path.replace(/^\/+/, '').replace(/\/+$/, ''));
   if (name === '') {
@@ -34,7 +50,10 @@ export async function handleScreens(
     if (body === undefined) {
       return { status: 400, body: { code: 'invalid_json', message: 'The body must be JSON.' } };
     }
-    const saved = await store.save(name, body);
+    const saved = await store.save(name, body, {
+      ...(conditions.ifMatch !== undefined && { expectedVersion: conditions.ifMatch }),
+      ...(conditions.createOnly && { createOnly: true }),
+    });
     return saved.ok
       ? { status: 200, body: saved.value }
       : { status: STATUS[saved.error.code], body: saved.error };

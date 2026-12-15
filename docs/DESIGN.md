@@ -571,9 +571,14 @@ Screens are files: `screens/<name>.screen.json`. The builder's Vite dev server g
 | `GET /api/screens/:name` | load                                                    |
 | `PUT /api/screens/:name` | validate, then save (issues are returned, not blocking) |
 
+`GET` returns each screen's `version` (see §13) and `PUT` returns the new one. A `PUT` can carry `If-Match: <version>`
+(replace only if the file still has it) or `If-None-Match: *` (create only); when the check fails the answer is `409`
+with code `conflict`. The builder sends the version it loaded, or `If-None-Match: *` for a screen it has never saved,
+so a save never overwrites a change made elsewhere (ADR 32).
+
 `screens-store` does the file work for both the middleware and the MCP server. Names must match
 `^[a-z0-9][a-z0-9-]{0,63}$`, so paths can't escape the folder. Files are written with stable key order and
-2-space indent, so git diffs stay readable. The builder never runs as a public server: there's no auth in v1.
+2-space indent, so git diffs stay readable, and atomically (a temporary file in the folder, then a rename). The builder never runs as a public server: there's no auth in v1.
 
 The folder is `screens/` unless the `SCREENS_DIR` environment variable names another one (the Playwright
 smoke test uses a temporary folder, so it never writes to `screens/`).
@@ -622,12 +627,36 @@ stdio transport: `screen-builder-mcp --catalogs catalogs --screens screens/`. `-
 | `list_components` | `{ designSystem? }`                                | name, category, one-line description and slot names (short, to save context)                                |
 | `get_component`   | `{ name, designSystem? }`                          | import and JSX element; props with types, allowed values and defaults; slots; containment; examples         |
 | `validate_spec`   | `{ spec }`                                         | `{ valid, issues: SpecIssue[] }`, checked against the catalog the spec names                                |
+| `save_screen`     | `{ name, spec, version?, draft? }`                 | `{ version, issues }`. Only with `--allow-writes`. Creates a screen, or replaces one whole                  |
+| `edit_screen`     | `{ name, version, commands, draft? }`              | `{ version, issues, createdIds? }`. Only with `--allow-writes`. Changes part of a screen with edit commands |
 
 The intended agent flow, stated in the tool descriptions: `list_screens` → `get_screen` → `get_component` for
 anything unfamiliar → write the code → `validate_spec` on anything changed. `designSystem` is a name (its newest loaded version) or `name@version`; it can be left out only when one design system is
 loaded, and otherwise the error lists the choices. A spec whose catalog isn't loaded gets one `designSystem` issue, not an
-error. Screens are read-only through MCP in
-v1. Contract tests run the server with an in-memory MCP client against fixture screens.
+error. Contract tests run the server with an in-memory MCP client against fixture screens.
+
+**Writing (ADR 32).** The server is read-only unless started with `--allow-writes`; without it `save_screen` and
+`edit_screen` aren't listed, so `tools/list` shows the five tools above and the instructions describe no write flow.
+With it, the instructions add the flow `get_screen` → `edit_screen` (or `save_screen` for a new screen) → fix the
+issues it returns.
+
+- **Versions.** `list_screens` and `get_screen` return each screen's `version`: the first 16 hex characters of the
+  SHA-256 of the file's bytes (the memory store hashes the text it would write, so tests see the same kind of stamp).
+  `edit_screen` always needs the version it read. `save_screen` without a `version` only creates and is refused when
+  the screen exists; with one it replaces the screen. If the file changed since, the write is refused with a `conflict`
+  error that carries the current version and tells the agent to call `get_screen` again. The check and the write run
+  one after the other inside the store, and the write is atomic.
+- **Edit commands.** `commands` is the `spec` package's `Command` list (`addNode`, `removeNode`, `shiftNode`,
+  `moveNode`, `setProp`, `setSlotText`, `addSlotText`, `setSlotItemText`, `removeSlotItem`, `batch`, `setLayout`,
+  `setName`), parsed with a Zod schema in `mcp-server` (`spec` has no Zod dependency) and applied in order as one
+  change. Unlike the builder's forgiving `applyCommand`, the server uses `applyCommandChecked`: a command that can't
+  apply (unknown node id, region or layout; a slot the component lacks, checked against the catalog; an index out of
+  range; a node moved into itself; an id already in use) stops the edit, the error names its index and type
+  (`command_failed`, `step`), and nothing is written. In `addNode`, node ids (nested children too) may be left out; the
+  server fills `n<number>` above the highest in use, and `createdIds` lists them in order.
+- **Issues and drafts.** After the change the spec is validated against the catalog it names. With issues and without
+  `draft: true`, nothing is written and the error (`has_issues`) returns them. With `draft: true` the screen is saved
+  and the issues come back in the result. Input that isn't a spec at all (`invalid_shape`) is always refused.
 
 `list_components` and `get_component` also describe the built-in `@stack` for every design system, and the server's
 instructions mention it in one line. `get_screen` as Markdown describes each stack in words, and as TSX writes it as a `div`

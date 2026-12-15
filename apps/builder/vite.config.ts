@@ -25,7 +25,14 @@ function screensApi(): Plugin {
       });
       server.middlewares.use('/api/screens', (req, res) => {
         readJson(req)
-          .then((body) => handleScreens(store, req.method ?? 'GET', req.url ?? '', body))
+          .then((body) =>
+            handleScreens(store, req.method ?? 'GET', req.url ?? '', body, {
+              ...(typeof req.headers['if-match'] === 'string' && {
+                ifMatch: req.headers['if-match'],
+              }),
+              createOnly: req.headers['if-none-match'] === '*',
+            }),
+          )
           .then(({ status, body }) => {
             res.statusCode = status;
             res.setHeader('content-type', 'application/json');

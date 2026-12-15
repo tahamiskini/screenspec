@@ -54,6 +54,8 @@ export function agentDocsBlock(options: AgentDocsOptions): string {
     '4. Implement the screen with the real components.',
     '5. `validate_spec` on any spec you changed.',
     '',
+    'The server only reads screens. To let an agent change them, add `--allow-writes` to the command above. That adds two tools: `edit_screen` changes part of a screen with edit commands, and `save_screen` creates a screen or replaces one whole. Both need the `version` that `get_screen` returned, refuse a screen with issues unless `draft` is true, and answer `conflict` when the screen changed since: read it again and redo the change.',
+    '',
     'Rules:',
     '',
     '- Use only the props and values `get_component` lists. Do not invent props or values.',

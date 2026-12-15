@@ -58,6 +58,41 @@ describe('screen-builder-mcp', () => {
     expect(err).toContain('screen-builder MCP: mantine 9.9.0');
   }, 15_000);
 
+  it('with --allow-writes lists the write tools, still writing only protocol messages to stdout', async () => {
+    const { out, err } = await run(
+      [
+        '--catalogs',
+        'catalogs',
+        '--screens',
+        mkdtempSync(path.join(tmpdir(), 'screens-')),
+        '--allow-writes',
+      ],
+      [
+        {
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'initialize',
+          params: {
+            protocolVersion: '2025-06-18',
+            capabilities: {},
+            clientInfo: { name: 'test', version: '0.0.0' },
+          },
+        },
+        { jsonrpc: '2.0', method: 'notifications/initialized' },
+        { jsonrpc: '2.0', id: 2, method: 'tools/list' },
+      ],
+    );
+
+    const lines = out.split('\n').filter(Boolean);
+    expect(lines.length).toBe(2);
+    for (const line of lines) {
+      expect(JSON.parse(line)).toMatchObject({ jsonrpc: '2.0' });
+    }
+    expect(out).toContain('"edit_screen"');
+    expect(out).toContain('"save_screen"');
+    expect(err).toContain('writes allowed');
+  }, 15_000);
+
   it('still starts with --catalog for one catalog', async () => {
     const { out, err } = await run(
       ['--catalog', 'catalogs/mantine@9.9.0', '--screens', 'screens'],

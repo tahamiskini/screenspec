@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createStore } from './screens.ts';
 import type { ScreensStore, Validator } from './store.ts';
+import { versionOf } from './version.ts';
 
 const SUFFIX = '.screen.json';
 
@@ -28,12 +30,13 @@ export function createFileStore({ dir, validate }: FileStoreOptions): ScreensSto
       async write(name, text) {
         await mkdir(dir, { recursive: true });
         // Write then rename, so a crash never leaves a half-written screen.
-        const temp = `${fileFor(name)}.${process.pid}.tmp`;
+        const temp = `${fileFor(name)}.${process.pid}.${randomUUID()}.tmp`;
         await writeFile(temp, text);
         await rename(temp, fileFor(name));
       },
     },
     validate,
+    versionOf,
   );
 }
 

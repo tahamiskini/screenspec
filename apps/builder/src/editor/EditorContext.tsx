@@ -13,6 +13,8 @@ export interface InitialScreen {
   /** The saved file name, or empty for a new screen. */
   readonly name: string;
   readonly spec: Spec;
+  /** The version of the saved file it was opened from; left out for a new screen. */
+  readonly version?: string;
 }
 
 /**
@@ -31,6 +33,7 @@ export function EditorProvider({
   const [store] = useState(() =>
     createEditorStore(initial.spec, {
       screenName: initial.name,
+      ...(initial.version !== undefined && { version: initial.version }),
       validate:
         'catalog' in designSystem ? (spec) => validate(spec, designSystem.catalog) : undefined,
     }),

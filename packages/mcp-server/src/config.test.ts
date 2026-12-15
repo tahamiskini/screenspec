@@ -6,15 +6,35 @@ describe('parseConfig', () => {
     [
       '--catalog',
       ['--catalog', 'catalogs/mantine@9.9.0', '--screens', 'screens'],
-      { catalogDir: '/repo/catalogs/mantine@9.9.0', screensDir: '/repo/screens' },
+      {
+        catalogDir: '/repo/catalogs/mantine@9.9.0',
+        screensDir: '/repo/screens',
+        allowWrites: false,
+      },
     ],
     [
       '--catalogs',
       ['--catalogs', 'catalogs', '--screens', 'screens'],
-      { catalogsDir: '/repo/catalogs', screensDir: '/repo/screens' },
+      { catalogsDir: '/repo/catalogs', screensDir: '/repo/screens', allowWrites: false },
     ],
   ])('resolves %s and the screens folder against the working directory', (_flag, argv, value) => {
     expect(parseConfig(argv, '/repo')).toEqual({ ok: true, value });
+  });
+
+  it('turns writes on with --allow-writes, and off without it', () => {
+    const argv = ['--catalogs', 'catalogs', '--screens', 'screens'];
+    const on = parseConfig([...argv, '--allow-writes'], '/repo');
+    expect(on.ok && on.value.allowWrites).toBe(true);
+    const off = parseConfig(argv, '/repo');
+    expect(off.ok && off.value.allowWrites).toBe(false);
+  });
+
+  it('refuses a value for --allow-writes', () => {
+    const parsed = parseConfig(
+      ['--catalogs', 'c', '--screens', 's', '--allow-writes=yes'],
+      '/repo',
+    );
+    expect(parsed.ok).toBe(false);
   });
 
   it.each([

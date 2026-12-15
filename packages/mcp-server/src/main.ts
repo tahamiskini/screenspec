@@ -18,7 +18,7 @@ if (!config.ok) {
   console.error(config.error);
   process.exit(2);
 }
-const { catalogsDir, catalogDir, screensDir } = config.value;
+const { catalogsDir, catalogDir, screensDir, allowWrites } = config.value;
 
 const catalogs: Catalog[] = [];
 if (catalogDir) {
@@ -49,7 +49,7 @@ const store = createFileStore({
   dir: screensDir,
   validate: createLookupValidator((id) => findCatalog(catalogs, id)),
 });
-await createServer({ catalogs, store }).connect(new StdioServerTransport());
+await createServer({ catalogs, store, allowWrites }).connect(new StdioServerTransport());
 console.error(
-  `screen-builder MCP: ${catalogs.map((c) => `${c.designSystem.name} ${c.designSystem.version}`).join(', ')}; screens in ${screensDir}`,
+  `screen-builder MCP: ${catalogs.map((c) => `${c.designSystem.name} ${c.designSystem.version}`).join(', ')}; screens in ${screensDir}${allowWrites ? ' (writes allowed)' : ''}`,
 );

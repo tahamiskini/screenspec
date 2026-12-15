@@ -10,6 +10,12 @@ export type Selection =
   | { readonly kind: 'region'; readonly name: string }
   | null;
 
+/** A screen file as the editor last saw it. */
+export interface LoadedFile {
+  readonly name: string;
+  readonly version: string;
+}
+
 export interface EditorState {
   readonly spec: Spec;
   /** Validation issues for `spec`, recomputed whenever it changes. */
@@ -23,6 +29,11 @@ export interface EditorState {
   readonly future: readonly Spec[];
   /** The spec as last saved, opened or created, to know about unsaved changes. */
   readonly savedSpec: Spec;
+  /**
+   * The file this editor last read or wrote: its name and version. The next save sends the version, so it
+   * can't overwrite a change made on disk since. Undefined for a screen never saved.
+   */
+  readonly loaded: LoadedFile | undefined;
   /** The field the last edit changed, and when, for undo merging. */
   readonly lastEdit: { readonly key: string; readonly at: number } | null;
 
@@ -32,8 +43,9 @@ export interface EditorState {
   redo(): void;
   select(selection: Selection): void;
   /** Replaces the screen, e.g. after opening a file or starting a new one. Clears history. */
-  open(screenName: string, spec: Spec): void;
-  markSaved(screenName: string): void;
+  open(screenName: string, spec: Spec, version?: string): void;
+  /** The current spec is now the file `screenName` at `version`. */
+  markSaved(screenName: string, version: string): void;
   setScreenName(screenName: string): void;
 }
 
@@ -42,6 +54,8 @@ export type EditorStore = ReturnType<typeof createEditorStore>;
 export interface EditorOptions {
   /** The saved file name the screen starts with. Empty (the default) for a screen never saved. */
   readonly screenName?: string;
+  /** The version of that saved file, when the screen was opened from one. */
+  readonly version?: string;
   /** Checks the spec after every change. */
   readonly validate?: (spec: Spec) => SpecIssue[];
   /** Injectable so tests control undo merging. */
@@ -51,7 +65,12 @@ export interface EditorOptions {
 /** One store per editor. */
 export function createEditorStore(
   spec: Spec,
-  { validate = () => [], now = Date.now, screenName: initialName = '' }: EditorOptions = {},
+  {
+    validate = () => [],
+    now = Date.now,
+    screenName: initialName = '',
+    version,
+  }: EditorOptions = {},
 ) {
   /** Every spec change goes through this, so issues never go stale. */
   const withSpec = (next: Spec) => {
@@ -72,6 +91,7 @@ export function createEditorStore(
     past: [],
     future: [],
     savedSpec: spec,
+    loaded: version === undefined ? undefined : { name: initialName, version },
     lastEdit: null,
 
     run(command) {
@@ -119,7 +139,7 @@ export function createEditorStore(
 
     select: (selection) => set({ selection }),
 
-    open: (screenName, opened) =>
+    open: (screenName, opened, version) =>
       set({
         ...withSpec(opened),
         screenName,
@@ -127,10 +147,12 @@ export function createEditorStore(
         past: [],
         future: [],
         savedSpec: opened,
+        loaded: version === undefined ? undefined : { name: screenName, version },
         lastEdit: null,
       }),
 
-    markSaved: (screenName) => set({ screenName, savedSpec: get().spec }),
+    markSaved: (screenName, version) =>
+      set({ screenName, savedSpec: get().spec, loaded: { name: screenName, version } }),
 
     setScreenName: (screenName) => set({ screenName }),
   }));

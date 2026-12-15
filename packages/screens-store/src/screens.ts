@@ -2,6 +2,7 @@ import { err, ok, type Result, stableStringify } from '@screen-builder/catalog';
 import { checkShape, type Spec } from '@screen-builder/spec';
 import {
   type SavedScreen,
+  type SaveOptions,
   SCREEN_NAME,
   type ScreenSummary,
   type ScreensStore,
@@ -17,8 +18,16 @@ export interface ScreenFiles {
   write(name: string, text: string): Promise<void>;
 }
 
-/** Builds a store with the shared rules (names, shape check, validation) on top of raw files. */
-export function createStore(files: ScreenFiles, validate: Validator = checkShape): ScreensStore {
+/** Builds a store with the shared rules (names, shape check, validation, versions) on top of raw files. */
+export function createStore(
+  files: ScreenFiles,
+  validate: Validator | undefined,
+  versionOf: (text: string) => string,
+): ScreensStore {
+  const check = validate ?? checkShape;
+  // Saves run one after another, so a version check and its write can't interleave with another save.
+  let queue: Promise<unknown> = Promise.resolve();
+
   const load: ScreensStore['load'] = async (name) => {
     const checked = checkName(name);
     if (!checked.ok) {
@@ -27,7 +36,7 @@ export function createStore(files: ScreenFiles, validate: Validator = checkShape
     const text = await files.read(name);
     return text === undefined
       ? err({ code: 'not_found', message: `There is no screen "${name}".` })
-      : parseScreen(name, text, validate);
+      : parseScreen(name, text, check, versionOf(text));
   };
 
   return {
@@ -46,29 +55,60 @@ export function createStore(files: ScreenFiles, validate: Validator = checkShape
             layout: spec.layout,
             designSystem: spec.designSystem,
             issueCount: issues.length,
+            version: loaded.value.version,
           });
         }
       }
       return summaries;
     },
 
-    async save(name, spec) {
-      const checked = checkName(name);
-      if (!checked.ok) {
-        return checked;
-      }
-      const shapeIssues = checkShape(spec);
-      if (shapeIssues.length > 0) {
-        return err({
-          code: 'invalid_shape',
-          message: 'This is not a screen spec.',
-          issues: shapeIssues,
-        });
-      }
-      await files.write(name, stableStringify(spec));
-      return ok({ issues: validate(spec) });
+    save(name, spec, options = {}) {
+      const run = queue.then(() => saveOne(name, spec, options));
+      queue = run.catch(() => undefined);
+      return run;
     },
   };
+
+  async function saveOne(
+    name: string,
+    spec: unknown,
+    { expectedVersion, createOnly }: SaveOptions,
+  ): ReturnType<ScreensStore['save']> {
+    const checked = checkName(name);
+    if (!checked.ok) {
+      return checked;
+    }
+    const shapeIssues = checkShape(spec);
+    if (shapeIssues.length > 0) {
+      return err({
+        code: 'invalid_shape',
+        message: 'This is not a screen spec.',
+        issues: shapeIssues,
+      });
+    }
+    const current = await files.read(name);
+    const currentVersion = current === undefined ? undefined : versionOf(current);
+    if (createOnly && currentVersion !== undefined) {
+      return err({
+        code: 'conflict',
+        message: `Screen "${name}" already exists.`,
+        currentVersion,
+      });
+    }
+    if (expectedVersion !== undefined && expectedVersion !== currentVersion) {
+      return err({
+        code: 'conflict',
+        message:
+          currentVersion === undefined
+            ? `Screen "${name}" no longer exists.`
+            : `Screen "${name}" changed since version ${expectedVersion} was read.`,
+        ...(currentVersion !== undefined && { currentVersion }),
+      });
+    }
+    const text = stableStringify(spec);
+    await files.write(name, text);
+    return ok({ issues: check(spec), version: versionOf(text) });
+  }
 }
 
 /** Checks a screen name. */
@@ -85,6 +125,7 @@ function parseScreen(
   name: string,
   text: string,
   validate: Validator,
+  version: string,
 ): Result<SavedScreen, StoreError> {
   let json: unknown;
   try {
@@ -103,5 +144,5 @@ function parseScreen(
       issues: shapeIssues,
     });
   }
-  return ok({ name, spec: json as Spec, issues: validate(json) });
+  return ok({ name, spec: json as Spec, version, issues: validate(json) });
 }

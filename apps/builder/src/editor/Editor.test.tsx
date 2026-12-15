@@ -3,6 +3,7 @@ import { findNode } from '@screen-builder/spec';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { canvasDocument, canvasFrame, canvasQueries } from '../testing/canvas-queries.ts';
+import { emptySpec } from '../testing/mantine.ts';
 import { renderBuilder } from '../testing/render-builder.tsx';
 
 afterEach(() => {
@@ -293,6 +294,87 @@ describe('save and reload', () => {
 
     await typeInto(builder, 'Text', 'Changed');
     expect(status()).toBe('Unsaved changes');
+  });
+});
+
+describe('a screen changed on disk', () => {
+  const saved = JSON.stringify({ ...emptySpec('Hello'), name: 'Hello' });
+
+  /** Opens the saved screen "hello", then edits its title text, so the editor has unsaved changes. */
+  async function openAndEdit(builder: Builder, edit = true) {
+    await builder.user.click(screen.getByRole('combobox', { name: 'Open a saved screen' }));
+    await builder.user.click(await screen.findByRole('option', { name: /^hello/ }));
+    await waitFor(() => expect(status()).toBe('Opened hello'));
+    if (edit) {
+      await addToMain(builder, 'Title');
+      await typeInto(builder, 'Text', 'Mine');
+    }
+  }
+
+  /** What an agent does over MCP: saves the file with a different spec. */
+  const agentSaves = (builder: Builder) =>
+    builder.store.save('hello', { ...emptySpec('Hello'), name: 'Agent' });
+
+  it('refuses to overwrite it on save, says so, and reloads on request', async () => {
+    const builder = renderBuilder({ files: { hello: saved } });
+    await openAndEdit(builder);
+    await agentSaves(builder);
+
+    await builder.user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(status()).toBe('This screen changed on disk. Reload it to see the latest version.'),
+    );
+    const onDisk = await builder.store.load('hello');
+    expect(onDisk.ok && onDisk.value.spec.name).toBe('Agent');
+    // The user's edit is still in the editor.
+    expect(canvas().getByRole('heading', { name: 'Mine' })).toBeTruthy();
+
+    await builder.user.click(await screen.findByRole('button', { name: 'Reload' }));
+    await waitFor(() => expect(status()).toBe('Reloaded hello'));
+    expect(canvas().queryByRole('heading', { name: 'Mine' })).toBeNull();
+    expect(builder.editor.getState().spec.name).toBe('Agent');
+    expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull();
+
+    // After the reload a save works again.
+    await addToMain(builder, 'Title');
+    await builder.user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(status()).toBe('Saved'));
+  });
+
+  it('shows a change made while the window was away, keeping unsaved edits', async () => {
+    const builder = renderBuilder({ files: { hello: saved } });
+    await openAndEdit(builder);
+    await agentSaves(builder);
+
+    // The window regains focus: TanStack Query refetches the screen.
+    window.dispatchEvent(new Event('visibilitychange'));
+    expect(await screen.findByRole('button', { name: 'Reload' })).toBeTruthy();
+    expect(status()).toBe('This screen changed on disk. Reload it to see the latest version.');
+    expect(canvas().getByRole('heading', { name: 'Mine' })).toBeTruthy();
+    expect(builder.editor.getState().spec.name).toBe('Hello');
+  });
+
+  it('does not warn about its own save', async () => {
+    const builder = renderBuilder({ files: { hello: saved } });
+    await openAndEdit(builder);
+    await builder.user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(status()).toBe('Saved'));
+    window.dispatchEvent(new Event('visibilitychange'));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull();
+    expect(status()).toBe('Saved');
+  });
+
+  it('does not overwrite another screen that has the name typed for a new one', async () => {
+    const builder = renderBuilder({ files: { hello: saved } });
+    await addToMain(builder, 'Title');
+    await typeInto(builder, 'Screen file name', 'hello');
+    await builder.user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(status()).toMatch(/already exists/));
+    const onDisk = await builder.store.load('hello');
+    expect(onDisk.ok && onDisk.value.spec.name).toBe('Hello');
+    expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull();
   });
 });
 

@@ -27,9 +27,18 @@ import { catalogId, type DesignSystemError, findCatalog } from './catalog-set.ts
 
 /** An expected problem with a tool call, written for the agent to fix in one try. */
 export interface ToolError {
-  readonly code: StoreError['code'] | DesignSystemError['code'] | 'unknown_component';
+  readonly code:
+    | StoreError['code']
+    | DesignSystemError['code']
+    | 'unknown_component'
+    | 'has_issues'
+    | 'command_failed';
   readonly message: string;
   readonly issues?: readonly SpecIssue[];
+  /** For `conflict`: the version on disk now. */
+  readonly currentVersion?: string;
+  /** For `command_failed`: the index of the command that can't be applied. */
+  readonly step?: number;
 }
 
 /** One line per component: enough to choose, short to save context. */

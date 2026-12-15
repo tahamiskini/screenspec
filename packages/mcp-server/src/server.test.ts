@@ -59,19 +59,21 @@ const spaced: Spec = {
 interface ConnectOptions {
   readonly catalogs?: readonly Catalog[];
   readonly files?: Record<string, string>;
+  readonly allowWrites?: boolean;
 }
 
 /** A server over the given catalogs (default: Mantine) and screens, with a client connected to it. */
 async function connect({
   catalogs = [catalog],
   files = { login: JSON.stringify(login), draft: JSON.stringify(draft) },
+  allowWrites = false,
 }: ConnectOptions = {}) {
   const store = createMemoryStore(
     files,
     createLookupValidator((id) => findCatalog(catalogs, id)),
   );
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
-  await createServer({ catalogs, store }).connect(serverSide);
+  await createServer({ catalogs, store, allowWrites }).connect(serverSide);
   const client = new Client({ name: 'test', version: '0.0.0' });
   await client.connect(clientSide);
   const call = async (name: string, args: Record<string, unknown> = {}) => {
@@ -84,7 +86,7 @@ async function connect({
     const [first] = result.content as { type: string; text: string }[];
     return first?.text ?? '';
   };
-  return { client, call, callText };
+  return { client, call, callText, store };
 }
 
 describe('MCP server', () => {
@@ -100,6 +102,15 @@ describe('MCP server', () => {
     ]);
     expect(tools.every((tool) => tool.annotations?.readOnlyHint)).toBe(true);
     expect(client.getInstructions()).toContain('list_screens → get_screen');
+    expect(client.getInstructions()).not.toContain('edit_screen');
+  });
+
+  it("returns each screen's version in list_screens and get_screen", async () => {
+    const { call } = await connect();
+    const { data: list } = await call('list_screens');
+    const { data: screen } = await call('get_screen', { name: 'login' });
+    expect(list[1].version).toBe(screen.version);
+    expect(screen.version).toMatch(/^[0-9a-f]{16}$/);
   });
 
   it('lists screens with title, layout and issue count', async () => {
@@ -126,6 +137,7 @@ describe('MCP server', () => {
     expect((await call('get_screen', { name: 'login' })).data).toEqual({
       name: 'login',
       spec: login,
+      version: expect.stringMatching(/^[0-9a-f]{16}$/),
       issues: [],
     });
     const { data } = await call('get_screen', { name: 'draft' });
@@ -443,5 +455,290 @@ describe('MCP server with a single catalog', () => {
         message: expect.stringContaining('Loaded: mantine@9.9.0'),
       }),
     ]);
+  });
+});
+
+describe('MCP server with --allow-writes', () => {
+  const connectWriting = (options: ConnectOptions = {}) =>
+    connect({ ...options, allowWrites: true });
+
+  /** The version `get_screen` reports now. */
+  const versionOf = async (call: Awaited<ReturnType<typeof connect>>['call'], name = 'login') =>
+    (await call('get_screen', { name })).data.version as string;
+
+  const setProp = (value: string) => ({
+    type: 'setProp',
+    nodeId: 'n3',
+    prop: 'variant',
+    value,
+  });
+
+  it('offers the two write tools besides the five read-only ones, and describes the write flow', async () => {
+    const { client } = await connectWriting();
+    const { tools } = await client.listTools();
+    expect(tools.map((tool) => tool.name).sort()).toEqual([
+      'edit_screen',
+      'get_component',
+      'get_screen',
+      'list_components',
+      'list_screens',
+      'save_screen',
+      'validate_spec',
+    ]);
+    expect(
+      tools.filter((tool) => !tool.annotations?.readOnlyHint).map((tool) => tool.name),
+    ).toEqual(['save_screen', 'edit_screen']);
+    expect(client.getInstructions()).toContain('get_screen, then edit_screen');
+  });
+
+  it('lists no write tool without the flag', async () => {
+    const { client, call } = await connect();
+    const { tools } = await client.listTools();
+    expect(tools.map((tool) => tool.name)).not.toContain('save_screen');
+    expect(tools.map((tool) => tool.name)).not.toContain('edit_screen');
+    const refused = await client.callTool({ name: 'save_screen', arguments: {} });
+    expect(refused.isError).toBe(true);
+    expect((await call('list_screens')).data).toHaveLength(2);
+  });
+
+  it('creates a screen, and refuses to create it again', async () => {
+    const { call, store } = await connectWriting();
+    const created = await call('save_screen', {
+      name: 'signup',
+      spec: { ...login, name: 'Signup' },
+    });
+    expect(created).toEqual({
+      isError: false,
+      data: { version: expect.stringMatching(/^[0-9a-f]{16}$/), issues: [] },
+    });
+    expect(await versionOf(call, 'signup')).toBe(created.data.version);
+
+    const again = await call('save_screen', { name: 'signup', spec: login });
+    expect(again.isError).toBe(true);
+    expect(again.data.code).toBe('conflict');
+    expect(again.data.message).toContain('get_screen');
+    const loaded = await store.load('signup');
+    expect(loaded.ok && loaded.value.spec.name).toBe('Signup');
+  });
+
+  it('replaces a screen with its current version and refuses a stale one', async () => {
+    const { call } = await connectWriting();
+    const v1 = await versionOf(call);
+    const replaced = await call('save_screen', {
+      name: 'login',
+      spec: { ...login, name: 'Login 2' },
+      version: v1,
+    });
+    expect(replaced.isError).toBe(false);
+    expect(replaced.data.version).not.toBe(v1);
+
+    const stale = await call('save_screen', {
+      name: 'login',
+      spec: { ...login, name: 'Login 3' },
+      version: v1,
+    });
+    expect(stale.isError).toBe(true);
+    expect(stale.data).toMatchObject({ code: 'conflict', currentVersion: replaced.data.version });
+    expect((await call('get_screen', { name: 'login' })).data.spec.name).toBe('Login 2');
+  });
+
+  it('refuses a name that is not a file name, and a body that is not a spec', async () => {
+    const { call, store } = await connectWriting();
+    expect((await call('save_screen', { name: '../x', spec: login })).data.code).toBe(
+      'invalid_name',
+    );
+    const notSpec = await call('save_screen', { name: 'x', spec: { hello: 1 }, draft: true });
+    expect(notSpec.isError).toBe(true);
+    expect(notSpec.data.code).toBe('invalid_shape');
+    expect(await store.list()).toHaveLength(2);
+  });
+
+  it('applies several commands in order as one change', async () => {
+    const { call } = await connectWriting();
+    const edited = await call('edit_screen', {
+      name: 'login',
+      version: await versionOf(call),
+      commands: [
+        setProp('outline'),
+        { type: 'setSlotText', nodeId: 'n3', slot: 'children', text: 'Log in' },
+        { type: 'setName', name: 'Log in' },
+        { type: 'removeNode', nodeId: 'n1' },
+      ],
+    });
+    expect(edited).toEqual({
+      isError: false,
+      data: { version: expect.any(String), issues: [] },
+    });
+    const { data } = await call('get_screen', { name: 'login' });
+    expect(data.version).toBe(edited.data.version);
+    expect(data.spec.name).toBe('Log in');
+    expect(data.spec.regions.header).toEqual([]);
+    expect(data.spec.regions.main[0].slots.children[0]).toEqual({
+      id: 'n3',
+      component: 'Button',
+      props: { variant: 'outline' },
+      slots: { children: ['Log in'] },
+    });
+  });
+
+  it('stops at a command that can not apply, names it, and writes nothing', async () => {
+    const { call } = await connectWriting();
+    const version = await versionOf(call);
+    const before = (await call('get_screen', { name: 'login' })).data;
+    const failed = await call('edit_screen', {
+      name: 'login',
+      version,
+      commands: [setProp('outline'), { type: 'setProp', nodeId: 'nope', prop: 'a', value: 1 }],
+    });
+    expect(failed.isError).toBe(true);
+    expect(failed.data).toMatchObject({ code: 'command_failed', step: 1 });
+    expect(failed.data.message).toContain('Command 1 (setProp)');
+    expect(failed.data.message).toContain('no node with id "nope"');
+    expect((await call('get_screen', { name: 'login' })).data).toEqual(before);
+  });
+
+  it.each<[string, Record<string, unknown>, string]>([
+    [
+      'a slot the component lacks',
+      { type: 'addNode', container: { nodeId: 'n3', slot: 'nope' }, node: { component: 'Title' } },
+      'no slot "nope"',
+    ],
+    [
+      'an unknown region',
+      { type: 'addNode', container: { region: 'nope' }, node: { component: 'Title' } },
+      'no region "nope"',
+    ],
+    [
+      'a bad index',
+      { type: 'addNode', container: { region: 'main' }, node: { component: 'Title' }, index: 9 },
+      'out of range',
+    ],
+  ])('refuses %s', async (_case, command, message) => {
+    const { call } = await connectWriting();
+    const failed = await call('edit_screen', {
+      name: 'login',
+      version: await versionOf(call),
+      commands: [command],
+    });
+    expect(failed.data).toMatchObject({ code: 'command_failed', step: 0 });
+    expect(failed.data.message).toContain(message);
+  });
+
+  it('refuses a stale version, telling the agent to read the screen again', async () => {
+    const { call } = await connectWriting();
+    const stale = await versionOf(call);
+    await call('edit_screen', { name: 'login', version: stale, commands: [setProp('outline')] });
+    const refused = await call('edit_screen', {
+      name: 'login',
+      version: stale,
+      commands: [setProp('light')],
+    });
+    expect(refused.isError).toBe(true);
+    expect(refused.data).toMatchObject({ code: 'conflict', currentVersion: await versionOf(call) });
+    expect(refused.data.message).toContain('Call get_screen again');
+  });
+
+  it('refuses malformed commands before touching the screen', async () => {
+    const { client, call } = await connectWriting();
+    const version = await versionOf(call);
+    for (const commands of [[], [{ type: 'explode' }], [{ type: 'removeNode' }]]) {
+      const result = await client.callTool({
+        name: 'edit_screen',
+        arguments: { name: 'login', version, commands },
+      });
+      expect(result.isError).toBe(true);
+    }
+    expect(await versionOf(call)).toBe(version);
+  });
+
+  it('refuses an edit that leaves issues and returns them, unless it is a draft', async () => {
+    const { call } = await connectWriting();
+    const version = await versionOf(call);
+    const refused = await call('edit_screen', {
+      name: 'login',
+      version,
+      commands: [setProp('neon')],
+    });
+    expect(refused.isError).toBe(true);
+    expect(refused.data.code).toBe('has_issues');
+    expect(refused.data.issues).toEqual([expect.objectContaining({ code: 'invalid_value' })]);
+    expect(await versionOf(call)).toBe(version);
+
+    const saved = await call('edit_screen', {
+      name: 'login',
+      version,
+      commands: [setProp('neon')],
+      draft: true,
+    });
+    expect(saved.isError).toBe(false);
+    expect(saved.data.issues).toEqual([expect.objectContaining({ code: 'invalid_value' })]);
+    expect(await versionOf(call)).toBe(saved.data.version);
+    expect((await call('get_screen', { name: 'login' })).data.issues).toHaveLength(1);
+  });
+
+  it('refuses a whole screen with issues unless it is a draft', async () => {
+    const { call } = await connectWriting();
+    const refused = await call('save_screen', { name: 'broken', spec: draft });
+    expect(refused.isError).toBe(true);
+    expect(refused.data.code).toBe('has_issues');
+    expect((await call('list_screens')).data.map((s: { name: string }) => s.name)).not.toContain(
+      'broken',
+    );
+
+    const saved = await call('save_screen', { name: 'broken', spec: draft, draft: true });
+    expect(saved.isError).toBe(false);
+    expect(saved.data.issues).toHaveLength(1);
+  });
+
+  it('gives added nodes without an id fresh ids, nested ones too, and lists them', async () => {
+    const { call } = await connectWriting();
+    const edited = await call('edit_screen', {
+      name: 'login',
+      version: await versionOf(call),
+      commands: [
+        {
+          type: 'addNode',
+          container: { nodeId: 'n2', slot: 'children' },
+          node: {
+            component: 'Card',
+            slots: { children: [{ component: 'Button', slots: { children: ['Cancel'] } }] },
+          },
+        },
+        {
+          type: 'addNode',
+          container: { region: 'main' },
+          node: { component: 'Title', slots: { children: ['Hi'] } },
+        },
+      ],
+    });
+    expect(edited.data).toMatchObject({ createdIds: ['n4', 'n5', 'n6'], issues: [] });
+    const { data } = await call('get_screen', { name: 'login' });
+    const card = data.spec.regions.main[0].slots.children[1];
+    expect(card).toMatchObject({ id: 'n4', slots: { children: [{ id: 'n5' }] } });
+    expect(data.spec.regions.main[1].id).toBe('n6');
+  });
+
+  it('refuses an edit of a screen whose catalog is not loaded, with a designSystem issue', async () => {
+    const { call } = await connectWriting({
+      files: { home: JSON.stringify(acmeSpec) },
+    });
+    const refused = await call('edit_screen', {
+      name: 'home',
+      version: await versionOf(call, 'home'),
+      commands: [{ type: 'setName', name: 'Other' }],
+    });
+    expect(refused.data.code).toBe('has_issues');
+    expect(refused.data.issues[0].path).toBe('designSystem');
+  });
+
+  it('reports a missing screen with the names that exist', async () => {
+    const { call } = await connectWriting();
+    const missing = await call('edit_screen', {
+      name: 'logn',
+      version: 'abc',
+      commands: [{ type: 'setName', name: 'x' }],
+    });
+    expect(missing.isError).toBe(true);
+    expect(missing.data.message).toContain('Did you mean "login"?');
   });
 });

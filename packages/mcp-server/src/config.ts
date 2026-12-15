@@ -4,7 +4,7 @@ import { err, ok, type Result } from '@screen-builder/catalog';
 import { z } from 'zod';
 
 export const USAGE =
-  'Usage: screen-builder-mcp --catalogs <catalogs> --screens <screens>\n   or: screen-builder-mcp --catalog <catalogs/mantine@9.9.0> --screens <screens>';
+  'Usage: screen-builder-mcp --catalogs <catalogs> --screens <screens> [--allow-writes]\n   or: screen-builder-mcp --catalog <catalogs/mantine@9.9.0> --screens <screens> [--allow-writes]';
 
 /** Where the server reads from. All paths are absolute. */
 export interface Config {
@@ -14,6 +14,8 @@ export interface Config {
   readonly catalogDir?: string;
   /** The folder holding `<name>.screen.json` files. */
   readonly screensDir: string;
+  /** `--allow-writes`: also offer `save_screen` and `edit_screen`. Off by default. */
+  readonly allowWrites: boolean;
 }
 
 const Args = z
@@ -21,6 +23,7 @@ const Args = z
     catalogs: z.string().min(1, '--catalogs needs a folder').optional(),
     catalog: z.string().min(1, '--catalog needs a folder').optional(),
     screens: z.string({ error: '--screens is required' }).min(1, '--screens is required'),
+    'allow-writes': z.boolean().default(false),
   })
   .refine((args) => args.catalogs !== undefined || args.catalog !== undefined, {
     message: '--catalogs (or --catalog) is required',
@@ -39,6 +42,7 @@ export function parseConfig(argv: readonly string[], cwd: string): Result<Config
         catalogs: { type: 'string' },
         catalog: { type: 'string' },
         screens: { type: 'string' },
+        'allow-writes': { type: 'boolean' },
       },
     }));
   } catch (error) {
@@ -48,10 +52,11 @@ export function parseConfig(argv: readonly string[], cwd: string): Result<Config
   if (!parsed.success) {
     return err(`${parsed.error.issues.map((issue) => issue.message).join('; ')}\n${USAGE}`);
   }
-  const { catalogs, catalog, screens } = parsed.data;
+  const { catalogs, catalog, screens, 'allow-writes': allowWrites } = parsed.data;
   return ok({
     ...(catalogs !== undefined ? { catalogsDir: path.resolve(cwd, catalogs) } : {}),
     ...(catalog !== undefined ? { catalogDir: path.resolve(cwd, catalog) } : {}),
     screensDir: path.resolve(cwd, screens),
+    allowWrites,
   });
 }

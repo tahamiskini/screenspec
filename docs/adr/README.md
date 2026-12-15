@@ -39,3 +39,4 @@ and describe what revision 1 decided under "Alternatives considered".
 | 29  | [The builder's panels use shadcn/ui on Tailwind](0029-panels-on-shadcn.md)                             | new     |
 | 30  | [Spacing in screens](0030-spacing-in-screens.md)                                                       | new     |
 | 31  | [The accuracy harness](0031-accuracy-harness.md)                                                       | new     |
+| 32  | [Agents write screens over MCP](0032-writing-screens-over-mcp.md)                                      | new     |
