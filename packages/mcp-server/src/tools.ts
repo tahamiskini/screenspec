@@ -70,7 +70,7 @@ export interface ComponentDetails {
 
 const BUILTIN_IMPORT = 'Nothing to import: it is built in, and the same in every design system.';
 const BUILTIN_ELEMENT =
-  "Your design system's own flex layout, with the exact pixel gap: Mantine Stack (column) or Group (row), a div with Tailwind flex and gap classes in shadcn/ui, or else a div with display: flex and gap. justify and grow are written as that design system's own props or classes, or as justifyContent and an equal-share wrapper around each child.";
+  "Your design system's own flex layout, with the exact pixel gap, never the design system's size names (Mantine's sm is 12px, not 8px): Mantine Stack (column) or Group (row), a div with Tailwind flex and gap classes in shadcn/ui, or else a div with display: flex and gap. justify and grow are written as that design system's own props or classes, or as justifyContent and an equal-share wrapper around each child. A row stays on one line unless the stack wraps: write Mantine's Group with wrap=\"nowrap\", since it wraps by default.";
 
 export async function listScreens(store: ScreensStore): Promise<ScreenSummary[]> {
   return store.list();

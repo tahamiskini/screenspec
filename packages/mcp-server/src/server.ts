@@ -26,7 +26,7 @@ const FLOW =
   'Flow: list_screens → get_screen → get_component for anything unfamiliar → write the code → validate_spec on any spec you changed.';
 
 const STACKS =
-  'A component named @stack is a built-in spacing container in every design system (e.g. a vertical stack, 16px gap): get_component describes it.';
+  'A component named @stack is a built-in spacing container in every design system (e.g. a vertical stack, 16px gap): get_component describes it. Keep its gap as the exact pixel number (Mantine: gap={8}, not gap="sm": the design system\'s size names are other sizes), and keep a row on one line unless the stack says it wraps (Mantine: wrap="nowrap" on Group, which wraps by default).';
 
 /** The MCP server with its five read-only tools. Transport-free, so tests can use an in-memory client. */
 export function createServer({ catalogs, store, version = '0.0.0' }: ServerOptions): McpServer {
@@ -63,7 +63,7 @@ export function createServer({ catalogs, store, version = '0.0.0' }: ServerOptio
     'get_screen',
     {
       title: 'Get a screen',
-      description: `Returns one saved screen, plus any issues it has. As JSON (the default) the spec is a tree of components of the design system the spec names (${ds}): regions of the layout hold nodes, and each node has a component, props and slots (text or child nodes). As Markdown it is the same tree as a short nested list, easier to read, and it describes each @stack in words ("a vertical stack, 16px gap"). As TSX it is a starting React component with the real imports and the layout as a CSS grid; events, data and routing are left to connect. Implement it with these exact components and props.`,
+      description: `Returns one saved screen, plus any issues it has. As JSON (the default) the spec is a tree of components of the design system the spec names (${ds}): regions of the layout hold nodes, and each node has a component, props and slots (text or child nodes). As Markdown it is the same tree as a short nested list, easier to read, and it describes each @stack in words ("a vertical stack, 16px gap"). As TSX it is a starting React component with the real imports and the layout as a CSS grid; events, data and routing are left to connect. Implement it with these exact components and props, and keep the TSX's spacing values (pixel gaps, wrap, align) as they are.`,
       inputSchema: {
         name: z.string().describe('File name from list_screens, e.g. "login"'),
         format: z
