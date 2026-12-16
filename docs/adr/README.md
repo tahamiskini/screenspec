@@ -41,3 +41,5 @@ and describe what revision 1 decided under "Alternatives considered".
 | 31  | [The accuracy harness](0031-accuracy-harness.md)                                                       | new     |
 | 32  | [Agents write screens over MCP](0032-writing-screens-over-mcp.md)                                      | new     |
 | 33  | [A screen preview as an MCP App](0033-screen-preview-as-an-mcp-app.md)                                 | new     |
+| 34  | [Adding a design system through a wizard](0034-adding-a-design-system-through-a-wizard.md)             | proposed |
+| 35  | [A visual check of built screens](0035-visual-check-of-built-screens.md)                               | proposed |
