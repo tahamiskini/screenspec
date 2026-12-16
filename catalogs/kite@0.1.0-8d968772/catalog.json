@@ -1,0 +1,164 @@
+{
+  "components": {
+    "Avatar": {
+      "category": "Data display",
+      "examples": [],
+      "importKind": "default",
+      "module": "kite-ui/avatar",
+      "name": "Avatar",
+      "origin": {
+        "file": "avatar.tsx",
+        "symbol": "Avatar"
+      },
+      "props": {
+        "name": {
+          "description": "The person's name: shown as initials when there is no picture.",
+          "origin": {
+            "declaredIn": "AvatarProps",
+            "inherited": false
+          },
+          "required": true,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "size": {
+          "description": "The avatar's diameter.",
+          "origin": {
+            "declaredIn": "AvatarProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
+          }
+        },
+        "src": {
+          "description": "The address of the picture.",
+          "origin": {
+            "declaredIn": "AvatarProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        }
+      },
+      "slots": {}
+    },
+    "Button": {
+      "category": "Inputs",
+      "examples": [],
+      "module": "kite-ui",
+      "name": "Button",
+      "origin": {
+        "file": "button.tsx",
+        "symbol": "Button"
+      },
+      "props": {
+        "disabled": {
+          "description": "Stops the button from being pressed.",
+          "origin": {
+            "declaredIn": "ButtonProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "size": {
+          "description": "The button's height and padding.",
+          "origin": {
+            "declaredIn": "ButtonProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "sm",
+              "md"
+            ]
+          }
+        },
+        "variant": {
+          "description": "How prominent the button is.",
+          "origin": {
+            "declaredIn": "ButtonProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "solid",
+              "outline"
+            ]
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "text",
+          "description": "The button's label.",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "Card": {
+      "category": "Layout",
+      "examples": [],
+      "module": "kite-ui",
+      "name": "Card",
+      "origin": {
+        "file": "card.tsx",
+        "symbol": "Card"
+      },
+      "props": {
+        "padding": {
+          "description": "The space between the card's edge and its content.",
+          "origin": {
+            "declaredIn": "CardProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "sm",
+              "md",
+              "none"
+            ]
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "description": "The card's content.",
+          "multiple": true,
+          "required": false
+        }
+      }
+    }
+  },
+  "designSystem": {
+    "name": "kite",
+    "source": "folder:../../fixtures/kite-ui",
+    "version": "0.1.0-8d968772"
+  },
+  "irVersion": 3,
+  "types": {}
+}

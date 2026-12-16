@@ -1,0 +1,78 @@
+.kite-theme {
+  --kite-accent: #5f3dc4;
+  font-family: system-ui, sans-serif;
+  color: #212529;
+}
+
+.kite-button {
+  border: 1px solid var(--kite-accent);
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+}
+.kite-button-solid {
+  background: var(--kite-accent);
+  color: #fff;
+}
+.kite-button-outline {
+  background: transparent;
+  color: var(--kite-accent);
+}
+.kite-button-sm {
+  padding: 2px 10px;
+  font-size: 13px;
+}
+.kite-button-md {
+  padding: 6px 16px;
+  font-size: 15px;
+}
+.kite-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.kite-card {
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  background: #fff;
+}
+.kite-card-none {
+  padding: 0;
+}
+.kite-card-sm {
+  padding: 8px;
+}
+.kite-card-md {
+  padding: 16px;
+}
+
+.kite-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--kite-accent);
+  color: #fff;
+  font-weight: 600;
+}
+.kite-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.kite-avatar-sm {
+  width: 24px;
+  height: 24px;
+  font-size: 10px;
+}
+.kite-avatar-md {
+  width: 40px;
+  height: 40px;
+  font-size: 15px;
+}
+.kite-avatar-lg {
+  width: 64px;
+  height: 64px;
+  font-size: 22px;
+}

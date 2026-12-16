@@ -32,7 +32,7 @@ px), device scale 1, animations off, after fonts load:
 the share of pixels that differ (ignoring anti-aliasing, with `pixelmatch`), the differing regions as boxes
 (nearby differing pixels grouped), a diff image and a side-by-side image. A screen passes below a threshold
 (starting at 1% of pixels, tuned on the example screens). Different heights count as a difference, not an
-error. Regions let a person see *where* without reading a percentage.
+error. Regions let a person see _where_ without reading a percentage.
 
 **3. A new edge package, `packages/screenshot`.** It owns the browser (Playwright), loading the preview file
 and the comparison. It depends on `catalog` and `spec` only for types. The pure comparison sits in its own

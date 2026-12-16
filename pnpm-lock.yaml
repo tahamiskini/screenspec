@@ -290,6 +290,51 @@ importers:
         specifier: 8.4.2
         version: 8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)
 
+  design-systems/kite:
+    dependencies:
+      '@screen-builder/adapter-generic':
+        specifier: workspace:*
+        version: link:../../packages/adapter-generic
+      '@screen-builder/catalog':
+        specifier: workspace:*
+        version: link:../../packages/catalog
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+      kite-ui:
+        specifier: link:../../fixtures/kite-ui
+        version: link:../../fixtures/kite-ui
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+
+  fixtures/kite-ui:
+    devDependencies:
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+
+  packages/adapter-generic:
+    dependencies:
+      '@screen-builder/catalog':
+        specifier: workspace:*
+        version: link:../catalog
+      '@screen-builder/extract-ts':
+        specifier: workspace:*
+        version: link:../extract-ts
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+
   packages/adapter-mantine:
     dependencies:
       '@mantine/core':
@@ -313,6 +358,10 @@ importers:
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@screen-builder/check-kit':
+        specifier: workspace:*
+        version: link:../check-kit
 
   packages/adapter-shadcn:
     dependencies:
@@ -346,11 +395,34 @@ importers:
       tailwindcss:
         specifier: 4.3.4
         version: 4.3.4
+    devDependencies:
+      '@screen-builder/check-kit':
+        specifier: workspace:*
+        version: link:../check-kit
 
   packages/catalog: {}
 
+  packages/check-kit:
+    dependencies:
+      '@screen-builder/catalog':
+        specifier: workspace:*
+        version: link:../catalog
+      '@screen-builder/spec':
+        specifier: workspace:*
+        version: link:../spec
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+    devDependencies:
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+
   packages/cli:
     dependencies:
+      '@screen-builder/adapter-generic':
+        specifier: workspace:*
+        version: link:../adapter-generic
       '@screen-builder/adapter-mantine':
         specifier: workspace:*
         version: link:../adapter-mantine
@@ -360,6 +432,9 @@ importers:
       '@screen-builder/catalog':
         specifier: workspace:*
         version: link:../catalog
+      '@screen-builder/check-kit':
+        specifier: workspace:*
+        version: link:../check-kit
       '@screen-builder/extract-ts':
         specifier: workspace:*
         version: link:../extract-ts

@@ -1,6 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
   "include": [
+    "design-system-folders.ts",
+    "design-system-folders.test.ts",
     "src",
     "e2e",
     "vite.config.ts",

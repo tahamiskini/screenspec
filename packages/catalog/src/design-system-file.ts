@@ -1,0 +1,107 @@
+import type { StarterContent } from './component-map.ts';
+import type { ComponentOverride } from './curation.ts';
+import type { Literal } from './ir.ts';
+
+/**
+ * The contents of `design-systems/<name>/design-system.json`: everything a person decides when adding a
+ * design system, as data (ADR 34). The folder name is the design system's name.
+ */
+export interface DesignSystemFile {
+  /** Where the component library comes from. */
+  readonly source: FolderSource | NpmSource;
+  /** The components designers get, in display order. */
+  readonly components: readonly ComponentEntry[];
+  /** Which props are editable, and the per-component exceptions. */
+  readonly curation: CurationFile;
+  /** The provider and styles the canvas needs. Absent when the library needs neither. */
+  readonly theme?: ThemeFile;
+  /** How the built-in `@stack` is written. */
+  readonly spacing: SpacingFile;
+}
+
+/** A library in a local folder. */
+export interface FolderSource {
+  readonly kind: 'folder';
+  /** Relative to the design-system folder, or absolute. */
+  readonly path: string;
+}
+
+/** A library installed from npm at an exact version. */
+export interface NpmSource {
+  readonly kind: 'npm';
+  readonly package: string;
+  readonly version: string;
+}
+
+/** How a component is imported. `from` defaults to the library's package name. */
+export interface ImportSpec {
+  readonly from?: string;
+  /** The export name, or the local name for a default import. */
+  readonly name: string;
+  /** `Section` for `Card.Section`. */
+  readonly member?: string;
+  /** Absent means `named`. */
+  readonly kind?: 'named' | 'default';
+}
+
+/** One component of the library that designers can use. */
+export interface ComponentEntry {
+  /** The catalog name, e.g. `Button` or `CardSection`. */
+  readonly name: string;
+  readonly import: ImportSpec;
+  /** Group shown in the builder. */
+  readonly category?: string;
+  /** Whether the component flows inline (a button) rather than taking a full row. */
+  readonly inline?: boolean;
+  /**
+   * Sample props and text for the component list. `false` for a component that only makes sense inside
+   * another one. These only decide how the list looks; which props are editable is the curation's job.
+   */
+  readonly preview?:
+    | { readonly props?: Readonly<Record<string, Literal>>; readonly text?: string }
+    | false;
+  /**
+   * Names of other entries that only make sense inside this one. They get `preview: false` and are allowed
+   * only inside this component, unless the curation overrides say otherwise.
+   */
+  readonly parts?: readonly string[];
+  /** What a newly added component starts with. */
+  readonly starter?: StarterContent;
+}
+
+/** A `Curation` without the component list, which is {@link DesignSystemFile.components}. */
+export interface CurationFile {
+  readonly props: {
+    readonly dropInheritedFrom: readonly string[];
+    readonly keepInherited: readonly string[];
+    /** Globs on prop names: `*` matches any run of characters, `?` one character, the rest is literal. */
+    readonly dropMatching: readonly string[];
+  };
+  readonly overrides: Readonly<Record<string, ComponentOverride>>;
+}
+
+/** The provider and CSS the canvas frame needs. */
+export interface ThemeFile {
+  readonly provider?: {
+    readonly import: ImportSpec;
+    readonly props?: Readonly<Record<string, Literal>>;
+  };
+  /** Module specifiers of CSS files, e.g. `kite-ui/styles.css`. */
+  readonly css?: readonly string[];
+}
+
+/** How the built-in `@stack` is written in this design system. */
+export type SpacingFile =
+  | { readonly kind: 'flex' }
+  | {
+      readonly kind: 'component';
+      readonly import: ImportSpec;
+      /** The prop that takes the gap in px. */
+      readonly gap: string;
+      /** The prop that takes the direction, when the component has one. */
+      readonly direction?: {
+        readonly prop: string;
+        readonly row: string;
+        readonly column: string;
+      };
+    };

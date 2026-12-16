@@ -98,4 +98,9 @@ export interface ImportRef {
   readonly from: string;
   readonly name: string;
   readonly member?: string;
+  /**
+   * `'default'` for `import Avatar from 'kite-ui/avatar'`, where `name` is the local name. Absent means a
+   * named import, `import { Avatar } from 'kite-ui'`.
+   */
+  readonly kind?: 'named' | 'default';
 }

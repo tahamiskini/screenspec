@@ -397,6 +397,6 @@
     "source": "local:@/components/ui",
     "version": "new-york-v4-023e3242"
   },
-  "irVersion": 2,
+  "irVersion": 3,
   "types": {}
 }

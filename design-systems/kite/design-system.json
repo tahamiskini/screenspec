@@ -1,0 +1,44 @@
+{
+  "source": { "kind": "folder", "path": "../../fixtures/kite-ui" },
+  "components": [
+    {
+      "name": "Button",
+      "import": { "name": "Button" },
+      "category": "Inputs",
+      "inline": true,
+      "preview": { "text": "Button" }
+    },
+    {
+      "name": "Avatar",
+      "import": { "from": "kite-ui/avatar", "name": "Avatar", "kind": "default" },
+      "category": "Data display",
+      "preview": { "props": { "name": "Ada Lovelace" } }
+    },
+    {
+      "name": "Card",
+      "import": { "name": "Card" },
+      "category": "Layout",
+      "starter": { "slots": { "children": ["Card content"] } }
+    }
+  ],
+  "curation": {
+    "props": {
+      "dropInheritedFrom": [
+        "HTMLAttributes",
+        "ButtonHTMLAttributes",
+        "DOMAttributes",
+        "Attributes"
+      ],
+      "keepInherited": [],
+      "dropMatching": ["on*", "aria-*"]
+    },
+    "overrides": {
+      "Button": { "slots": { "children": { "accepts": "text" } } }
+    }
+  },
+  "theme": {
+    "provider": { "import": { "name": "ThemeProvider" }, "props": { "accent": "#0b7285" } },
+    "css": ["kite-ui/styles.css"]
+  },
+  "spacing": { "kind": "flex" }
+}

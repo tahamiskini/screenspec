@@ -14,7 +14,8 @@ components and props.
 > [recorded agent session](docs/agent-session.md). v2 adds a second design system (shadcn/ui, ADR 27), an
 > iframe canvas (ADR 28), spacing stacks (ADR 30), the [accuracy harness](#measured-accuracy) (ADR 31),
 > `save_screen` and `edit_screen` over MCP behind `--allow-writes` (ADR 32), and a screen preview as an MCP App
-> behind `--preview` (ADR 33). See the [milestones](docs/DESIGN.md#17-milestones).
+> behind `--preview` (ADR 33). v3 is in progress: M5 (a design system described by data, ADR 34) is done and
+> M6 (the wizard) is next. See the [milestones](docs/DESIGN.md#17-milestones).
 
 ## How it works
 
@@ -148,9 +149,13 @@ packages/
   storybook-source   reads a built Storybook
   adapter-mantine    the Mantine adapter, curation file and component map
   adapter-shadcn     the shadcn/ui adapter: committed components, curation file and component map
+  adapter-generic    reads design-systems/<name>/design-system.json: source, component map, stack
+  check-kit          the checks a design system must pass, with fixes
   screens-store      saved screens in screens/
   cli                extract, validate, export, schema, diff, agent-docs
   mcp-server         tools for AI coding agents
+design-systems/      design systems described by data (kite); found by the CLI and the builder, not registered
+fixtures/            kite-ui, a small library that stands in for a team's own
 apps/
   builder            the visual builder
   storybook          stories for the catalog's components

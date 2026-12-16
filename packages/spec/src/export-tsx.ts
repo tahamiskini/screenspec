@@ -38,7 +38,7 @@ const REGION_ELEMENTS: Readonly<Record<string, string>> = {
  * by `stack` (the design system's own idiom, from its component map), or as a `div` with an inline style.
  */
 export function toTsx(spec: Spec, imports: ImportTable, stack?: StackEmitter): string {
-  const used = new Map<string, Set<string>>();
+  const used = new Map<string, UsedImports>();
   const printer: Printer = { imports, used, stack };
   const name = componentName(spec.name);
   const { areas, columns, regions } = grid(spec);
@@ -78,8 +78,13 @@ export function toTsx(spec: Spec, imports: ImportTable, stack?: StackEmitter): s
 interface Printer {
   readonly imports: ImportTable;
   readonly stack: StackEmitter | undefined;
-  /** Import names used so far, by module. */
-  readonly used: Map<string, Set<string>>;
+  /** Imports used so far, by module. */
+  readonly used: Map<string, UsedImports>;
+}
+
+interface UsedImports {
+  readonly named: Set<string>;
+  readonly defaults: Set<string>;
 }
 
 /** The layout's grid, or one region per row for a layout the validator would reject. */
@@ -272,18 +277,39 @@ function use(printer: Printer, component: string): string | undefined {
 }
 
 function addImport(printer: Printer, ref: ImportRef): string {
-  const names = printer.used.get(ref.from) ?? new Set<string>();
-  printer.used.set(ref.from, names.add(ref.name));
+  const used = printer.used.get(ref.from) ?? {
+    named: new Set<string>(),
+    defaults: new Set<string>(),
+  };
+  (ref.kind === 'default' ? used.defaults : used.named).add(ref.name);
+  printer.used.set(ref.from, used);
   return ref.member ? `${ref.name}.${ref.member}` : ref.name;
 }
 
-function importLines(used: ReadonlyMap<string, ReadonlySet<string>>): string[] {
+function importLines(used: ReadonlyMap<string, UsedImports>): string[] {
   return [...used.keys()].sort().flatMap((from) => {
-    const names = [...(used.get(from) ?? [])].sort();
-    const line = `import { ${names.join(', ')} } from '${from}';`;
-    if (line.length <= WIDTH) return [line];
-    return ['import {', ...names.map((name) => `  ${name},`), `} from '${from}';`];
+    const imports = used.get(from);
+    const named = [...(imports?.named ?? [])].sort();
+    const [first, ...others] = [...(imports?.defaults ?? [])].sort();
+    return [
+      ...importStatement(from, first, named),
+      // A second default import from one module can't share a statement.
+      ...others.flatMap((local) => importStatement(from, local, [])),
+    ];
   });
+}
+
+/** `import Local, { A, B } from 'from';`, with one name per line when that is too long. */
+function importStatement(
+  from: string,
+  local: string | undefined,
+  names: readonly string[],
+): string[] {
+  if (names.length === 0) return local ? [`import ${local} from '${from}';`] : [];
+  const head = local ? `import ${local}, ` : 'import ';
+  const line = `${head}{ ${names.join(', ')} } from '${from}';`;
+  if (line.length <= WIDTH) return [line];
+  return [`${head}{`, ...names.map((name) => `  ${name},`), `} from '${from}';`];
 }
 
 /** "Team members" → "TeamMembersScreen". */

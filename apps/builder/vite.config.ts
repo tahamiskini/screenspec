@@ -3,7 +3,8 @@ import path from 'node:path';
 import { createCatalogsValidator, createFileStore } from '@screen-builder/screens-store';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, type Plugin, searchForWorkspaceRoot } from 'vite';
+import { folderSourcePaths } from './design-system-folders.ts';
 import { handleScreens } from './src/dev-api.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
@@ -63,5 +64,11 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
 
 export default defineConfig({
   plugins: [tailwindcss(), react(), screensApi()],
-  server: { port: 5180 },
+  // A library linked from a folder must use the builder's React, not its own copy (ADR 34)
+  resolve: { dedupe: ['react', 'react-dom'] },
+  server: {
+    port: 5180,
+    // The library folders of the design systems found in design-systems/ may sit outside the repository
+    fs: { allow: [searchForWorkspaceRoot(process.cwd()), ...folderSourcePaths(ROOT)] },
+  },
 });

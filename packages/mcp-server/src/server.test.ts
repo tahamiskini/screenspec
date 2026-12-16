@@ -1,7 +1,13 @@
+import path from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import type { Catalog } from '@screen-builder/catalog';
-import { createLookupValidator, createMemoryStore } from '@screen-builder/screens-store';
+import type { Catalog, ComponentDef } from '@screen-builder/catalog';
+import {
+  createLookupValidator,
+  createMemoryStore,
+  listCatalogIds,
+  readCatalog,
+} from '@screen-builder/screens-store';
 import type { Spec } from '@screen-builder/spec';
 import { acmeCatalog, acmeSpec } from '@screen-builder/spec/testing';
 import { describe, expect, it } from 'vitest';
@@ -421,6 +427,23 @@ describe('MCP server with several design systems', () => {
     expect(tsx).toContain("import { Chip } from '@acme/ui/chip';");
   });
 
+  it('writes a default import for a component that is its module’s default export', async () => {
+    const kite: Catalog = {
+      ...acmeCatalog,
+      designSystem: { name: 'kite', version: '0.1.0', source: 'folder:../../fixtures/kite-ui' },
+      components: {
+        Chip: {
+          ...(acmeCatalog.components.Chip as ComponentDef),
+          module: 'kite-ui/chip',
+          importKind: 'default',
+        },
+      },
+    };
+    const { call } = await connect({ catalogs: [kite] });
+    const { data } = await call('get_component', { name: 'Chip' });
+    expect(data.import).toBe("import Chip from 'kite-ui/chip';");
+  });
+
   it('validates a spec against the catalog it names', async () => {
     const { call } = await both();
     expect((await call('validate_spec', { spec: home })).data).toEqual({ valid: true, issues: [] });
@@ -815,5 +838,30 @@ describe('MCP server with --allow-writes', () => {
     });
     expect(missing.isError).toBe(true);
     expect(missing.data.message).toContain('Did you mean "login"?');
+  });
+});
+
+describe('MCP server over the committed catalogs folder', () => {
+  const folder = path.join(import.meta.dirname, '../../../catalogs');
+  const catalogs = listCatalogIds(folder).flatMap((id) => {
+    const read = readCatalog(folder, id);
+    return read.ok ? [read.value] : [];
+  });
+
+  it('serves the kite design system, found without being registered anywhere', async () => {
+    const kiteId = listCatalogIds(folder).find((id) => id.startsWith('kite@')) ?? '';
+    expect(kiteId).not.toBe('');
+    const { call } = await connect({ catalogs, files: {} });
+
+    const list = await call('list_components', { designSystem: 'kite' });
+    expect(list.isError).toBe(false);
+    expect(JSON.stringify(list.data)).toContain('Avatar');
+
+    const avatar = await call('get_component', { name: 'Avatar', designSystem: 'kite' });
+    expect(avatar.isError).toBe(false);
+    expect(avatar.data.designSystem).toBe(kiteId);
+    expect(avatar.data.import).toBe("import Avatar from 'kite-ui/avatar';");
+    const button = await call('get_component', { name: 'Button', designSystem: 'kite' });
+    expect(button.data.import).toBe("import { Button } from 'kite-ui';");
   });
 });

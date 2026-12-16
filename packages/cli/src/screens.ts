@@ -20,12 +20,19 @@ import {
   toTsx,
   validate,
 } from '@screen-builder/spec';
+import { foundStackEmitter } from './design-systems.ts';
+import { REPO_ROOT } from './sources.ts';
 
-/** How each design system writes a `@stack` in TSX. A design system not listed gets a `div` with an inline style. */
+/** How each hand-written adapter writes a `@stack` in TSX. A design system not listed here and without a folder in `design-systems/` gets a `div` with an inline style. */
 const STACK_EMITTERS: Readonly<Record<string, StackEmitter>> = {
   mantine: mantineStack,
   shadcn: shadcnStack,
 };
+
+/** The emitter of a hand-written adapter, else the one a found design system's spacing describes. */
+function stackEmitterFor(name: string): StackEmitter | undefined {
+  return STACK_EMITTERS[name] ?? foundStackEmitter(REPO_ROOT, name);
+}
 
 /** The formats `export` writes. */
 export const EXPORT_FORMATS = ['markdown', 'tsx', 'json'] as const;
@@ -107,7 +114,7 @@ export async function exportScreen(
     case 'markdown':
       return ok(toMarkdown(spec, issues));
     case 'tsx':
-      return ok(toTsx(spec, catalogImports(catalog), STACK_EMITTERS[spec.designSystem.name]));
+      return ok(toTsx(spec, catalogImports(catalog), stackEmitterFor(spec.designSystem.name)));
     case 'json':
       return ok(`${JSON.stringify(spec, null, 2)}\n`);
   }

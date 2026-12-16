@@ -5,6 +5,7 @@ import { stableStringify, summarize } from '@screen-builder/catalog';
 import { listCatalogIds, readCatalog } from '@screen-builder/screens-store';
 import type { StorybookResult } from '@screen-builder/storybook-source';
 import { agentDocsBlock, upsertBlock } from './agent-docs.ts';
+import { checkDesignSystem, formatChecks } from './check.ts';
 import { catalogFolder, runExtract } from './extract.ts';
 import { pathForDisplay, pathFrom } from './paths.ts';
 import {
@@ -14,12 +15,14 @@ import {
   schemaFor,
   validateScreen,
 } from './screens.ts';
-import { SOURCES } from './sources.ts';
+import { REPO_ROOT, resolveSource, sourceNames } from './sources.ts';
 import { loadStorybook } from './storybook.ts';
 import { checkUpgrade, formatUpgrade } from './upgrade.ts';
 
 const USAGE = `Usage:
-  screen-builder extract --ds <${Object.keys(SOURCES).join('|')}> [--storybook <dir>] [--out catalogs]
+  screen-builder extract --ds <${sourceNames().join('|')}> [--storybook <dir>] [--out catalogs]
+  screen-builder check --ds <name> [--catalogs catalogs]
+    (checks a design system folder: its description, imports, catalog and TSX export)
   screen-builder export <screen> --format markdown|tsx|json [--screens screens] [--catalogs catalogs] [--out <file>]
   screen-builder validate <screen> [--screens screens] [--catalogs catalogs]
   screen-builder schema --catalog <name@version> [--catalogs catalogs] [--out <file>]
@@ -27,7 +30,7 @@ const USAGE = `Usage:
   screen-builder diff <old-catalog> <new-catalog> [--screens screens] [--catalogs catalogs]
     (a catalog is a folder or an id like mantine@9.9.0)`;
 
-function extractCommand(args: string[]): number {
+async function extractCommand(args: string[]): Promise<number> {
   const { values } = parseArgs({
     args,
     options: {
@@ -36,11 +39,16 @@ function extractCommand(args: string[]): number {
       out: { type: 'string', default: 'catalogs' },
     },
   });
-  const registered = values.ds ? SOURCES[values.ds] : undefined;
-  if (!registered) {
+  if (!values.ds) {
     console.error(USAGE);
     return 2;
   }
+  const resolved = await resolveSource(values.ds);
+  if (!resolved.ok) {
+    console.error(`${resolved.error}\n${USAGE}`);
+    return 2;
+  }
+  const registered = resolved.value;
 
   const storybookDir = values.storybook ? path.resolve(values.storybook) : registered.storybook;
   let storybook: StorybookResult | undefined;
@@ -177,7 +185,6 @@ function schemaCommand(args: string[]): number {
     : fail(result.error);
 }
 
-const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
 const MCP_SERVER = path.join(REPO_ROOT, 'packages/mcp-server/src/main.ts');
 
 function agentDocsCommand(args: string[]): number {
@@ -258,8 +265,26 @@ async function diffCommand(args: string[]): Promise<number> {
   return report.broken.length > 0 ? 1 : 0;
 }
 
+async function checkCommand(args: string[]): Promise<number> {
+  const parsed = parse(args, {
+    ds: { type: 'string' },
+    catalogs: { type: 'string', default: 'catalogs' },
+  });
+  if (!parsed?.values.ds || parsed.positionals.length > 0) {
+    return fail(USAGE, 2);
+  }
+  const name = String(parsed.values.ds);
+  const checked = await checkDesignSystem(REPO_ROOT, name, String(parsed.values.catalogs));
+  if (!checked.ok) {
+    return fail(checked.error);
+  }
+  console.log(formatChecks(name, checked.value.results).join('\n'));
+  return checked.value.failed ? 1 : 0;
+}
+
 const COMMANDS: Readonly<Record<string, (args: string[]) => number | Promise<number>>> = {
   extract: extractCommand,
+  check: checkCommand,
   export: exportCommand,
   validate: validateCommand,
   schema: schemaCommand,

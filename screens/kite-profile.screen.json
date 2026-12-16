@@ -1,0 +1,56 @@
+{
+  "designSystem": {
+    "name": "kite",
+    "version": "0.1.0-8d968772"
+  },
+  "layout": "single-column",
+  "name": "Kite profile",
+  "regions": {
+    "main": [
+      {
+        "component": "Card",
+        "id": "n1",
+        "props": {
+          "padding": "md"
+        },
+        "slots": {
+          "children": [
+            {
+              "component": "@stack",
+              "id": "n2",
+              "props": {
+                "direction": "row",
+                "gap": "md"
+              },
+              "slots": {
+                "children": [
+                  {
+                    "component": "Avatar",
+                    "id": "n3",
+                    "props": {
+                      "name": "Ada Lovelace",
+                      "size": "lg"
+                    }
+                  },
+                  {
+                    "component": "Button",
+                    "id": "n4",
+                    "props": {
+                      "variant": "outline"
+                    },
+                    "slots": {
+                      "children": [
+                        "Follow"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "specVersion": 1
+}

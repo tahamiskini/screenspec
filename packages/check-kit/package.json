@@ -1,0 +1,22 @@
+{
+  "name": "@screen-builder/check-kit",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Checks that a design system's catalog, component map and exports work, with results that say what to fix",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@screen-builder/catalog": "workspace:*",
+    "@screen-builder/spec": "workspace:*",
+    "typescript": "6.0.3"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3"
+  }
+}

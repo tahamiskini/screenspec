@@ -12,7 +12,7 @@ const origin = (symbol: string) => ({ file: 'acme.d.ts', symbol });
  * its own import module (`@acme/ui/chip`); the others come from the catalog's source, `@acme/ui`.
  */
 export const acmeCatalog: Catalog = {
-  irVersion: 2,
+  irVersion: 3,
   designSystem: { name: 'acme', version: '1.0.0', source: 'npm:@acme/ui' },
   types: {},
   components: {

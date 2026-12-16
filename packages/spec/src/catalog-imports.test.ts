@@ -54,3 +54,20 @@ describe('acmeCatalog', () => {
     expect(validate(acmeSpec, acmeCatalog)).toEqual([]);
   });
 });
+
+describe('componentImport with a default export', () => {
+  it('marks the import as default', () => {
+    const avatar: ComponentDef = {
+      ...fixtureCatalog.components.Card,
+      name: 'Avatar',
+      module: 'kite-ui/avatar',
+      importKind: 'default',
+      origin: { file: 'a.ts', symbol: 'Avatar' },
+    } as ComponentDef;
+    expect(componentImport(fixtureCatalog, avatar)).toEqual({
+      from: 'kite-ui/avatar',
+      name: 'Avatar',
+      kind: 'default',
+    });
+  });
+});

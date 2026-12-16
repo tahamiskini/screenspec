@@ -12,14 +12,18 @@ const ALLOWED: Record<string, string[]> = {
   spec: ['catalog'],
   'extract-ts': ['catalog'],
   'storybook-source': ['catalog'],
-  'adapter-mantine': ['catalog', 'extract-ts'],
-  'adapter-shadcn': ['catalog', 'extract-ts'],
+  'check-kit': ['catalog', 'spec'],
+  'adapter-generic': ['catalog', 'extract-ts'],
+  'adapter-mantine': ['catalog', 'extract-ts', 'check-kit'],
+  'adapter-shadcn': ['catalog', 'extract-ts', 'check-kit'],
   'screens-store': ['catalog', 'spec'],
   cli: [
     'catalog',
     'spec',
     'extract-ts',
     'storybook-source',
+    'check-kit',
+    'adapter-generic',
     'adapter-mantine',
     'adapter-shadcn',
     'screens-store',
@@ -31,6 +35,16 @@ const ALLOWED: Record<string, string[]> = {
   harness: ['catalog', 'spec', 'screens-store', 'adapter-mantine', 'adapter-shadcn'],
   'harness-template-mantine': [],
   'harness-template-shadcn': [],
+};
+
+/**
+ * Rules by folder group, for packages that are found, not registered (ADR 34). A design system under
+ * `design-systems/` may name a design system and use the generic adapter; a library under `fixtures/` is a
+ * stand-in for someone else's code and may depend on no workspace package.
+ */
+const GROUP_ALLOWED: Record<string, string[]> = {
+  'design-systems': ['catalog', 'adapter-generic'],
+  fixtures: [],
 };
 
 /** External packages that must never appear in a package's dependencies. */
@@ -48,18 +62,19 @@ interface PackageJson {
   peerDependencies?: Record<string, string>;
 }
 
-function workspacePackages(): { dir: string; pkg: PackageJson }[] {
-  return ['packages', 'apps', 'apps/harness/templates'].flatMap((group) =>
-    readdirSync(join(root, group), { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .filter((entry) => existsSync(join(root, group, entry.name, 'package.json')))
-      .map((entry) => {
-        const dir = join(group, entry.name);
-        const pkg = JSON.parse(
-          readFileSync(join(root, dir, 'package.json'), 'utf8'),
-        ) as PackageJson;
-        return { dir, pkg };
-      }),
+function workspacePackages(): { dir: string; group: string; pkg: PackageJson }[] {
+  return ['packages', 'apps', 'apps/harness/templates', ...Object.keys(GROUP_ALLOWED)].flatMap(
+    (group) =>
+      readdirSync(join(root, group), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .filter((entry) => existsSync(join(root, group, entry.name, 'package.json')))
+        .map((entry) => {
+          const dir = join(group, entry.name);
+          const pkg = JSON.parse(
+            readFileSync(join(root, dir, 'package.json'), 'utf8'),
+          ) as PackageJson;
+          return { dir, group, pkg };
+        }),
   );
 }
 
@@ -69,19 +84,43 @@ function allDependencies(pkg: PackageJson): string[] {
 
 const packages = workspacePackages();
 
+/** The workspace packages a rule is written for by name: everything outside the found groups. */
+const registered = packages.filter(({ group }) => !(group in GROUP_ALLOWED));
+
+/** The workspace packages a group's rule covers. */
+const found = packages.filter(({ group }) => group in GROUP_ALLOWED);
+
+/** The packages a workspace package may depend on. */
+function allowedFor({ group, pkg }: { group: string; pkg: PackageJson }): string[] {
+  return GROUP_ALLOWED[group] ?? ALLOWED[pkg.name.replace(SCOPE, '')] ?? [];
+}
+
 describe('package boundaries', () => {
-  it('every workspace package has a boundary rule, and every rule has a package', () => {
-    const names = packages.map(({ pkg }) => pkg.name.replace(SCOPE, '')).sort();
+  it('every registered workspace package has a boundary rule, and every rule has a package', () => {
+    const names = registered.map(({ pkg }) => pkg.name.replace(SCOPE, '')).sort();
     expect(names).toEqual(Object.keys(ALLOWED).sort());
   });
 
-  it.each(packages)('$dir depends only on allowed workspace packages', ({ pkg }) => {
-    const self = pkg.name.replace(SCOPE, '');
-    const internal = allDependencies(pkg)
+  it('finds the design systems and fixtures that the group rules cover', () => {
+    expect(found.map(({ dir }) => dir)).toEqual(
+      expect.arrayContaining(['design-systems/kite', 'fixtures/kite-ui']),
+    );
+  });
+
+  it.each(found.filter(({ group }) => group === 'design-systems'))(
+    '$dir is named after its folder, which is its design system name',
+    ({ dir, pkg }) => {
+      expect(pkg.name).toBe(`${SCOPE}design-system-${dir.replace('design-systems/', '')}`);
+    },
+  );
+
+  it.each(packages)('$dir depends only on allowed workspace packages', (entry) => {
+    const internal = allDependencies(entry.pkg)
       .filter((dep) => dep.startsWith(SCOPE))
       .map((dep) => dep.replace(SCOPE, ''));
-    const notAllowed = internal.filter((dep) => !ALLOWED[self]?.includes(dep));
-    expect(notAllowed, `${pkg.name} may not depend on these packages`).toEqual([]);
+    const allowed = allowedFor(entry);
+    const notAllowed = internal.filter((dep) => !allowed.includes(dep));
+    expect(notAllowed, `${entry.pkg.name} may not depend on these packages`).toEqual([]);
   });
 
   it.each(packages)('$dir uses workspace:* for internal packages', ({ pkg }) => {
@@ -100,14 +139,20 @@ describe('package boundaries', () => {
 
 describe('pinned versions', () => {
   const manifests = [
-    { dir: '.', pkg: JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as PackageJson },
+    {
+      dir: '.',
+      group: '.',
+      pkg: JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as PackageJson,
+    },
     ...packages,
   ];
 
-  it.each(manifests)('$dir pins exact external versions', ({ pkg }) => {
+  it.each(manifests)('$dir pins exact external versions', ({ pkg, dir }) => {
+    // A design system links its library's folder (ADR 34): `link:` is not a version range
+    const linked = dir.startsWith('design-systems/') ? /^link:/ : /(?!)/;
     const loose = Object.entries({ ...pkg.dependencies, ...pkg.devDependencies })
       .filter(([dep]) => !dep.startsWith(SCOPE))
-      .filter(([, range]) => !/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(range));
+      .filter(([, range]) => !linked.test(range) && !/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(range));
     expect(loose).toEqual([]);
   });
 });

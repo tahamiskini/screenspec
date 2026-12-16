@@ -13,7 +13,9 @@
       "!catalogs",
       "!screens",
       "!**/__golden__",
-      "!apps/builder/DESIGN.md"
+      "!apps/builder/DESIGN.md",
+      "!design-systems/*/props.ts",
+      "!design-systems/*/components.ts"
     ]
   },
   "formatter": {

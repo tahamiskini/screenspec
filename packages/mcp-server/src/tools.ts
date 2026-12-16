@@ -161,10 +161,12 @@ function propDetails(def: PropDef): PropDetails {
   };
 }
 
-/** `import { Button } from '@mantine/core';`, from the catalog's npm source and the component's symbol. */
+/** `import { Button } from '@mantine/core';` (`import Avatar from 'kite-ui/avatar';` for a default export), from the catalog's npm source and the component's symbol. */
 function importLine(catalog: Catalog, component: ComponentDef): string {
-  const { from, name } = componentImport(catalog, component);
-  return `import { ${name} } from '${from}';`;
+  const { from, name, kind } = componentImport(catalog, component);
+  return kind === 'default'
+    ? `import ${name} from '${from}';`
+    : `import { ${name} } from '${from}';`;
 }
 
 function firstSentence(text: string): string {

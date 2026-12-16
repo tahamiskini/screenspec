@@ -3,12 +3,18 @@ import type { ImportTable } from './export-tsx.ts';
 
 /**
  * How to import one component, from its own `module` or else the catalog's npm source, and the component's
- * symbol ("Table.Tr" is `Table` with member `Tr`).
+ * symbol ("Table.Tr" is `Table` with member `Tr`),
+ * and a `default` kind for a default export.
  */
 export function componentImport(catalog: Catalog, component: ComponentDef): ImportRef {
   const from = component.module ?? catalog.designSystem.source.replace(/^npm:/, '');
   const [name = component.name, member] = component.origin.symbol.split('.');
-  return { from, name, ...(member ? { member } : {}) };
+  return {
+    from,
+    name,
+    ...(member ? { member } : {}),
+    ...(component.importKind === 'default' ? { kind: 'default' as const } : {}),
+  };
 }
 
 /**

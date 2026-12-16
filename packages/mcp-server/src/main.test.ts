@@ -55,7 +55,7 @@ describe('screen-builder-mcp', () => {
     for (const line of lines) {
       expect(JSON.parse(line)).toMatchObject({ jsonrpc: '2.0' });
     }
-    expect(err).toContain('screen-builder MCP: mantine 9.9.0');
+    expect(err).toMatch(/screen-builder MCP: .*mantine 9.9.0/);
   }, 15_000);
 
   it('with --allow-writes lists the write tools, still writing only protocol messages to stdout', async () => {
@@ -148,7 +148,7 @@ describe('screen-builder-mcp', () => {
       [],
     );
     expect(out).toBe('');
-    expect(err).toContain('screen-builder MCP: mantine 9.9.0');
+    expect(err).toMatch(/screen-builder MCP: .*mantine 9.9.0/);
   }, 15_000);
 
   it('exits with a message on stderr when --catalogs holds no catalog', async () => {

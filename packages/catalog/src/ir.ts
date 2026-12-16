@@ -1,8 +1,9 @@
 /**
  * Version of the catalog IR format. Bumped on any change to these types that readers must know about.
  * 2: `ComponentDef.module`, an optional per-component import module.
+ * 3: `ComponentDef.importKind`, so a component can be a default import.
  */
-export const IR_VERSION = 2;
+export const IR_VERSION = 3;
 
 /** A plain JSON value that a prop can hold as a default or an example. */
 export type Literal = string | number | boolean | null;
@@ -37,6 +38,8 @@ export interface ComponentDef {
    * `@/components/ui/button` for a design system with one module per component. Absent means `source`.
    */
   readonly module?: string;
+  /** `'default'` when the component is the module's default export. Absent means a named import. */
+  readonly importKind?: 'default';
   /** Plain data settings. Anything renderable is a slot instead. */
   readonly props: Readonly<Record<string, PropDef>>;
   /** Places that hold text or other components, e.g. "children", "leftSection". */

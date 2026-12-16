@@ -1,5 +1,6 @@
 export type { BuildResult } from './build.ts';
 export { buildCatalog, goldenStringify, stableStringify } from './build.ts';
+export type { CheckResult, CheckStage, CheckStatus } from './check-result.ts';
 export type {
   ComponentMap,
   ComponentMapEntry,
@@ -20,6 +21,16 @@ export type {
   ResolvedCuration,
 } from './curation.ts';
 export { defineCuration } from './curation.ts';
+export type {
+  ComponentEntry,
+  CurationFile,
+  DesignSystemFile,
+  FolderSource,
+  ImportSpec,
+  NpmSource,
+  SpacingFile,
+  ThemeFile,
+} from './design-system-file.ts';
 export type { CatalogDiff, ComponentChange, ComponentDiff } from './diff.ts';
 export { diffCatalogs, formatCatalogDiff, isEmptyDiff } from './diff.ts';
 export type { ComponentDocs, DocsExample, ResolvedComponents } from './enrich.ts';

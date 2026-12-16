@@ -31,7 +31,9 @@ wizard asks (decision 4):
   contains (`Card.Section` inside `Card`), and how it is imported: `"import": { "from": "@acme/ui/button",
   "name": "Button", "kind": "named" }`, where `from` defaults to the package root and `kind` (`named` or
   `default`) to `named`. This is the existing `ImportRef` (ADR 27 added the per-component module) plus an
-  optional `kind`;
+  optional `kind`. A default import is also recorded in the catalog, as `importKind: 'default'` on the
+  component (IR version 3, like IR 2's `module`), since the MCP server and the CLI write imports from the
+  catalog alone;
 - the curation: the same rules as the `Curation` type (ADR 8), except that `dropMatching` is a list of
   globs on prop names (`"data-*"`, `"on*Capture"`), not regular expressions. The generic adapter turns each
   into an anchored `RegExp`, so the `Curation` type doesn't change and a pattern can't be invalid or slow;
@@ -54,9 +56,11 @@ split the way today's adapters already are (`adapter.ts` versus `frame-provider.
 
 - `frame.tsx` (browser side): exports a `Frame` component that wraps the canvas. Theme creation
   (`createTheme`), nested providers, localization, icon registries, fonts and any other start-up code go
-  here. Without it, the JSON theme is used.
-- `adapter.ts` (Node side): overrides parts of extraction or the component map (an `inline` that depends on
-  props, a custom `starter`). Extraction never runs `frame.tsx`, and the browser never loads `adapter.ts`.
+  here. Without it, the JSON theme is used. It may also export `entries`, changes to component map entries
+  that data can't express (an `inline` that is a function of props, a computed `starter`), because the map
+  is built in the browser, which never loads `adapter.ts`.
+- `adapter.ts` (Node side): overrides the `DesignSystemSource` only, that is, parts of extraction (the CLI
+  loads it when it exists). Extraction never runs `frame.tsx`, and the browser never loads `adapter.ts`.
 
 Mantine and shadcn/ui keep their hand-written adapters; moving them to the format is optional and not part
 of v3.
@@ -72,14 +76,14 @@ MCP preview file (ADR 33) is built from whatever is found.
 to edit and upgrade), reached from the design-system picker and the New screen dialog. The theme comes
 before any component is drawn, because a component can't render before its provider and styles exist:
 
-| Step                 | The user                                                       | The builder                                                                                     |
-| -------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Step                 | The user                                                                            | The builder                                                                                                                                          |
+| -------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1. Find your library | Picks a folder, or types a package name and picks a version; optionally a Storybook | Reads the folder's `package.json` and types; for npm, lists versions old enough for the minimum release age and installs the chosen one (decision 8) |
-| 2. Theme and styles  | Chooses the provider and CSS files, or starts a `frame.tsx`    | Suggests likely exports (`*Provider`, `create*Theme`); renders one sample component to prove it  |
-| 3. Pick components   | Ticks the ones designers get                                   | Draws each one live, with its status (below)                                                     |
-| 4. Props             | Switches props on or off, lists allowed values, confirms parts | Pre-fills from defaults, Storybook args and type unions; counts open decisions                   |
-| 5. Spacing           | Picks a Stack component or plain flex                          | Shows a row and a column written both ways                                                      |
-| 6. Check and save    | Watches a checklist turn green, then saves                     | Runs decision 6's checks; writes the folder and runs `extract`                                   |
+| 2. Theme and styles  | Chooses the provider and CSS files, or starts a `frame.tsx`                         | Suggests likely exports (`*Provider`, `create*Theme`); renders one sample component to prove it                                                      |
+| 3. Pick components   | Ticks the ones designers get                                                        | Draws each one live, with its status (below)                                                                                                         |
+| 4. Props             | Switches props on or off, lists allowed values, confirms parts                      | Pre-fills from defaults, Storybook args and type unions; counts open decisions                                                                       |
+| 5. Spacing           | Picks a Stack component or plain flex                                               | Shows a row and a column written both ways                                                                                                           |
+| 6. Check and save    | Watches a checklist turn green, then saves                                          | Runs decision 6's checks; writes the folder and runs `extract`                                                                                       |
 
 Each component shows four separate states: found in the package, types read, import resolves, renders. A
 component that doesn't render yet stays selectable and is marked so, with the reason; it is not called
@@ -98,7 +102,8 @@ of open decisions), `check` (decision 6) and `PUT /<name>` (writes the folder an
 people who prefer the terminal.
 
 **6. One shared check kit, with results that say what to do.** The checks Mantine and shadcn/ui each wrote
-for themselves become exported helpers any adapter runs in one line: every catalog component has a map entry
+for themselves become exported helpers in `packages/check-kit` that any adapter runs in one line (the CLI's
+`check --ds <name>` runs them for a design system folder, and a test runs them for every folder found): every catalog component has a map entry
 and the other way round; the catalog is valid; generated imports resolve; a sample screen with every
 component and its parts exports to TSX that type-checks; the stack emitter's output compiles. The wizard's
 last step runs the same helpers, and also renders every component in the canvas frame with its error
@@ -145,12 +150,12 @@ multi-tenant version needs a separate decision.
 **9. Who owns each file.** The JSON is the source of every integration decision; generated files are
 reproducible; hand-written files are never touched.
 
-| File                        | Owner                                                  | When the wizard runs again                                 |
-| --------------------------- | ------------------------------------------------------ | ---------------------------------------------------------- |
-| `design-system.json`        | The source of truth. The wizard writes it; people may edit it | Read, then written back                              |
-| `package.json`, lockfile    | pnpm                                                   | Changed only by an install or upgrade                      |
-| `props.ts`, `components.ts` | Generated, with a "do not edit" header                 | Always regenerated                                         |
-| `frame.tsx`, `adapter.ts`   | People                                                 | Never written; the check step lists which parts they override |
+| File                        | Owner                                                         | When the wizard runs again                                    |
+| --------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------- |
+| `design-system.json`        | The source of truth. The wizard writes it; people may edit it | Read, then written back                                       |
+| `package.json`, lockfile    | pnpm                                                          | Changed only by an install or upgrade                         |
+| `props.ts`, `components.ts` | Generated, with a "do not edit" header                        | Always regenerated                                            |
+| `frame.tsx`, `adapter.ts`   | People                                                        | Never written; the check step lists which parts they override |
 
 Where an override and the JSON disagree, the override wins and the check step says so.
 

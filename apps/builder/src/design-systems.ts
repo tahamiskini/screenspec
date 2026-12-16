@@ -1,9 +1,29 @@
-import { createDesignSystemSource } from './design-system-source.ts';
+import {
+  createDesignSystemSource,
+  type MapLoaders,
+  type MapModule,
+} from './design-system-source.ts';
 
 /**
- * The design systems this builder can edit (ADR 27). The one place that names them: adding a design system
- * adds one line to `maps`. Catalogs are found on disk, so a new `catalogs/<name>@<version>` folder needs no
- * change. Both are loaded lazily, so a screen only downloads the design system it uses.
+ * Design systems described by `design-systems/<name>/design-system.json` (ADR 34), found by folder: each
+ * has a generated `components.ts` that exports its `componentMap` and `frameCss`.
+ */
+const foundMaps = import.meta.glob<MapModule>('../../../design-systems/*/components.ts');
+
+/** The loaders of the found design systems, by folder name, sorted. */
+const foundLoaders: MapLoaders = Object.fromEntries(
+  Object.entries(foundMaps)
+    .flatMap(([file, load]) => {
+      const name = /\/design-systems\/([^/]+)\/components\.ts$/.exec(file)?.[1];
+      return name ? [[name, load] as const] : [];
+    })
+    .sort(([a], [b]) => a.localeCompare(b)),
+);
+
+/**
+ * The design systems this builder can edit (ADR 27). The hand-written adapters are named here, first. A
+ * design system described by a folder in `design-systems/` needs no line: it is found, after them. Catalogs
+ * are found on disk too. Everything is loaded lazily, so a screen only downloads the design system it uses.
  */
 export const designSystems = createDesignSystemSource({
   catalogs: import.meta.glob('../../../catalogs/*/catalog.json', { import: 'default' }),
@@ -22,5 +42,6 @@ export const designSystems = createDesignSystemSource({
       ]);
       return { componentMap: shadcnMap, frameCss: styles.default };
     },
+    ...foundLoaders,
   },
 });

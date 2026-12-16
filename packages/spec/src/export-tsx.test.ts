@@ -170,3 +170,60 @@ describe('toTsx regions and stacks', () => {
     expect(code).not.toContain('<div style={{ display');
   });
 });
+
+describe('toTsx import statements', () => {
+  const named = (name: string, from = 'kite-ui') => ({ import: { from, name } });
+  const def = (name: string, from: string) => ({
+    import: { from, name, kind: 'default' as const },
+  });
+
+  it.each<[string, ImportTable, string[], string[]]>([
+    [
+      'named only',
+      { A: named('A'), B: named('B') },
+      ['A', 'B'],
+      ["import { A, B } from 'kite-ui';"],
+    ],
+    [
+      'a default import',
+      { A: def('Avatar', 'kite-ui/avatar') },
+      ['A'],
+      ["import Avatar from 'kite-ui/avatar';"],
+    ],
+    [
+      'a default import next to named ones from the same module',
+      { A: def('Avatar', 'kite-ui'), B: named('B'), C: named('C') },
+      ['A', 'B', 'C'],
+      ["import Avatar, { B, C } from 'kite-ui';"],
+    ],
+    [
+      'two default imports from one module',
+      { A: def('Avatar', 'kite-ui'), B: def('Badge', 'kite-ui') },
+      ['A', 'B'],
+      ["import Avatar from 'kite-ui';", "import Badge from 'kite-ui';"],
+    ],
+  ])('%s', (_label, imports, components, lines) => {
+    const code = toTsx(loginSpec(components.map((component) => ({ component }))), imports);
+    expect(code.split('\n').slice(0, lines.length)).toEqual(lines);
+  });
+
+  it('wraps a long list of names after the default import', () => {
+    const names = [
+      'AlphaComponent',
+      'BetaComponent',
+      'GammaComponent',
+      'DeltaComponent',
+      'Epsilon',
+    ];
+    const imports: ImportTable = {
+      Avatar: def('Avatar', 'kite-ui'),
+      ...Object.fromEntries(names.map((name) => [name, named(name)])),
+    };
+    const code = toTsx(
+      loginSpec(['Avatar', ...names].map((component) => ({ component }))),
+      imports,
+    );
+    expect(code.startsWith('import Avatar, {\n  AlphaComponent,\n')).toBe(true);
+    expect(code).toContain("  GammaComponent,\n} from 'kite-ui';");
+  });
+});
