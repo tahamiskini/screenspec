@@ -21,6 +21,12 @@ describe('designSystemSchema', () => {
     >();
   });
 
+  it('accepts listed as a boolean and nothing else', () => {
+    expect(parseDesignSystem({ ...kite, listed: false })).toMatchObject({ ok: true });
+    const result = parseDesignSystem({ ...kite, listed: 'no' });
+    expect(result.ok ? '' : result.error).toContain('listed');
+  });
+
   it('accepts the fixture and returns it unchanged', () => {
     expect(parseDesignSystem(kite)).toEqual({ ok: true, value: kite });
   });

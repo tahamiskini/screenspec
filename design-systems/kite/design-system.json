@@ -1,4 +1,5 @@
 {
+  "listed": false,
   "source": { "kind": "folder", "path": "../../fixtures/kite-ui" },
   "components": [
     {

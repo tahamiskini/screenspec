@@ -39,9 +39,7 @@
                       "variant": "outline"
                     },
                     "slots": {
-                      "children": [
-                        "Follow"
-                      ]
+                      "children": ["Follow"]
                     }
                   }
                 ]

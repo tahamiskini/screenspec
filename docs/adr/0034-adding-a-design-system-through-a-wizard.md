@@ -42,6 +42,9 @@ wizard asks (decision 4):
 - spacing: either one of the library's components (for example a `Stack`, with which prop takes the gap and
   the direction) or plain CSS flex.
 
+An optional `"listed": false` keeps a design system out of the builder's list for new screens (a test fixture
+such as `kite`); its saved screens still open, and the CLI and the check kit still see it.
+
 Sample props only make the component list and the previews look right; whether a prop is editable is
 decided by the curation alone. The format's types live in `catalog`; it is parsed with Zod where it is read
 (CLI and dev API), as untrusted input. Each `design-systems/<name>/` folder is a workspace package with its

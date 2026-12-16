@@ -36,7 +36,7 @@ export interface DesignSystemSource {
   readonly catalogIds: readonly string[];
   /**
    * The catalogs a new screen can start from: the newest of each design system that has a component map,
-   * in the order the maps are registered. The first is the default when none was used before.
+   * in the order the maps are registered, without the unlisted ones. The first is the default when none was used before.
    */
   readonly forNewScreens: readonly string[];
   /** Loads a catalog and its component map. Rejects with a message fit for the user when either is missing. */
@@ -65,6 +65,8 @@ const byVersion = new Intl.Collator('en', { numeric: true }).compare;
 export function createDesignSystemSource(options: {
   readonly catalogs: CatalogLoaders;
   readonly maps: MapLoaders;
+  /** Design system names left out of `forNewScreens`. Their screens still load. */
+  readonly unlisted?: readonly string[];
 }): DesignSystemSource {
   const loaders = new Map<string, () => Promise<unknown>>();
   for (const [file, load] of Object.entries(options.catalogs)) {
@@ -83,6 +85,7 @@ export function createDesignSystemSource(options: {
   return {
     catalogIds,
     forNewScreens: Object.keys(options.maps).flatMap((name) => {
+      if (options.unlisted?.includes(name)) return [];
       const version = newest.get(name);
       return version === undefined ? [] : [`${name}@${version}`];
     }),

@@ -49,7 +49,7 @@ describe('the design systems in design-systems/', () => {
 });
 
 describe('the kite example screen', () => {
-  const folders = { screens: path.join(REPO_ROOT, 'screens'), catalogs: CATALOGS };
+  const folders = { screens: path.join(REPO_ROOT, 'fixtures/screens'), catalogs: CATALOGS };
 
   it('validates against the current kite catalog', async () => {
     const result = await validateScreen(folders, 'kite-profile');

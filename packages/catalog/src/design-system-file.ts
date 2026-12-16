@@ -7,6 +7,11 @@ import type { Literal } from './ir.ts';
  * design system, as data (ADR 34). The folder name is the design system's name.
  */
 export interface DesignSystemFile {
+  /**
+   * Whether the builder offers the design system for new screens. Defaults to true; false for test
+   * fixtures. A saved screen that uses it still opens, and the CLI and the check kit still see it.
+   */
+  readonly listed?: boolean;
   /** Where the component library comes from. */
   readonly source: FolderSource | NpmSource;
   /** The components designers get, in display order. */

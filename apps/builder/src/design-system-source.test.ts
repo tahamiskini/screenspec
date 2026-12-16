@@ -58,6 +58,20 @@ describe('catalog ids', () => {
   });
 });
 
+describe('unlisted design systems', () => {
+  const hidden = createDesignSystemSource({
+    catalogs: { [file('acme@1.0.0')]: async () => acmeCatalog },
+    maps: { acme: async () => map, other: async () => map },
+    unlisted: ['acme'],
+  });
+
+  it('are left out of the new-screen list but still load', async () => {
+    expect(hidden.forNewScreens).toEqual([]);
+    expect(hidden.catalogIds).toEqual(['acme@1.0.0']);
+    await expect(hidden.load('acme@1.0.0')).resolves.toMatchObject({ id: 'acme@1.0.0' });
+  });
+});
+
 describe('load', () => {
   it('loads the catalog with its map, and takes the newest catalog as the installed version', async () => {
     const loaded = await source.load('mantine@9.8.0');

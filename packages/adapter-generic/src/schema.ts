@@ -77,6 +77,7 @@ const componentEntry = z.strictObject({
  * component map reads the same file in the builder. A type test keeps it in step with the type.
  */
 export const designSystemSchema = z.strictObject({
+  listed: z.boolean().optional(),
   source: z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal('folder'), path: z.string().min(1) }),
     z.strictObject({

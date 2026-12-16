@@ -16,20 +16,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const SCREENS = path.resolve(import.meta.dirname, '../../../screens');
+const SCREENS = path.resolve(import.meta.dirname, '../../../fixtures/screens');
 
-/** The id of the `kite` design system, the newest catalog the registry offers for new screens. */
-const kiteId = designSystems.forNewScreens.find((id) => id.startsWith('kite@')) ?? '';
+/** The id of the `kite` design system: the newest of its catalogs, which are not offered for new screens. */
+const kiteId = designSystems.catalogIds.findLast((id) => id.startsWith('kite@')) ?? '';
 
 describe('a design system found in design-systems/ (ADR 34)', () => {
-  it('is offered for new screens after the hand-written ones', () => {
+  it('is not offered for new screens when its file says "listed": false; the hand-written ones are', () => {
     const names = designSystems.forNewScreens.map((id) => id.split('@')[0]);
-    expect(names.slice(0, 2)).toEqual(['mantine', 'shadcn']);
-    expect(names).toContain('kite');
-    expect(names.indexOf('kite')).toBeGreaterThan(names.indexOf('shadcn'));
+    expect(names).toEqual(expect.arrayContaining(['mantine', 'shadcn']));
+    expect(names).not.toContain('kite');
   });
 
-  it('loads its catalog, component map and styles without a line in the registry', async () => {
+  it('still loads by its catalog id, with its component map and styles, without a line in the registry', async () => {
+    expect(kiteId).not.toBe('');
     const kite = await designSystems.load(kiteId);
     expect(kite.catalog.designSystem.name).toBe('kite');
     expect(Object.keys(kite.componentMap.components)).toEqual(

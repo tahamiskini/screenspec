@@ -10,6 +10,18 @@ import {
  */
 const foundMaps = import.meta.glob<MapModule>('../../../design-systems/*/components.ts');
 
+/** Each found design system's `design-system.json`, by file path. Only `listed` is read here. */
+const foundFiles = import.meta.glob<{ listed?: boolean }>(
+  '../../../design-systems/*/design-system.json',
+  { eager: true, import: 'default' },
+);
+
+/** Folder names of the found design systems that say `"listed": false`, such as test fixtures. */
+const unlisted = Object.entries(foundFiles).flatMap(([file, json]) => {
+  const name = /\/design-systems\/([^/]+)\/design-system\.json$/.exec(file)?.[1];
+  return name && json.listed === false ? [name] : [];
+});
+
 /** The loaders of the found design systems, by folder name, sorted. */
 const foundLoaders: MapLoaders = Object.fromEntries(
   Object.entries(foundMaps)
@@ -27,6 +39,7 @@ const foundLoaders: MapLoaders = Object.fromEntries(
  */
 export const designSystems = createDesignSystemSource({
   catalogs: import.meta.glob('../../../catalogs/*/catalog.json', { import: 'default' }),
+  unlisted,
   maps: {
     mantine: async () => {
       const [{ mantineMap }, styles] = await Promise.all([
