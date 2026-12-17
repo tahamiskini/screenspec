@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { type DesignSystemFile, err, ok, type Result } from '@screen-builder/catalog';
+import { readCloneCommit } from './git.ts';
+import { describeGitUrl } from './git-url.ts';
 import { parseDesignSystem } from './schema.ts';
 
 /** The file a design system folder is described by. */
@@ -31,6 +33,47 @@ export function resolveFolder(dir: string, folder: string): string {
   return path.resolve(dir, folder);
 }
 
+/** Where git sources are cloned, relative to the repository root. Gitignored (ADR 36 decision 4). */
+export const SOURCES_FOLDER = '.screen-builder/sources';
+
+/** The clone of a git source: `<root>/.screen-builder/sources/<name>`, for the design system folder `dir`. */
+export function cloneFolder(dir: string): string {
+  const resolved = path.resolve(dir);
+  return path.join(resolved, '../..', SOURCES_FOLDER, path.basename(resolved));
+}
+
+/** Where a newer tag is cloned while its upgrade is being looked at: `<clone>.next`. */
+export function stagedCloneFolder(dir: string): string {
+  return `${cloneFolder(dir)}.next`;
+}
+
+/** What to run when a git source's clone isn't there. */
+export const fetchHint = (name: string): string => `run \`pnpm cli fetch --ds ${name}\``;
+
+/**
+ * The folder a design system's library is read from. A folder source: its path. A git source: the clone
+ * at the recorded commit, which is the staged one (`<clone>.next`) while an upgrade waits for approval;
+ * throws a message that says to {@link fetchHint} when neither is there or the clone is at another commit.
+ * An npm source: `node_modules/<package>`.
+ */
+export function libraryFolder(dir: string, file: DesignSystemFile): string {
+  const { source } = file;
+  if (source.kind === 'folder') return resolveFolder(dir, source.path);
+  if (source.kind === 'npm') return path.join(dir, 'node_modules', source.package);
+  const name = path.basename(path.resolve(dir));
+  const candidates = [stagedCloneFolder(dir), cloneFolder(dir)];
+  const found = candidates.find((candidate) => readCloneCommit(candidate) === source.commit);
+  if (found) return found;
+  const where = `${describeGitUrl(source.url)}@${source.ref}`;
+  const present = candidates.find((candidate) => existsSync(candidate));
+  const at = present ? readCloneCommit(present) : undefined;
+  throw new Error(
+    at
+      ? `The clone of ${where} is at ${at.slice(0, 8)}, but design-systems/${name}/design-system.json records ${source.commit.slice(0, 8)}: ${fetchHint(name)}.`
+      : `The clone of ${where} is missing: ${fetchHint(name)}.`,
+  );
+}
+
 function readPackageJson(folder: string): { name?: string; version?: string } {
   const file = path.join(folder, 'package.json');
   if (!existsSync(file)) throw new Error(`There is no package.json in ${folder}.`);
@@ -43,7 +86,7 @@ function readPackageJson(folder: string): { name?: string; version?: string } {
  */
 export function libraryPackage(dir: string, file: DesignSystemFile): string {
   if (file.source.kind === 'npm') return file.source.package;
-  const folder = resolveFolder(dir, file.source.path);
+  const folder = libraryFolder(dir, file);
   const { name } = readPackageJson(folder);
   if (!name) throw new Error(`${path.join(folder, 'package.json')} has no "name".`);
   return name;
@@ -74,6 +117,32 @@ function typeScriptFiles(folder: string, relative = ''): string[] {
     if (entry.isDirectory()) return typeScriptFiles(folder, file);
     return /\.tsx?$/.test(entry.name) ? [file] : [];
   });
+}
+
+/**
+ * The version of a git source's clone: its package.json `version`, a dash and the first 8 characters of the
+ * commit it was cloned at, so a new commit shows as a new version.
+ */
+export function gitVersion(folder: string, commit: string): string {
+  const { version } = readPackageJson(folder);
+  if (!version) throw new Error(`${path.join(folder, 'package.json')} has no "version".`);
+  return `${version}-${commit.slice(0, 8)}`;
+}
+
+/** The version a design system's catalog is pinned to now, whatever its source. Throws when the library can't be read. */
+export function libraryVersion(dir: string, file: DesignSystemFile): string {
+  const { source } = file;
+  if (source.kind === 'npm') return installedVersion(dir, source.package);
+  const folder = libraryFolder(dir, file);
+  return source.kind === 'git' ? gitVersion(folder, source.commit) : folderVersion(folder);
+}
+
+/** The `source` a catalog records for a design system: `folder:<path>`, `npm:<package>` or `git:<url>@<tag>`. */
+export function catalogSource(file: DesignSystemFile): string {
+  const { source } = file;
+  if (source.kind === 'folder') return `folder:${source.path}`;
+  if (source.kind === 'npm') return `npm:${source.package}`;
+  return `git:${describeGitUrl(source.url)}@${source.ref}`;
 }
 
 /** The installed version of an npm source, read from `<dir>/node_modules/<package>/package.json`. */

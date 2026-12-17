@@ -32,6 +32,22 @@ export type {
 } from '@screen-builder/adapter-generic/suggest';
 export type { UpgradeReport } from '@screen-builder/cli/upgrade';
 
+/**
+ * Why a git operation failed (ADR 36 decision 4), as the `code` of a 422 from the git routes: git has no
+ * credentials for the host, the host refused them, the repository wasn't found (or isn't visible to the
+ * user), the tag doesn't exist or moved, the host can't be reached, the URL is refused, or something else.
+ */
+export type GitErrorCode =
+  | 'git_no_credentials'
+  | 'git_refused'
+  | 'git_not_found'
+  | 'git_unknown_ref'
+  | 'git_tag_moved'
+  | 'git_network'
+  | 'git_invalid_url'
+  | 'git_missing'
+  | 'git_other';
+
 /** The body of every error response. */
 export interface DesignSystemsError {
   readonly code:
@@ -45,6 +61,7 @@ export interface DesignSystemsError {
     | 'unsupported_source'
     | 'install_failed'
     | 'extract_failed'
+    | GitErrorCode
     | 'forbidden'
     | 'method_not_allowed';
   readonly message: string;
@@ -54,6 +71,14 @@ export interface DesignSystemsError {
 export type SourceSummary =
   | { readonly kind: 'folder'; readonly path: string }
   | { readonly kind: 'npm'; readonly package: string; readonly version: string }
+  /** `repository` is `host/owner/repo`, without credentials or `.git`: the list shows `git: <repository>@<ref>`. */
+  | {
+      readonly kind: 'git';
+      readonly repository: string;
+      readonly url: string;
+      readonly ref: string;
+      readonly commit: string;
+    }
   /** A hand-written adapter: the catalog's own description of its source, e.g. `npm:<package>`. */
   | { readonly kind: 'catalog'; readonly label: string };
 
@@ -107,6 +132,41 @@ export interface LinkResponse {
   readonly typesEntry?: string;
   /** Whether the folder looks like it has a Storybook. */
   readonly hasStorybook: boolean;
+  /** For a git clone: what `source` of `design-system.json` records (`GitSource`). */
+  readonly git?: { readonly url: string; readonly ref: string; readonly commit: string };
+}
+
+/** `POST /api/design-systems/git/tags`: the tags of a repository, newest first, from `git ls-remote`. Writes nothing. */
+export interface GitTagsRequest {
+  /** `https://…`, `ssh://…` or `git@host:owner/repo.git`. A URL with a user name or token is refused. */
+  readonly url: string;
+}
+
+export interface GitTagsResponse {
+  readonly tags: readonly string[];
+}
+
+/**
+ * `POST /api/design-systems/git/clone`: clones the repository at a tag (shallow) into
+ * `.screen-builder/sources/<name>/`, installs the library's runtime dependencies there, and answers as
+ * `link` does for a folder, so the rest of the wizard is unchanged. For a design system that already
+ * exists, the clone goes to `.screen-builder/sources/<name>.next/` and the saved one is untouched until the
+ * new file is written (`staged`).
+ */
+export interface GitCloneRequest {
+  readonly name: string;
+  readonly url: string;
+  readonly tag: string;
+}
+
+export interface GitCloneResponse extends LinkResponse {
+  /** The full SHA the tag pointed at. */
+  readonly commit: string;
+  /** True when the clone waits beside the saved one, for an upgrade the person hasn't accepted yet. */
+  readonly staged: boolean;
+  /** What installing the clone's dependencies printed, with anything that could hold credentials removed. */
+  readonly install: InstallOutput;
+  readonly git: { readonly url: string; readonly ref: string; readonly commit: string };
 }
 
 /** `POST /api/design-systems/inspect`: reads the library's exports and props. Writes nothing. */

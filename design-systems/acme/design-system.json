@@ -82,7 +82,6 @@
   "curation": {
     "props": {
       "dropInheritedFrom": [
-        "AriaAttributes",
         "Attributes",
         "ButtonHTMLAttributes",
         "DOMAttributes",
@@ -90,7 +89,7 @@
         "InputHTMLAttributes"
       ],
       "keepInherited": [],
-      "dropMatching": ["data-*", "aria-*", "on*"]
+      "dropMatching": ["aria-*", "on*"]
     },
     "overrides": {}
   },

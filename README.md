@@ -16,7 +16,8 @@ components and props.
 > `save_screen` and `edit_screen` over MCP behind `--allow-writes` (ADR 32), and a screen preview as an MCP App
 > behind `--preview` (ADR 33). v3 is in progress: M5 (a design system described by data, ADR 34), M6 (the
 > wizard), M8 (a visual check of built screens, ADR 35) and M9 (a realistic fixture library, added through the
-> wizard, ADR 36) are done, and M7 is next. See the
+> wizard, ADR 36) are done, M11 (a git source, private repositories included) is built, with its by-hand check
+> against a real private GitHub repository still to do, and M7 is next. See the
 > [milestones](docs/DESIGN.md#17-milestones).
 
 ## How it works

@@ -17,7 +17,7 @@ import {
 
 /** The six steps, with what the rail says under each name. */
 export const STEPS = [
-  { title: 'Find your library', hint: 'Folder or npm package' },
+  { title: 'Find your library', hint: 'Folder or git repository' },
   { title: 'Theme and styles', hint: 'Provider and CSS' },
   { title: 'Pick components', hint: 'What designers get' },
   { title: 'Props', hint: 'What designers can set' },
@@ -44,7 +44,12 @@ export interface WizardState {
   /** The step shown, 1 to 6. */
   readonly step: number;
   readonly name: string;
+  /** Where the library comes from: a folder on this machine, or a git repository cloned at a tag. */
+  readonly source: 'folder' | 'git';
   readonly path: string;
+  readonly gitUrl: string;
+  /** The tag picked from the repository's list. */
+  readonly gitTag: string;
   readonly found: Found | undefined;
   readonly selected: readonly string[];
   readonly propChoices: DraftChoices['propChoices'];
@@ -64,7 +69,10 @@ export interface WizardState {
 
 export type WizardAction =
   | { type: 'name'; name: string }
+  | { type: 'source'; source: 'folder' | 'git' }
   | { type: 'path'; path: string }
+  | { type: 'git-url'; url: string }
+  | { type: 'git-tag'; tag: string }
   | { type: 'found'; found: Found }
   | { type: 'step'; step: number }
   | { type: 'toggle'; key: string; on: boolean }
@@ -87,7 +95,10 @@ const EMPTY_THEME: ThemeChoice = { provider: undefined, props: [], css: [] };
 export const INITIAL_STATE: WizardState = {
   step: 1,
   name: '',
+  source: 'folder',
   path: '',
+  gitUrl: '',
+  gitTag: '',
   found: undefined,
   selected: [],
   propChoices: {},
@@ -137,8 +148,14 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
   switch (action.type) {
     case 'name':
       return { ...state, name: action.name };
+    case 'source':
+      return { ...state, source: action.source };
     case 'path':
       return { ...state, path: action.path };
+    case 'git-url':
+      return { ...state, gitUrl: action.url, gitTag: '' };
+    case 'git-tag':
+      return { ...state, gitTag: action.tag };
     case 'found': {
       const { inspection } = action.found;
       const provider = inspection.providers.find((candidate) => candidate.kind === 'component');

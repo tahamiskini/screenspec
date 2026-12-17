@@ -1,4 +1,8 @@
-import { type ComponentChange, describeChange } from '@screen-builder/catalog';
+import {
+  type ComponentChange,
+  type DesignSystemFile,
+  describeChange,
+} from '@screen-builder/catalog';
 import {
   IconAlertTriangle,
   IconCircleCheck,
@@ -6,17 +10,22 @@ import {
   IconLoader2,
   IconRefresh,
 } from '@tabler/icons-react';
-import type { ReactNode } from 'react';
-import type { DesignSystemDetail, DiffResponse } from '../design-systems-api.ts';
+import { type ReactNode, useState } from 'react';
+import type { DesignSystemDetail, DiffResponse, SaveResponse } from '../design-systems-api.ts';
 import {
+  useCloneGit,
   useDesignSystem,
   useDesignSystems,
   useDiffDesignSystem,
+  useGitTags,
   useSaveDesignSystem,
 } from '../design-systems-queries.ts';
+import { ApiError } from '../screens-queries.ts';
 import { Badge } from '../ui/badge.tsx';
 import { Button } from '../ui/button.tsx';
+import { fieldClasses } from '../ui/input.tsx';
 import { DesignSystemsShell } from './DesignSystemsShell.tsx';
+import { gitErrorTitle } from './git-errors.ts';
 
 /** Whether a change takes something away from designers, which is what can break a saved screen. */
 function isBreaking(change: ComponentChange): boolean {
@@ -46,16 +55,32 @@ function Facts({ detail }: { detail: DesignSystemDetail }) {
   return (
     <dl aria-label="About this design system" className="rounded-sm border border-ink bg-panel">
       <Fact term="Source">
-        {file.source.kind === 'folder' ? (
+        {file.source.kind === 'folder' && (
           <>
             Folder <Mono>{file.source.path}</Mono>
           </>
-        ) : (
+        )}
+        {file.source.kind === 'npm' && (
           <>
             npm <Mono>{file.source.package}</Mono> <Mono>{file.source.version}</Mono>
           </>
         )}
+        {file.source.kind === 'git' && (
+          <>
+            Git repository <Mono>{file.source.url}</Mono>
+          </>
+        )}
       </Fact>
+      {file.source.kind === 'git' && (
+        <>
+          <Fact term="Tag">
+            <Mono>{file.source.ref}</Mono>
+          </Fact>
+          <Fact term="Commit">
+            <Mono>{file.source.commit}</Mono>
+          </Fact>
+        </>
+      )}
       {detail.packageName && (
         <Fact term="Library">
           <Mono>{detail.packageName}</Mono>
@@ -66,7 +91,7 @@ function Facts({ detail }: { detail: DesignSystemDetail }) {
         <Mono>{detail.catalogVersion ?? 'none yet'}</Mono>
         {detail.status === 'changed' && (
           <Badge variant="outline" className="ml-2">
-            Folder changed
+            Library changed
           </Badge>
         )}
       </Fact>
@@ -206,8 +231,8 @@ function Refresh({ detail }: { detail: DesignSystemDetail }) {
         Refresh the catalog
       </h3>
       <p className="mt-0.5 mb-3 text-xs text-muted-foreground">
-        Reads the library folder again. You see what would change before anything is written, and
-        the old catalog stays, so saved screens keep the version they were made with.
+        Reads the library again. You see what would change before anything is written, and the old
+        catalog stays, so saved screens keep the version they were made with.
       </p>
       <Button
         disabled={diff.isPending || save.isPending}
@@ -250,25 +275,162 @@ function Refresh({ detail }: { detail: DesignSystemDetail }) {
           {save.error.message}
         </p>
       )}
-      {saved && (
-        <div role="status" className="mt-3 rounded-sm border border-ink bg-panel p-3.5 text-[13px]">
-          <p className="flex items-center gap-2 font-semibold">
-            <IconCircleCheck size={16} aria-hidden className="text-ok" />
-            Wrote catalog <Mono>{saved.catalogId}</Mono>
-          </p>
-          <p className="mt-2 flex gap-2.5">
-            <IconInfoCircle
-              size={16}
-              aria-hidden
-              className="mt-0.5 flex-none text-muted-foreground"
-            />
-            <span>
-              <b className="font-semibold">Restart the MCP server</b> so your agents see it.
-              {saved.failed && ' Failing components are marked in the catalog.'}
-            </span>
-          </p>
+      {saved && <Written saved={saved} />}
+    </section>
+  );
+}
+
+/** What a written catalog says: its id, and that the MCP server needs a restart. */
+function Written({ saved }: { saved: SaveResponse }) {
+  return (
+    <div role="status" className="mt-3 rounded-sm border border-ink bg-panel p-3.5 text-[13px]">
+      <p className="flex items-center gap-2 font-semibold">
+        <IconCircleCheck size={16} aria-hidden className="text-ok" />
+        Wrote catalog <Mono>{saved.catalogId}</Mono>
+      </p>
+      <p className="mt-2 flex gap-2.5">
+        <IconInfoCircle size={16} aria-hidden className="mt-0.5 flex-none text-muted-foreground" />
+        <span>
+          <b className="font-semibold">Restart the MCP server</b> so your agents see it.
+          {saved.failed && ' Failing components are marked in the catalog.'}
+        </span>
+      </p>
+    </div>
+  );
+}
+
+/** A failed call: for git, the reason as a heading, then the message, and what stays as it was. */
+function GitProblem({ error, children }: { error: Error; children?: ReactNode }) {
+  const title = error instanceof ApiError ? gitErrorTitle(error.code) : undefined;
+  return (
+    <div role="alert" className="mt-3 text-[13px] text-danger">
+      <p>
+        {title && <b className="font-semibold">{title}. </b>}
+        {error.message}
+      </p>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Upgrading a git source (ADR 36 decision 4, ADR 34 decision 10): list the repository's tags with the
+ * person's own git sign-in, clone the one they pick next to the saved clone, show the upgrade report, and
+ * write the new file and catalog only when they accept. If access was lost, the reason is shown and
+ * nothing changes: the clone, the catalog and the saved screens keep working.
+ */
+function GitUpgrade({ detail }: { detail: DesignSystemDetail }) {
+  const { name, file } = detail;
+  const source = file.source.kind === 'git' ? file.source : undefined;
+  const tags = useGitTags();
+  const clone = useCloneGit();
+  const diff = useDiffDesignSystem();
+  const save = useSaveDesignSystem();
+  const [picked, setPicked] = useState('');
+  if (!source) return null;
+
+  const newer = (tags.data?.tags ?? []).filter((tag) => tag !== source.ref);
+  const tag = newer.includes(picked) ? picked : (newer[0] ?? '');
+  const busy = tags.isPending || clone.isPending || diff.isPending || save.isPending;
+  /** The saved file, pointed at a tag and the commit it was cloned at. */
+  const pointedAt = (ref: string, commit: string): DesignSystemFile => ({
+    ...file,
+    source: { kind: 'git', url: source.url, ref, commit },
+  });
+  const candidate = clone.data ? pointedAt(clone.data.git.ref, clone.data.commit) : undefined;
+
+  async function compare() {
+    save.reset();
+    diff.reset();
+    try {
+      const cloned = await clone.mutateAsync({ name, url: source?.url ?? '', tag });
+      await diff.mutateAsync({ name, file: pointedAt(tag, cloned.commit) });
+    } catch {
+      // Each mutation shows its own failure below
+    }
+  }
+
+  const failure = tags.error ?? clone.error ?? diff.error;
+  return (
+    <section aria-labelledby="git-upgrade-heading" className="mt-6">
+      <h3 id="git-upgrade-heading" className="text-[15px] font-semibold">
+        Upgrade to another tag
+      </h3>
+      <p className="mt-0.5 mb-3 text-xs text-muted-foreground">
+        Looks for tags with your own git sign-in, clones the one you pick beside the current clone,
+        and shows what would change. Nothing is replaced until you write the new catalog.
+      </p>
+      <Button
+        disabled={busy}
+        onClick={() => {
+          clone.reset();
+          diff.reset();
+          save.reset();
+          tags.mutate({ url: source.url });
+        }}
+      >
+        {tags.isPending ? (
+          <IconLoader2 size={14} stroke={1.75} aria-hidden className="animate-spin" />
+        ) : (
+          <IconRefresh size={14} stroke={1.75} aria-hidden />
+        )}
+        {tags.isPending ? 'Checking…' : 'Check for newer tags'}
+      </Button>
+      {tags.data && newer.length === 0 && (
+        <p role="status" className="mt-3 text-[13px] text-muted-foreground">
+          No other tags: <Mono>{source.ref}</Mono> is the only one.
+        </p>
+      )}
+      {tags.data && newer.length > 0 && (
+        <div className="mt-3 flex items-center gap-2">
+          <label htmlFor="upgrade-tag" className="text-[13px]">
+            Tag
+          </label>
+          <select
+            id="upgrade-tag"
+            className={`${fieldClasses} h-8 w-48 font-mono text-xs`}
+            value={tag}
+            onChange={(event) => setPicked(event.currentTarget.value)}
+          >
+            {newer.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+          <Button disabled={busy || tag === ''} onClick={() => void compare()}>
+            {clone.isPending || diff.isPending ? 'Comparing…' : 'Clone and compare'}
+          </Button>
         </div>
       )}
+      {failure && (
+        <GitProblem error={failure}>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Nothing was changed: the current clone, catalog and saved screens keep working.
+          </p>
+        </GitProblem>
+      )}
+      {diff.data && candidate && (
+        <>
+          <Report diff={diff.data} />
+          <div className="mt-3 flex items-center gap-3">
+            <Button
+              variant="highlight"
+              disabled={save.isPending || save.isSuccess}
+              onClick={() => save.mutate({ name, file: candidate })}
+            >
+              {save.isPending ? 'Writing…' : save.isSuccess ? 'Written' : 'Write new catalog'}
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              Moves to <Mono>{clone.data?.git.ref}</Mono> (commit{' '}
+              <Mono>{clone.data?.commit.slice(0, 8)}</Mono>). The old catalog{' '}
+              <Mono>{diff.data.before}</Mono> stays in catalogs/.
+            </span>
+          </div>
+        </>
+      )}
+      {save.error && <GitProblem error={save.error} />}
+      {save.data && <Written saved={save.data} />}
     </section>
   );
 }
@@ -309,6 +471,7 @@ export function EditPage({ name }: { name: string }) {
     body = (
       <>
         <Facts detail={detail.data} />
+        {detail.data.file.source.kind === 'git' && <GitUpgrade detail={detail.data} />}
         <Refresh detail={detail.data} />
       </>
     );

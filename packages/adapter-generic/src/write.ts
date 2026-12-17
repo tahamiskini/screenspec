@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { DesignSystemFile } from '@screen-builder/catalog';
 import { formatJson } from './format-json.ts';
-import { DESIGN_SYSTEM_FILE } from './library.ts';
+import { cloneFolder, DESIGN_SYSTEM_FILE } from './library.ts';
 
 export { formatJson } from './format-json.ts';
 
@@ -21,13 +21,22 @@ const TSCONFIG = {
 /** A design system's name: also its folder name and the name its screens and catalogs carry. */
 export const DESIGN_SYSTEM_NAME = /^[a-z][a-z0-9-]{0,63}$/;
 
+/** The `package.json` dependency on the library: a link to its folder or clone, or its exact npm version. */
+function libraryDependency(dir: string, file: DesignSystemFile): string {
+  const { source } = file;
+  if (source.kind === 'folder') return `link:${source.path}`;
+  if (source.kind === 'npm') return source.version;
+  const relative = path.relative(path.resolve(dir), cloneFolder(dir)).split(path.sep).join('/');
+  return `link:${relative}`;
+}
+
 /** Writes `package.json` for a new folder, or keeps the existing one and updates only the library's link. */
 function writePackageJson(dir: string, name: string, packageName: string, file: DesignSystemFile) {
   const target = path.join(dir, 'package.json');
   const adapter = JSON.parse(readFileSync(ADAPTER_PACKAGE, 'utf8')) as {
     dependencies: Record<string, string>;
   };
-  const library = file.source.kind === 'folder' ? `link:${file.source.path}` : file.source.version;
+  const library = libraryDependency(dir, file);
   const existing = existsSync(target)
     ? (JSON.parse(readFileSync(target, 'utf8')) as {
         dependencies?: Record<string, string>;

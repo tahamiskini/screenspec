@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { libraryPackage } from '@screen-builder/adapter-generic';
+import { fetchHint, libraryPackage } from '@screen-builder/adapter-generic';
 import { createComponentMap } from '@screen-builder/adapter-generic/map';
 import { type CheckResult, err, type ImportRef, ok, type Result } from '@screen-builder/catalog';
 import { checkImports, failures, runChecks } from '@screen-builder/check-kit';
@@ -96,7 +96,10 @@ export async function checkDesignSystem(
         stage: 'discovery',
         status: 'fail',
         message: `The library can't be read: ${message}`,
-        fix: 'Check the source in design-system.json: the folder must exist and have a package.json with a name and a version.',
+        fix:
+          file.source.kind === 'git'
+            ? `The clone of the git source isn't usable here: ${fetchHint(name)}.`
+            : 'Check the source in design-system.json: the folder must exist and have a package.json with a name and a version.',
       },
     ]);
   }

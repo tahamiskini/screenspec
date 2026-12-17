@@ -15,6 +15,7 @@ function sourceLines(summary: DesignSystemSummary): [string, string] {
   const version = summary.catalogVersion ?? 'no catalog yet';
   if (source.kind === 'folder') return [source.path, `folder · ${version}`];
   if (source.kind === 'npm') return [source.package, `npm · ${source.version}`];
+  if (source.kind === 'git') return [`git: ${source.repository}@${source.ref}`, `git · ${version}`];
   return [source.label, version];
 }
 
@@ -60,7 +61,7 @@ function Status({ summary }: { summary: DesignSystemSummary }) {
       <IconCircleCheck size={14} stroke={1.75} aria-hidden className="text-muted-foreground" />
       {changed ? (
         <span>
-          Folder changed: <span className="font-mono text-xs">{summary.installedVersion}</span>{' '}
+          Library changed: <span className="font-mono text-xs">{summary.installedVersion}</span>{' '}
           available
         </span>
       ) : builtIn ? (

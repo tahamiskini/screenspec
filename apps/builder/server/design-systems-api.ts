@@ -1,14 +1,28 @@
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, rmSync, statSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
+  checkGitUrl,
+  cloneFolder,
+  describeGitUrl,
   folderVersion,
-  installedVersion,
+  gitVersion,
+  libraryFolder,
   libraryPackage,
+  libraryVersion,
   parseDesignSystem,
   readDesignSystem,
-  resolveFolder,
+  stagedCloneFolder,
 } from '@screen-builder/adapter-generic';
+import {
+  type CloneInstall,
+  cloneAt,
+  type GitFailure,
+  type GitOptions,
+  installCloneDependencies,
+  listTags,
+  promoteClone,
+} from '@screen-builder/adapter-generic/git';
 import { inspectLibrary, readPackageEntries } from '@screen-builder/adapter-generic/inspect';
 import { openDecisionCounts, openDecisions } from '@screen-builder/adapter-generic/suggest';
 import { DESIGN_SYSTEM_NAME, writeDesignSystemFolder } from '@screen-builder/adapter-generic/write';
@@ -37,6 +51,9 @@ import type {
   DesignSystemsError,
   DiffResponse,
   DraftResponse,
+  GitCloneResponse,
+  GitErrorCode,
+  GitTagsResponse,
   InspectResponse,
   LinkResponse,
   SaveResponse,
@@ -67,10 +84,14 @@ export interface DesignSystemsEnv {
    * preview (`/@fs/`). Absent in tests.
    */
   readonly allowFolder?: (folder: string) => void;
+  /** Options for every git command (ADR 36). Tests point git at an isolated configuration and a credential helper. */
+  readonly git?: GitOptions;
+  /** Installs a clone's runtime dependencies. Defaults to `pnpm install` inside the clone. */
+  readonly installClone?: (dir: string) => Promise<CloneInstall>;
 }
 
 /** Names the routes use for themselves, which a design system can't have. */
-const RESERVED = new Set(['link', 'inspect', 'draft', 'check']);
+const RESERVED = new Set(['link', 'inspect', 'draft', 'check', 'git']);
 
 function fail(status: number, code: DesignSystemsError['code'], message: string): ApiResponse {
   return { status, body: { code, message } satisfies DesignSystemsError };
@@ -84,6 +105,8 @@ const fileField = z.unknown();
 const stringLists = z.record(z.string(), z.array(z.string()));
 
 const linkBody = z.strictObject({ name: nameField, path: pathField });
+const gitTagsBody = z.strictObject({ url: z.string() });
+const gitCloneBody = z.strictObject({ name: nameField, url: z.string(), tag: z.string().min(1) });
 const inspectBody = z.strictObject({
   name: nameField,
   path: pathField,
@@ -214,15 +237,24 @@ interface Installed {
 
 function installedOf(dir: string, file: DesignSystemFile): Installed {
   try {
-    return {
-      version:
-        file.source.kind === 'folder'
-          ? folderVersion(resolveFolder(dir, file.source.path))
-          : installedVersion(dir, file.source.package),
-    };
+    return { version: libraryVersion(dir, file) };
   } catch (error) {
     return { problem: errorText(error) };
   }
+}
+
+function summarySource(file: DesignSystemFile): DesignSystemSummary['source'] {
+  const { source } = file;
+  if (source.kind === 'folder') return { kind: 'folder', path: source.path };
+  if (source.kind === 'npm')
+    return { kind: 'npm', package: source.package, version: source.version };
+  return {
+    kind: 'git',
+    repository: describeGitUrl(source.url),
+    url: source.url,
+    ref: source.ref,
+    commit: source.commit,
+  };
 }
 
 function summarizeFolder(
@@ -233,10 +265,7 @@ function summarizeFolder(
   const dir = designSystemDir(env, name);
   const installed = installedOf(dir, file);
   const newest = readNewest(env, name, installed.version);
-  const source: DesignSystemSummary['source'] =
-    file.source.kind === 'folder'
-      ? { kind: 'folder', path: file.source.path }
-      : { kind: 'npm', package: file.source.package, version: file.source.version };
+  const source = summarySource(file);
   const status: SummaryStatus = installed.problem
     ? 'error'
     : !newest
@@ -307,7 +336,7 @@ function list(env: DesignSystemsEnv): DesignSystemSummary[] {
 // ---------------------------------------------------------------------------------------------------------
 // link and inspect
 
-function libraryFolder(env: DesignSystemsEnv, text: string): Result<string, ApiResponse> {
+function userFolder(env: DesignSystemsEnv, text: string): Result<string, ApiResponse> {
   const folder = resolveUserPath(env, text);
   let isFolder = false;
   try {
@@ -330,29 +359,41 @@ function link(env: DesignSystemsEnv, body: unknown): ApiResponse {
   const taken = takenReason(env, name);
   if (taken) return fail(409, 'name_taken', `${taken} Pick another name.`);
 
-  const folder = libraryFolder(env, text);
+  const folder = userFolder(env, text);
   if (!folder.ok) return folder.error;
   try {
-    const entries = readPackageEntries(folder.value);
-    const first = entries.entries[0];
-    env.allowFolder?.(folder.value);
-    const response: LinkResponse = {
-      packageName: entries.packageName,
-      version: entries.version,
+    const response = describeLibrary(env, folder.value, {
       catalogVersion: folderVersion(folder.value),
-      folder: folder.value,
       sourcePath: pathFrom(designSystemDir(env, name), folder.value, env.root),
-      exportKeys: entries.exportKeys,
-      moduleFiles: moduleFiles(folder.value),
-      ...(first ? { typesEntry: path.relative(folder.value, first.file) } : {}),
-      hasStorybook:
-        existsSync(path.join(folder.value, 'storybook-static', 'index.json')) ||
-        existsSync(path.join(folder.value, '.storybook')),
-    };
+    });
     return ok200(response);
   } catch (error) {
     return fail(422, 'not_a_library', errorText(error));
   }
+}
+
+/** What `link` and the git `clone` answer for a library folder. Reads package.json and the exports; writes nothing. */
+function describeLibrary(
+  env: DesignSystemsEnv,
+  folder: string,
+  pinned: { readonly catalogVersion: string; readonly sourcePath: string },
+): LinkResponse {
+  const entries = readPackageEntries(folder);
+  const first = entries.entries[0];
+  env.allowFolder?.(folder);
+  return {
+    packageName: entries.packageName,
+    version: entries.version,
+    catalogVersion: pinned.catalogVersion,
+    folder,
+    sourcePath: pinned.sourcePath,
+    exportKeys: entries.exportKeys,
+    moduleFiles: moduleFiles(folder),
+    ...(first ? { typesEntry: path.relative(folder, first.file) } : {}),
+    hasStorybook:
+      existsSync(path.join(folder, 'storybook-static', 'index.json')) ||
+      existsSync(path.join(folder, '.storybook')),
+  };
 }
 
 function inspect(env: DesignSystemsEnv, body: unknown): ApiResponse {
@@ -361,7 +402,7 @@ function inspect(env: DesignSystemsEnv, body: unknown): ApiResponse {
   const { name, path: text, storybookDir } = parsed.value;
   const refused = checkName(name);
   if (refused) return refused;
-  const folder = libraryFolder(env, text);
+  const folder = userFolder(env, text);
   if (!folder.ok) return folder.error;
 
   const problems: string[] = [];
@@ -386,6 +427,97 @@ function inspect(env: DesignSystemsEnv, body: unknown): ApiResponse {
 }
 
 // ---------------------------------------------------------------------------------------------------------
+// git (ADR 36 decision 4)
+
+const GIT_CODES: Readonly<Record<GitFailure['reason'], GitErrorCode>> = {
+  'no-credentials': 'git_no_credentials',
+  refused: 'git_refused',
+  'not-found': 'git_not_found',
+  'unknown-ref': 'git_unknown_ref',
+  'tag-moved': 'git_tag_moved',
+  network: 'git_network',
+  'invalid-url': 'git_invalid_url',
+  'git-missing': 'git_missing',
+  other: 'git_other',
+};
+
+/** A git failure as a 422 whose code is the classified reason; the message holds no credentials. */
+function gitFailure(failure: GitFailure): ApiResponse {
+  return fail(422, GIT_CODES[failure.reason], failure.message);
+}
+
+async function gitTags(env: DesignSystemsEnv, body: unknown): Promise<ApiResponse> {
+  const parsed = parseBody(gitTagsBody, body);
+  if (!parsed.ok) return parsed.response;
+  const tags = await listTags(parsed.value.url, env.git);
+  if (!tags.ok) return gitFailure(tags.error);
+  const response: GitTagsResponse = { tags: tags.value };
+  return ok200(response);
+}
+
+async function gitClone(env: DesignSystemsEnv, body: unknown): Promise<ApiResponse> {
+  const parsed = parseBody(gitCloneBody, body);
+  if (!parsed.ok) return parsed.response;
+  const { name, tag } = parsed.value;
+  const refused = checkName(name);
+  if (refused) return refused;
+  const checked = checkGitUrl(parsed.value.url);
+  if (!checked.ok) return fail(422, 'git_invalid_url', checked.error);
+  const url = checked.value;
+
+  const dir = designSystemDir(env, name);
+  // A saved design system keeps its clone until the person accepts the upgrade: the new one waits beside it
+  const staged = hasFolder(env, name);
+  if (staged) {
+    const saved = readDesignSystem(dir);
+    if (!saved.ok) return fail(422, 'invalid_file', saved.error);
+    if (saved.value.source.kind !== 'git') {
+      return fail(
+        409,
+        'name_taken',
+        `${name} exists and is not a git source: it can't be upgraded from a tag.`,
+      );
+    }
+  } else {
+    const taken = takenReason(env, name);
+    if (taken) return fail(409, 'name_taken', `${taken} Pick another name.`);
+  }
+  const target = staged ? stagedCloneFolder(dir) : cloneFolder(dir);
+
+  const cloned = await cloneAt(url, tag, target, env.git);
+  if (!cloned.ok) return gitFailure(cloned.error);
+  const install = await (env.installClone ?? installCloneDependencies)(target);
+  if (!install.ok) {
+    // Not usable: drop a staged clone (the saved one is untouched); a new one is replaced on the next try
+    if (staged) rmSync(target, { recursive: true, force: true });
+    return {
+      status: 422,
+      body: {
+        code: 'install_failed',
+        message: `The library was cloned, but installing its dependencies failed. Fix the problem and try again.`,
+        install,
+      },
+    };
+  }
+  try {
+    const git = { url, ref: tag, commit: cloned.value.commit };
+    const response: GitCloneResponse = {
+      ...describeLibrary(env, target, {
+        catalogVersion: gitVersion(target, git.commit),
+        sourcePath: pathFrom(dir, cloneFolder(dir), env.root),
+      }),
+      git,
+      commit: git.commit,
+      staged,
+      install,
+    };
+    return ok200(response);
+  } catch (error) {
+    return fail(422, 'not_a_library', errorText(error));
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------
 // draft and check
 
 /** Builds the draft in a temporary workspace, runs `use` on it, and always deletes the workspace. */
@@ -397,7 +529,7 @@ async function withDraft<T>(
 ): Promise<{ ok: true; value: T } | { ok: false; response: ApiResponse }> {
   const workspace = createDraftWorkspace(designSystemDir(env, name), name, file);
   if (!workspace.ok) {
-    const unsupported = file.source.kind !== 'folder';
+    const unsupported = file.source.kind === 'npm';
     return {
       ok: false,
       response: fail(422, unsupported ? 'unsupported_source' : 'not_a_library', workspace.error),
@@ -484,13 +616,17 @@ function detail(env: DesignSystemsEnv, name: string): ApiResponse {
   } catch {
     // the status says why
   }
+  let library: string | undefined;
+  try {
+    if (file.value.source.kind !== 'npm') library = libraryFolder(dir, file.value);
+  } catch {
+    // the status says why
+  }
   const response: DesignSystemDetail = {
     name,
     file: file.value,
     ...(packageName ? { packageName } : {}),
-    ...(file.value.source.kind === 'folder'
-      ? { libraryFolder: resolveFolder(dir, file.value.source.path) }
-      : {}),
+    ...(library ? { libraryFolder: library } : {}),
     hasFrame: existsSync(path.join(dir, 'frame.tsx')),
     hasAdapter: existsSync(path.join(dir, 'adapter.ts')),
     ...(summary.installedVersion ? { installedVersion: summary.installedVersion } : {}),
@@ -508,11 +644,11 @@ async function save(env: DesignSystemsEnv, name: string, body: unknown): Promise
   if (!parsed.ok) return parsed.response;
   const file = parseFile(name, parsed.value.file);
   if (!file.ok) return file.response;
-  if (file.file.source.kind !== 'folder') {
+  if (file.file.source.kind === 'npm') {
     return fail(
       422,
       'unsupported_source',
-      'Only a folder source can be saved for now: the npm source arrives with milestone 7.',
+      'Only a folder or git source can be saved for now: the npm source arrives with milestone 7.',
     );
   }
 
@@ -522,9 +658,10 @@ async function save(env: DesignSystemsEnv, name: string, body: unknown): Promise
     const taken = takenReason(env, name);
     if (taken) return fail(409, 'name_taken', `${taken} Pick another name.`);
   }
-  const library = resolveFolder(dir, file.file.source.path);
+  let library: string;
   let packageName: string;
   try {
+    library = libraryFolder(dir, file.file);
     packageName = readPackageEntries(library).packageName;
   } catch (error) {
     return fail(422, 'not_a_library', errorText(error));
@@ -532,6 +669,11 @@ async function save(env: DesignSystemsEnv, name: string, body: unknown): Promise
 
   // Everything below stays inside design-systems/<name>/ and catalogs/<name>@<version>/
   writeDesignSystemFolder(dir, name, packageName, file.file);
+  if (file.file.source.kind === 'git') {
+    // The accepted upgrade's clone becomes the clone; `library` is where it is now
+    promoteClone(stagedCloneFolder(dir), cloneFolder(dir));
+    library = libraryFolder(dir, file.file);
+  }
   const generated = regenerate(dir);
   if (!generated.ok) return fail(422, 'invalid_file', generated.error);
 
@@ -627,6 +769,8 @@ async function diff(env: DesignSystemsEnv, name: string, body: unknown): Promise
  * builder (`guardWrite`). Routes:
  *
  * - `GET ""`: the list. `POST /link`, `/inspect`, `/draft`, `/check`: read, write nothing.
+ * - `POST /git/tags { url }`: the repository's tags, or 422 with the classified reason as `code` (ADR 36).
+ *   `POST /git/clone { name, url, tag }`: clones into `.screen-builder/sources/` and answers as `link` does.
  * - `GET /<name>`, `PUT /<name>` (writes the folder and the catalog), `POST /<name>/diff`.
  */
 export async function handleDesignSystems(
@@ -645,6 +789,10 @@ export async function handleDesignSystems(
   const notAllowed = () => fail(405, 'method_not_allowed', `${method} is not supported here.`);
 
   if (segments.length === 0) return method === 'GET' ? ok200(list(env)) : notAllowed();
+  if (segments.length === 2 && first === 'git' && method === 'POST') {
+    if (second === 'tags') return gitTags(env, body);
+    if (second === 'clone') return gitClone(env, body);
+  }
   if (segments.length === 1 && first !== undefined) {
     if (method === 'POST' && first === 'link') return link(env, body);
     if (method === 'POST' && first === 'inspect') return inspect(env, body);

@@ -7,6 +7,7 @@ import { agentDocsBlock, upsertBlock } from './agent-docs.ts';
 import { checkDesignSystem, formatChecks } from './check.ts';
 import { createAdapter, formatCreated } from './create-adapter.ts';
 import { runExtract, writeCatalog } from './extract.ts';
+import { fetchGitSources } from './fetch.ts';
 import { pathForDisplay, pathFrom } from './paths.ts';
 import {
   exportScreen,
@@ -24,6 +25,10 @@ const USAGE = `Usage:
   screen-builder extract --ds <${sourceNames().join('|')}> [--storybook <dir>] [--out catalogs]
   screen-builder check --ds <name> [--catalogs catalogs]
     (checks a design system folder: its description, imports, catalog and TSX export)
+  screen-builder fetch [--ds <name>]
+    (clones the git sources of design-systems/ at the commit design-system.json records, into
+     .screen-builder/sources/, which git ignores: run it after a fresh checkout. Git signs in with your
+     own credential helper or SSH agent; a tag that moved is refused)
   screen-builder create-adapter <name> --folder <library folder> [--catalogs catalogs]
     (writes design-systems/<name>/ for a library on disk, with every component it exports and a
      TODO.md of the open decisions; runs no install. An npm source comes in a later version)
@@ -289,6 +294,24 @@ async function checkCommand(args: string[]): Promise<number> {
   return checked.value.failed ? 1 : 0;
 }
 
+async function fetchCommand(args: string[]): Promise<number> {
+  const parsed = parse(args, { ds: { type: 'string' } });
+  if (!parsed || parsed.positionals.length > 0) return fail(USAGE, 2);
+  const fetched = await fetchGitSources(
+    REPO_ROOT,
+    parsed.values.ds ? { ds: String(parsed.values.ds) } : {},
+  );
+  if (!fetched.ok) return fail(fetched.error);
+  if (fetched.value.length === 0) {
+    console.log('No design system in design-systems/ has a git source: nothing to fetch.');
+    return 0;
+  }
+  for (const outcome of fetched.value) {
+    (outcome.status === 'failed' ? console.error : console.log)(outcome.message);
+  }
+  return fetched.value.some((outcome) => outcome.status === 'failed') ? 1 : 0;
+}
+
 function createAdapterCommand(args: string[]): number {
   const parsed = parse(args, {
     folder: { type: 'string' },
@@ -327,6 +350,7 @@ async function compareCommand(args: string[]): Promise<number> {
 const COMMANDS: Readonly<Record<string, (args: string[]) => number | Promise<number>>> = {
   extract: extractCommand,
   check: checkCommand,
+  fetch: fetchCommand,
   'create-adapter': createAdapterCommand,
   export: exportCommand,
   validate: validateCommand,

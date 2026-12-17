@@ -5,6 +5,7 @@ import {
   type ComponentStates,
   componentStates,
   type DesignSystemDraft,
+  defaultRules,
   failingState,
   openDecisionCounts,
   openDecisions,
@@ -390,5 +391,40 @@ describe('suggestPresentation', () => {
     ['CardHeader', undefined],
   ])('%s', (name, expected) => {
     expect(suggestPresentation(name)).toEqual(expected);
+  });
+});
+
+describe('defaultRules', () => {
+  const inherited = (declaredIn: string) =>
+    prop({ kind: 'string' }, { origin: { declaredIn, inherited: true } });
+
+  it('keeps the rules that drop something', () => {
+    const rules = defaultRules([
+      component({
+        id: inherited('HTMLAttributes'),
+        'data-x': inherited('HTMLAttributes'),
+        onClick: inherited('DOMAttributes'),
+        'aria-label': inherited('AriaAttributes'),
+        title: prop({ kind: 'string' }),
+      }),
+    ]);
+    expect(rules.dropMatching).toEqual(['data-*', 'aria-*', 'on*']);
+    expect(rules.dropInheritedFrom).toEqual(['HTMLAttributes']);
+  });
+
+  it('leaves out a glob that matches no prop', () => {
+    const rules = defaultRules([component({ onClick: inherited('DOMAttributes') })]);
+    expect(rules.dropMatching).toEqual(['on*']);
+  });
+
+  it('leaves out a type whose props all match a glob, because the glob drops them first', () => {
+    const rules = defaultRules([
+      component({
+        'aria-label': inherited('AriaAttributes'),
+        'aria-hidden': inherited('AriaAttributes'),
+      }),
+    ]);
+    expect(rules.dropInheritedFrom).toEqual([]);
+    expect(rules.dropMatching).toEqual(['aria-*']);
   });
 });

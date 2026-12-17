@@ -164,7 +164,7 @@ function editor(page: Page) {
 async function newAcmeScreen(page: Page) {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Components' })).toBeVisible();
-  const menuItem = page.getByRole('menuitem', { name: new RegExp(NAME) });
+  const menuItem = page.getByRole('menuitem', { name: new RegExp(`^${NAME} `) });
   await expect(async () => {
     if (!(await menuItem.isVisible()))
       await page.getByRole('button', { name: 'New screen' }).click();

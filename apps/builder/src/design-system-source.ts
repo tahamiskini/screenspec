@@ -67,6 +67,11 @@ export function createDesignSystemSource(options: {
   readonly maps: MapLoaders;
   /** Design system names left out of `forNewScreens`. Their screens still load. */
   readonly unlisted?: readonly string[];
+  /**
+   * Design systems whose library is cloned from git (ADR 36). The clone is gitignored, so on a fresh
+   * checkout it is missing, and loading the component map fails: the error then says how to fix it.
+   */
+  readonly gitSources?: readonly string[];
 }): DesignSystemSource {
   const loaders = new Map<string, () => Promise<unknown>>();
   for (const [file, load] of Object.entries(options.catalogs)) {
@@ -104,7 +109,15 @@ export function createDesignSystemSource(options: {
           `This screen uses ${name} ${version}. No component map is registered for ${name}.`,
         );
       }
-      const [catalog, map] = await Promise.all([loadCatalog(), loadMap()]);
+      const [catalog, map] = await Promise.all([
+        loadCatalog(),
+        loadMap().catch((cause: unknown) => {
+          if (!options.gitSources?.includes(name)) throw cause;
+          throw new Error(
+            `The library of ${name} could not be loaded. It comes from a git repository: if its clone is missing on this machine, run \`pnpm cli fetch --ds ${name}\` and reload. (${cause instanceof Error ? cause.message : String(cause)})`,
+          );
+        }),
+      ]);
       if ((catalog as Catalog).irVersion !== SUPPORTED_IR_VERSION) {
         throw new Error(
           `${id} uses catalog format ${String((catalog as Catalog).irVersion)}, but this builder reads format ${SUPPORTED_IR_VERSION}. Re-run the extract command.`,

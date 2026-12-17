@@ -80,6 +80,21 @@ function designSystemsApi(): Plugin {
 }
 
 /**
+ * Keeps a change to a `design-system.json` from reloading the page. The builder reads them at load time
+ * (`src/design-systems.ts`), so Vite would reload the whole page when a save rewrites one, and an upgrade
+ * (a new tag in the file) would lose its "Written" message and the response of the request that wrote it.
+ * The save's own message already says to reload the builder to use the change.
+ */
+function keepPageOnDesignSystemSave(): Plugin {
+  return {
+    name: 'screen-builder:keep-page-on-design-system-save',
+    handleHotUpdate({ file }) {
+      if (/\/design-systems\/[^/]+\/design-system\.json$/.test(file)) return [];
+    },
+  };
+}
+
+/**
  * Serves `POST /api/compare/<name>` (ADR 35): the saved screen, drawn by this dev server's own
  * `/preview.html`, against a URL, both taken in headless Chromium. The browser starts on the first request
  * and closes with the dev server.
@@ -106,7 +121,14 @@ function compareApi(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [tailwindcss(), react(), screensApi(), designSystemsApi(), compareApi()],
+  plugins: [
+    tailwindcss(),
+    react(),
+    screensApi(),
+    designSystemsApi(),
+    keepPageOnDesignSystemSave(),
+    compareApi(),
+  ],
   // A library linked from a folder must use the builder's React, not its own copy (ADR 34)
   resolve: { dedupe: ['react', 'react-dom'] },
   server: {

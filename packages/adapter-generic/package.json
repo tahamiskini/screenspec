@@ -11,6 +11,9 @@
     "./suggest": "./src/suggest.ts",
     "./inspect": "./src/inspect.ts",
     "./write": "./src/write.ts",
+    "./git": "./src/git.ts",
+    "./git-url": "./src/git-url.ts",
+    "./git-server": "./src/testing/git-server.ts",
     "./css-inline": "./src/css-inline.d.ts"
   },
   "scripts": {

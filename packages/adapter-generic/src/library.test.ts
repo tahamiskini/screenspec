@@ -2,8 +2,18 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import type { DesignSystemFile } from '@screen-builder/catalog';
 import { afterAll, describe, expect, it } from 'vitest';
-import { folderVersion, installedVersion, libraryPackage } from './library.ts';
+import {
+  catalogSource,
+  cloneFolder,
+  folderVersion,
+  installedVersion,
+  libraryFolder,
+  libraryPackage,
+  libraryVersion,
+  stagedCloneFolder,
+} from './library.ts';
 import { kite } from './testing/kite.ts';
 
 const root = mkdtempSync(path.join(tmpdir(), 'generic-library-'));
@@ -97,5 +107,71 @@ describe('libraryPackage and installedVersion', () => {
       JSON.stringify({ name: '@acme/ui', version: '2.5.0' }),
     );
     expect(installedVersion(dir, '@acme/ui')).toBe('2.5.0');
+  });
+});
+
+describe('a git source', () => {
+  const COMMIT = 'a'.repeat(40);
+  const NEXT = 'b'.repeat(40);
+  const source = (commit: string) =>
+    ({
+      ...kite,
+      source: { kind: 'git', url: 'https://github.com/acme/ui.git', ref: 'v1.2.0', commit },
+    }) satisfies DesignSystemFile;
+
+  /** A repository root with `design-systems/ui` and clones at the given commits (`undefined` for none). */
+  function repository(name: string, active?: string, staged?: string) {
+    const base = path.join(root, name);
+    const dir = path.join(base, 'design-systems', 'ui');
+    mkdirSync(dir, { recursive: true });
+    for (const [folder, commit] of [
+      [cloneFolder(dir), active],
+      [stagedCloneFolder(dir), staged],
+    ] as const) {
+      if (commit === undefined) continue;
+      mkdirSync(path.join(folder, '.git'), { recursive: true });
+      writeFileSync(path.join(folder, '.git/HEAD'), `${commit}\n`);
+      writeFileSync(
+        path.join(folder, 'package.json'),
+        JSON.stringify({ name: 'ui-lib', version: '1.2.0' }),
+      );
+    }
+    return dir;
+  }
+
+  it('reads the library from .screen-builder/sources/<name> next to design-systems/', () => {
+    const dir = repository('git-plain', COMMIT);
+    expect(cloneFolder(dir)).toBe(path.join(root, 'git-plain', '.screen-builder/sources/ui'));
+    expect(libraryFolder(dir, source(COMMIT))).toBe(cloneFolder(dir));
+    expect(libraryPackage(dir, source(COMMIT))).toBe('ui-lib');
+  });
+
+  it('pins the version to the package version and the first 8 characters of the commit', () => {
+    const dir = repository('git-version', COMMIT);
+    expect(libraryVersion(dir, source(COMMIT))).toBe('1.2.0-aaaaaaaa');
+  });
+
+  it('uses the staged clone when it is the one the file records, and the active one otherwise', () => {
+    const dir = repository('git-staged', COMMIT, NEXT);
+    expect(libraryFolder(dir, source(NEXT))).toBe(stagedCloneFolder(dir));
+    expect(libraryFolder(dir, source(COMMIT))).toBe(cloneFolder(dir));
+  });
+
+  it('says to run `pnpm cli fetch` when the clone is missing', () => {
+    const dir = repository('git-missing');
+    expect(() => libraryFolder(dir, source(COMMIT))).toThrow(
+      'The clone of github.com/acme/ui@v1.2.0 is missing: run `pnpm cli fetch --ds ui`.',
+    );
+  });
+
+  it('says to run `pnpm cli fetch` when the clone is at another commit', () => {
+    const dir = repository('git-stale', COMMIT);
+    expect(() => libraryFolder(dir, source(NEXT))).toThrow(
+      /is at aaaaaaaa, but design-systems\/ui\/design-system.json records bbbbbbbb: run `pnpm cli fetch --ds ui`/,
+    );
+  });
+
+  it('is described in the catalog as git:<host>/<owner>/<repo>@<tag>, without credentials', () => {
+    expect(catalogSource(source(COMMIT))).toBe('git:github.com/acme/ui@v1.2.0');
   });
 });

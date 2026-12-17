@@ -1,5 +1,6 @@
 import type { DesignSystemFile, StarterContent, StarterItem } from '@screen-builder/catalog';
 import { z } from 'zod';
+import { COMMIT_PATTERN, checkGitRef, checkGitUrl } from './git-url.ts';
 
 const literal = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 const literals = z.record(z.string(), literal);
@@ -84,6 +85,15 @@ export const designSystemSchema = z.strictObject({
       kind: z.literal('npm'),
       package: z.string().min(1),
       version: z.string().min(1),
+    }),
+    z.strictObject({
+      kind: z.literal('git'),
+      url: z.string().superRefine((url, context) => {
+        const checked = checkGitUrl(url);
+        if (!checked.ok) context.addIssue({ code: 'custom', message: checked.error });
+      }),
+      ref: z.string().refine(checkGitRef, 'must be a tag name'),
+      commit: z.string().regex(COMMIT_PATTERN, 'must be the full commit SHA'),
     }),
   ]),
   components: z.array(componentEntry),

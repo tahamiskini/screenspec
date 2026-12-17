@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -38,6 +39,21 @@ describe('the design systems in design-systems/', () => {
         ).toBe(text);
       }
     });
+
+    it('extracts with exit 0, so no curation rule is unused', () => {
+      const out = mkdtempSync(path.join(tmpdir(), 'extract-out-'));
+      try {
+        const run = spawnSync(
+          process.execPath,
+          [path.join(REPO_ROOT, 'packages/cli/src/main.ts'), 'extract', '--ds', name, '--out', out],
+          { cwd: REPO_ROOT, encoding: 'utf8' },
+        );
+        expect(run.stderr).toBe('');
+        expect(run.status).toBe(0);
+      } finally {
+        rmSync(out, { recursive: true, force: true });
+      }
+    }, 120_000);
 
     it('has a catalog that passes every check', async () => {
       const checked = await checkDesignSystem(REPO_ROOT, name, CATALOGS);

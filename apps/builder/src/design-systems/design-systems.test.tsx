@@ -150,6 +150,17 @@ interface Call {
   readonly body: unknown;
 }
 
+/** A route answer that fails: `failing(422, { code, message })`. */
+class Failing {
+  readonly status: number;
+  readonly body: unknown;
+  constructor(status: number, body: unknown) {
+    this.status = status;
+    this.body = body;
+  }
+}
+const failing = (status: number, body: unknown) => new Failing(status, body);
+
 /** Stubs `fetch` for `/api/design-systems`: `routes` answer by `METHOD /path`; every call is recorded. */
 function stubApi(routes: Record<string, unknown>): Call[] {
   const calls: Call[] = [];
@@ -162,6 +173,9 @@ function stubApi(routes: Record<string, unknown>): Call[] {
       method === 'GET' || new Headers(init?.headers).get('content-type') === 'application/json',
     ).toBe(true);
     const answer = routes[`${method} ${path}`];
+    if (answer instanceof Failing) {
+      return new Response(JSON.stringify(answer.body), { status: answer.status });
+    }
     return new Response(JSON.stringify(answer ?? { code: 'not_found', message: 'No such route' }), {
       status: answer === undefined ? 404 : 200,
     });
@@ -226,6 +240,32 @@ describe('the design systems list', () => {
     expect(screen.getByRole('link', { name: 'Add design system' }).getAttribute('href')).toBe(
       '/design-systems/new',
     );
+  });
+
+  it('shows a git source as git: host/owner/repo@tag', async () => {
+    stubApi({
+      'GET /': [
+        {
+          name: 'hub',
+          builtIn: false,
+          source: {
+            kind: 'git',
+            repository: 'github.com/acme-team/ui',
+            url: 'https://github.com/acme-team/ui.git',
+            ref: 'v1.2.0',
+            commit: 'a'.repeat(40),
+          },
+          catalogVersion: '1.2.0-aaaaaaaa',
+          installedVersion: '1.2.0-aaaaaaaa',
+          components: 5,
+          changed: false,
+          status: 'current',
+        },
+      ],
+    });
+    renderPage(<DesignSystemsPage />);
+    expect(await screen.findByText('git: github.com/acme-team/ui@v1.2.0')).toBeTruthy();
+    expect(screen.getByText('git · 1.2.0-aaaaaaaa')).toBeTruthy();
   });
 
   it('refreshes with the saved file', async () => {
@@ -340,9 +380,9 @@ describe('the wizard', () => {
         ],
         curation: {
           props: {
-            dropInheritedFrom: ['DOMAttributes'],
+            dropInheritedFrom: [],
             keepInherited: [],
-            dropMatching: ['data-*', 'aria-*', 'on*'],
+            dropMatching: ['on*'],
           },
           overrides: { Button: { dropProps: ['variant'] } },
         },
@@ -350,6 +390,201 @@ describe('the wizard', () => {
         spacing: { kind: 'flex' },
       },
     });
+  });
+});
+
+describe('the wizard with a git repository', () => {
+  const URL = 'https://github.com/acme-team/ui.git';
+  const COMMIT = 'c'.repeat(40);
+  const CLONED = {
+    ...LINK,
+    folder: '/repo/.screen-builder/sources/hub',
+    sourcePath: '../../.screen-builder/sources/hub',
+    catalogVersion: '0.1.0-cccccccc',
+    commit: COMMIT,
+    staged: false,
+    git: { url: URL, ref: 'v1.0.0', commit: COMMIT },
+    install: { ok: true, lines: [] },
+  };
+
+  async function fillGit(user: ReturnType<typeof renderPage>) {
+    await user.click(screen.getByRole('radio', { name: /Git repository/ }));
+    await user.type(screen.getByLabelText('Design system name'), 'hub');
+    await user.type(screen.getByLabelText('Repository URL'), URL);
+    await user.click(screen.getByRole('button', { name: 'List versions' }));
+  }
+
+  it('lists the tags, clones the one picked, and builds a git source', async () => {
+    const calls = stubApi({
+      'POST /git/tags': { tags: ['v1.1.0', 'v1.0.0'] },
+      'POST /git/clone': CLONED,
+      'POST /inspect': INSPECTION,
+      'POST /check': { results: [], failed: false },
+    });
+    const user = renderPage(<WizardPage />);
+    await fillGit(user);
+
+    const tag = await screen.findByLabelText('Tag to clone');
+    expect(
+      within(tag)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Choose a tag', 'v1.1.0', 'v1.0.0']);
+    const next = screen.getByRole('button', { name: 'Next' });
+    expect((next as HTMLButtonElement).disabled).toBe(true);
+    await user.selectOptions(tag, 'v1.0.0');
+    await user.click(next);
+    await screen.findByRole('heading', { name: 'Theme and styles' });
+    expect(calls.map((call) => call.path)).toEqual(['/git/tags', '/git/clone', '/inspect']);
+    expect(calls[1]?.body).toEqual({ name: 'hub', url: URL, tag: 'v1.0.0' });
+    expect(calls[2]?.body).toEqual({ name: 'hub', path: '/repo/.screen-builder/sources/hub' });
+
+    for (let step = 0; step < 4; step++) {
+      await user.click(screen.getByRole('button', { name: 'Next' }));
+    }
+    await screen.findByRole('heading', { name: 'Check and save' });
+    await waitFor(() => expect(calls.some((call) => call.path === '/check')).toBe(true));
+    const checked = calls.find((call) => call.path === '/check')?.body as {
+      file: { source: unknown };
+    };
+    expect(checked.file.source).toEqual({ kind: 'git', url: URL, ref: 'v1.0.0', commit: COMMIT });
+  });
+
+  it.each([
+    [
+      'git_no_credentials',
+      'Git has no credentials for this host',
+      'git has no credentials for this host: sign in',
+    ],
+    ['git_refused', 'The host refused your credentials', 'The host refused the credentials'],
+    [
+      'git_not_found',
+      'Repository not found',
+      "Repository not found, or you don't have access to it.",
+    ],
+    ['git_network', 'The host could not be reached', 'Could not reach the git host'],
+  ])('shows why listing versions failed: %s', async (code, title, message) => {
+    stubApi({ 'POST /git/tags': failing(422, { code, message }) });
+    const user = renderPage(<WizardPage />);
+    await fillGit(user);
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain(title);
+    expect(alert.textContent).toContain(message);
+    expect(screen.queryByLabelText('Tag to clone')).toBeNull();
+  });
+
+  it('shows why cloning failed, and stays on the first step', async () => {
+    stubApi({
+      'POST /git/tags': { tags: ['v1.0.0'] },
+      'POST /git/clone': failing(422, {
+        code: 'git_unknown_ref',
+        message: 'That tag does not exist in the repository.',
+      }),
+    });
+    const user = renderPage(<WizardPage />);
+    await fillGit(user);
+    await user.selectOptions(await screen.findByLabelText('Tag to clone'), 'v1.0.0');
+    await user.click(screen.getByRole('button', { name: 'Clone and read' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('That tag does not exist');
+    expect(screen.getByRole('heading', { name: 'Find your library' })).toBeTruthy();
+  });
+});
+
+describe('the edit page of a git source', () => {
+  const URL = 'https://github.com/acme-team/ui.git';
+  const OLD = 'a'.repeat(40);
+  const NEW = 'b'.repeat(40);
+  const detail = {
+    name: 'hub',
+    file: {
+      source: { kind: 'git', url: URL, ref: 'v1.0.0', commit: OLD },
+      components: [{}, {}],
+    },
+    packageName: 'ui-lib',
+    hasFrame: false,
+    hasAdapter: false,
+    installedVersion: '1.0.0-aaaaaaaa',
+    catalogVersion: '1.0.0-aaaaaaaa',
+    status: 'current',
+  } as unknown as DesignSystemDetail;
+  const next = { ...detail.file, source: { kind: 'git', url: URL, ref: 'v1.1.0', commit: NEW } };
+  const clone = {
+    ...LINK,
+    folder: '/repo/.screen-builder/sources/hub.next',
+    commit: NEW,
+    staged: true,
+    git: { url: URL, ref: 'v1.1.0', commit: NEW },
+    install: { ok: true, lines: [] },
+  };
+  const diff = {
+    before: 'hub@1.0.0-aaaaaaaa',
+    after: 'hub@1.1.0-bbbbbbbb',
+    report: {
+      diff: { from: 'a', to: 'b', added: [], removed: [], changed: [] },
+      unaffected: [],
+      broken: [],
+      skipped: [],
+    },
+    lines: [],
+  } as unknown as DiffResponse;
+
+  it('shows the url, tag and commit', async () => {
+    stubApi({ 'GET /': [], 'GET /hub': detail });
+    renderPage(<EditPage name="hub" />);
+    const about = await screen.findByLabelText('About this design system');
+    expect(within(about).getByText(URL)).toBeTruthy();
+    expect(within(about).getByText('v1.0.0')).toBeTruthy();
+    expect(within(about).getByText(OLD)).toBeTruthy();
+  });
+
+  it('upgrades: newer tags, a clone beside the old one, the report, and the write only when accepted', async () => {
+    const calls = stubApi({
+      'GET /': [],
+      'GET /hub': detail,
+      'POST /git/tags': { tags: ['v1.1.0', 'v1.0.0'] },
+      'POST /git/clone': clone,
+      'POST /hub/diff': diff,
+      'PUT /hub': { ...SAVED, catalogId: 'hub@1.1.0-bbbbbbbb' },
+    });
+    const user = renderPage(<EditPage name="hub" />);
+    await user.click(await screen.findByRole('button', { name: 'Check for newer tags' }));
+    const tag = await screen.findByLabelText('Tag');
+    expect(
+      within(tag)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['v1.1.0']);
+    await user.click(screen.getByRole('button', { name: 'Clone and compare' }));
+    await screen.findByText(/Writing the catalog again changes/);
+    expect(calls.find((call) => call.path === '/git/clone')?.body).toEqual({
+      name: 'hub',
+      url: URL,
+      tag: 'v1.1.0',
+    });
+    expect(calls.find((call) => call.path === '/hub/diff')?.body).toEqual({ file: next });
+    expect(calls.find((call) => call.method === 'PUT')).toBeUndefined();
+
+    await user.click(screen.getByRole('button', { name: 'Write new catalog' }));
+    await screen.findByText(/Restart the MCP server/);
+    expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({ file: next });
+  });
+
+  it('shows why access failed, and says nothing was changed', async () => {
+    const calls = stubApi({
+      'GET /': [],
+      'GET /hub': detail,
+      'POST /git/tags': failing(422, {
+        code: 'git_refused',
+        message: 'The host refused the credentials git has for it.',
+      }),
+    });
+    const user = renderPage(<EditPage name="hub" />);
+    await user.click(await screen.findByRole('button', { name: 'Check for newer tags' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('The host refused your credentials');
+    expect(alert.textContent).toContain('keep working');
+    expect(screen.queryByRole('button', { name: 'Clone and compare' })).toBeNull();
+    expect(calls.some((call) => call.method === 'PUT')).toBe(false);
   });
 });
 

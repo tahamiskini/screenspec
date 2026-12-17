@@ -8,10 +8,14 @@ export const E2E_DESIGN_SYSTEM = 'e2e-kite';
 /** The design system the acme test adds from `fixtures/acme-design-system`. */
 export const E2E_ACME_DESIGN_SYSTEM = 'e2e-acme';
 
-const E2E_NAMES = [E2E_DESIGN_SYSTEM, E2E_ACME_DESIGN_SYSTEM];
+/** The design system the git test adds from a local git server (ADR 36 decision 4). */
+export const E2E_ACME_GIT_DESIGN_SYSTEM = 'e2e-acme-git';
+
+const E2E_NAMES = [E2E_DESIGN_SYSTEM, E2E_ACME_DESIGN_SYSTEM, E2E_ACME_GIT_DESIGN_SYSTEM];
 
 const ROOT = path.resolve(import.meta.dirname, '../../..');
 const CATALOGS = path.join(ROOT, 'catalogs');
+const SOURCES = path.join(ROOT, '.screen-builder/sources');
 
 /** Whether the pnpm lockfile still has an importer for one of the tests' design system folders. */
 function lockfileHasIt(): boolean {
@@ -31,12 +35,24 @@ export function removeE2eFiles(names: readonly string[] = E2E_NAMES): { removed:
     const catalogs = existsSync(CATALOGS)
       ? readdirSync(CATALOGS).filter((entry) => entry.startsWith(`${name}@`))
       : [];
-    removed ||= existsSync(folder) || catalogs.length > 0;
+    // A git source's clone, its staged upgrade (`<name>.next`) and any scratch folder next to them
+    const clones = existsSync(SOURCES)
+      ? readdirSync(SOURCES).filter((entry) => entry === name || entry.startsWith(`${name}.`))
+      : [];
+    removed ||= existsSync(folder) || catalogs.length > 0 || clones.length > 0;
     rmSync(folder, { recursive: true, force: true });
+    for (const entry of clones) rmSync(path.join(SOURCES, entry), { recursive: true, force: true });
     for (const entry of catalogs)
       rmSync(path.join(CATALOGS, entry), { recursive: true, force: true });
   }
   return { removed };
+}
+
+/** Removes `.screen-builder/` when the tests were the only thing in it. */
+function removeEmptySources(): void {
+  if (existsSync(SOURCES) && readdirSync(SOURCES).length === 0) {
+    rmSync(path.join(ROOT, '.screen-builder'), { recursive: true, force: true });
+  }
 }
 
 /**
@@ -45,6 +61,7 @@ export function removeE2eFiles(names: readonly string[] = E2E_NAMES): { removed:
  */
 export function cleanUpE2eDesignSystem(): void {
   removeE2eFiles();
+  removeEmptySources();
   if (!lockfileHasIt()) return;
   execFileSync('pnpm', ['install', '--prefer-offline'], { cwd: ROOT, stdio: 'inherit' });
 }

@@ -102,3 +102,13 @@ screen, from each source: folder, registry and git.
 - Private Storybook integration stays out of scope.
 - A team's own freshly published versions may be younger than pnpm's minimum release age. The wizard shows
   such versions as "too new to install" with the reason; changing the policy is left to the team.
+
+## Revision (2026-12-17, M11)
+
+A clone has no `node_modules`, unlike a team's own working folder, so its runtime dependencies (`clsx` for
+acme) don't resolve. After cloning, the wizard and `screen-builder fetch` run `pnpm install --prod
+--ignore-workspace --ignore-scripts` inside the clone, as a child process with the user's own `.npmrc`
+(decision 3's credential rules apply), and link this repository's `react` and `@types/react` into it, since
+those are the library's peer and dev dependencies. Install scripts stay off, so a library whose dependencies
+need a build step reports it in the check step. A clone's `tsconfig.json` must stand alone: one that extends
+a file outside the repository breaks Vite.

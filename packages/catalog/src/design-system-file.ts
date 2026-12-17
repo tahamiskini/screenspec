@@ -13,7 +13,7 @@ export interface DesignSystemFile {
    */
   readonly listed?: boolean;
   /** Where the component library comes from. */
-  readonly source: FolderSource | NpmSource;
+  readonly source: FolderSource | NpmSource | GitSource;
   /** The components designers get, in display order. */
   readonly components: readonly ComponentEntry[];
   /** Which props are editable, and the per-component exceptions. */
@@ -36,6 +36,21 @@ export interface NpmSource {
   readonly kind: 'npm';
   readonly package: string;
   readonly version: string;
+}
+
+/**
+ * A library in a git repository, cloned at a tag into `.screen-builder/sources/<name>/` (ADR 36 decision 4)
+ * and used like a folder from there. The URL never holds a user name or token: git's own credential helper
+ * or SSH agent sign in.
+ */
+export interface GitSource {
+  readonly kind: 'git';
+  /** `https://host/owner/repo.git`, `ssh://git@host/owner/repo.git` or `git@host:owner/repo.git`. */
+  readonly url: string;
+  /** The tag the clone was made at, e.g. `v1.2.0`. */
+  readonly ref: string;
+  /** The full SHA the tag pointed at when it was cloned. A tag that moves is refused. */
+  readonly commit: string;
 }
 
 /** How a component is imported. `from` defaults to the library's package name. */

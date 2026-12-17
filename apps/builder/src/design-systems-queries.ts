@@ -9,6 +9,10 @@ import type {
   DiffResponse,
   DraftRequest,
   DraftResponse,
+  GitCloneRequest,
+  GitCloneResponse,
+  GitTagsRequest,
+  GitTagsResponse,
   InspectRequest,
   InspectResponse,
   InstallOutput,
@@ -124,5 +128,19 @@ export function useDiffDesignSystem() {
   return useMutation({
     mutationFn: ({ name, ...body }: DiffRequest & { name: string }) =>
       request<DiffResponse>('POST', `/${enc(name)}/diff`, body),
+  });
+}
+
+/** Lists a git repository's tags, newest first. Writes nothing. A refused or unreachable repository is an error with a `git_*` code. */
+export function useGitTags() {
+  return useMutation({
+    mutationFn: (body: GitTagsRequest) => request<GitTagsResponse>('POST', '/git/tags', body),
+  });
+}
+
+/** Clones a repository at a tag into `.screen-builder/sources/`, as `link` reads a folder. */
+export function useCloneGit() {
+  return useMutation({
+    mutationFn: (body: GitCloneRequest) => request<GitCloneResponse>('POST', '/git/clone', body),
   });
 }

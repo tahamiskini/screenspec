@@ -10,7 +10,7 @@ import {
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { libraryPackage, resolveFolder } from '@screen-builder/adapter-generic';
+import { cloneFolder, libraryFolder, libraryPackage } from '@screen-builder/adapter-generic';
 import { formatJson } from '@screen-builder/adapter-generic/write';
 import { type DesignSystemFile, err, ok, type Result } from '@screen-builder/catalog';
 import { loadGenericSource, regenerate } from '@screen-builder/cli/design-systems';
@@ -62,43 +62,63 @@ const HAND_WRITTEN = ['frame.tsx'];
  * Builds a draft of a design system in a temporary directory: `design-system.json` (its library path made
  * absolute), the generated `props.ts` and `components.ts`, and `node_modules` linked as an install would.
  * `realDir` is where the folder is, or will be, so a relative `source.path` resolves from the same place,
- * and its `frame.tsx` is copied when it has one. The draft never loads the folder's `adapter.ts`: it is
+ * and its `frame.tsx` is copied when it has one. A git source's clone is linked into the workspace where a
+ * clone would be. The draft never loads the folder's `adapter.ts`: it is
  * code that imports this repository's packages, which a temporary directory can't resolve. Fails for a
- * source that isn't a folder, and for a folder that can't be read.
+ * source that isn't a folder or a git clone, and for a library that can't be read (a missing clone says to
+ * run `pnpm cli fetch`).
  */
 export function createDraftWorkspace(
   realDir: string,
   name: string,
   file: DesignSystemFile,
 ): Result<DraftWorkspace, string> {
-  if (file.source.kind !== 'folder') {
+  if (file.source.kind === 'npm') {
     return err(
-      'Only a folder source can be drafted for now: the npm source arrives with milestone 7.',
+      'Only a folder or git source can be drafted for now: the npm source arrives with milestone 7.',
     );
   }
-  const libraryFolder = resolveFolder(realDir, file.source.path);
-  if (!existsSync(path.join(libraryFolder, 'package.json'))) {
-    return err(`There is no package.json in ${libraryFolder}.`);
+  let library: string;
+  try {
+    library = libraryFolder(realDir, file);
+  } catch (error) {
+    return err(error instanceof Error ? error.message : String(error));
+  }
+  if (!existsSync(path.join(library, 'package.json'))) {
+    return err(`There is no package.json in ${library}.`);
   }
   const root = mkdtempSync(path.join(tmpdir(), 'screen-builder-draft-'));
   const cleanup = () => rmSync(root, { recursive: true, force: true });
   try {
     const dir = path.join(root, 'design-systems', name);
     mkdirSync(dir, { recursive: true });
-    const absolute: DesignSystemFile = { ...file, source: { kind: 'folder', path: libraryFolder } };
+    // A git source keeps its identity (version, source): the clone is linked where a clone would be
+    let absolute: DesignSystemFile = file;
+    if (file.source.kind === 'git') {
+      const clone = cloneFolder(dir);
+      mkdirSync(path.dirname(clone), { recursive: true });
+      symlinkSync(library, clone, 'dir');
+    } else {
+      absolute = { ...file, source: { kind: 'folder', path: library } };
+    }
     writeFileSync(path.join(dir, 'design-system.json'), formatJson(absolute));
     for (const handWritten of HAND_WRITTEN) {
       if (existsSync(path.join(realDir, handWritten))) {
         copyFileSync(path.join(realDir, handWritten), path.join(dir, handWritten));
       }
     }
-    linkModules(dir, libraryPackage(dir, absolute), libraryFolder);
+    linkModules(dir, libraryPackage(dir, absolute), library);
     const written = regenerate(dir);
     if (!written.ok) {
       cleanup();
       return written;
     }
-    return ok({ root, dir, catalogsDir: path.join(root, 'catalogs'), cleanup });
+    return ok({
+      root,
+      dir,
+      catalogsDir: path.join(root, 'catalogs'),
+      cleanup,
+    });
   } catch (error) {
     cleanup();
     return err(error instanceof Error ? error.message : String(error));

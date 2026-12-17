@@ -16,3 +16,6 @@ harness-results/*/*
 
 # The acme fixture's built output is read by the wizard and the tests, so it is tracked (ADR 36)
 !fixtures/acme-design-system/dist/
+
+# Git sources are cloned here by the wizard and `pnpm cli fetch` (ADR 36)
+.screen-builder/

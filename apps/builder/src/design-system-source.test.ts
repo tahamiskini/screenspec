@@ -98,3 +98,28 @@ describe('load', () => {
     await expect(source.load(id)).rejects.toThrow(message);
   });
 });
+
+describe('a design system cloned from git', () => {
+  const missing = async (): Promise<MapModule> => {
+    throw new Error('Failed to resolve import "@lib/ui"');
+  };
+  const cloned = createDesignSystemSource({
+    catalogs: { [file('hub@1.0.0-aaaaaaaa')]: async () => fixtureCatalog },
+    maps: { hub: missing },
+    gitSources: ['hub'],
+  });
+  const folder = createDesignSystemSource({
+    catalogs: { [file('hub@1.0.0')]: async () => fixtureCatalog },
+    maps: { hub: missing },
+  });
+
+  it('says to run `pnpm cli fetch` when its library cannot be loaded, keeping the cause', async () => {
+    await expect(cloned.load('hub@1.0.0-aaaaaaaa')).rejects.toThrow(
+      /run `pnpm cli fetch --ds hub`.*Failed to resolve import "@lib\/ui"/,
+    );
+  });
+
+  it('leaves the error of any other design system as it is', async () => {
+    await expect(folder.load('hub@1.0.0')).rejects.toThrow('Failed to resolve import "@lib/ui"');
+  });
+});

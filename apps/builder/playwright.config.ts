@@ -1,9 +1,12 @@
+import { randomUUID } from 'node:crypto';
 import { cpSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
+import { gitTestEnv } from '@screen-builder/adapter-generic/git-server';
 
-const PORT = 5181;
+/** 5181, or `E2E_PORT`. Never 5180, which is the developer's own server. */
+const PORT = Number(process.env.E2E_PORT ?? 5181);
 
 /**
  * The folder the test server saves screens to: a fresh temporary one holding copies of
@@ -24,6 +27,23 @@ function screensDir(): string {
 
 const SCREENS_DIR = screensDir();
 
+/**
+ * The user the test git server (acme-git.spec.ts) accepts. The dev server's git signs in with it through a
+ * credential helper set in its environment, and an isolated git configuration: the developer's own git
+ * config and credentials are never read. Generated once per run, like the screens folder.
+ */
+function gitLogin() {
+  process.env.E2E_GIT_USER ??= 'e2e-designer';
+  process.env.E2E_GIT_PASSWORD ??= `pw-${randomUUID()}`;
+  return { user: process.env.E2E_GIT_USER, password: process.env.E2E_GIT_PASSWORD };
+}
+
+/** The git environment for the dev server. HOME stays: pnpm needs its store and `.npmrc`. */
+function serverGitEnv(): Record<string, string> {
+  const { HOME: _home, XDG_CONFIG_HOME: _xdg, ...env } = gitTestEnv(gitLogin(), '/nonexistent');
+  return env;
+}
+
 /** End-to-end smoke test (`pnpm e2e`): its own dev server and screens folder, Chromium only. */
 export default defineConfig({
   testDir: 'e2e',
@@ -42,6 +62,6 @@ export default defineConfig({
     command: `pnpm exec vite --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: false,
-    env: { SCREENS_DIR },
+    env: { SCREENS_DIR, ...serverGitEnv() },
   },
 });

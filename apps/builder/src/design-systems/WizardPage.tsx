@@ -4,17 +4,17 @@ import { DesignSystemsShell } from './DesignSystemsShell.tsx';
 import { exportKey } from './draft-file.ts';
 import { PreviewThemeProvider } from './preview.tsx';
 import { StepCheck } from './StepCheck.tsx';
-import { readFor, StepFind } from './StepFind.tsx';
+import { canReadSource, readFor, StepFind } from './StepFind.tsx';
 import { StepPick } from './StepPick.tsx';
 import { StepProps } from './StepProps.tsx';
 import { StepSpacing } from './StepSpacing.tsx';
 import { StepTheme } from './StepTheme.tsx';
 import { renderResults, useCheckAndSave } from './use-check-and-save.ts';
 import { useReadLibrary } from './use-read-library.ts';
-import { NAME_PATTERN, STEPS, useWizard } from './use-wizard.ts';
+import { STEPS, useWizard } from './use-wizard.ts';
 import { StepRail } from './wizard-parts.tsx';
 
-/** `/design-systems/new`: the six steps of adding a design system from a library folder (ADR 34). */
+/** `/design-systems/new`: the six steps of adding a design system from a library folder or a git tag (ADR 34, ADR 36). */
 export function WizardPage() {
   const { state, dispatch, derived } = useWizard();
   const reader = useReadLibrary(dispatch);
@@ -35,16 +35,22 @@ export function WizardPage() {
   const checks = useCheckAndSave(state.name, model?.file, rendered, step === STEPS.length);
 
   const read = readFor(state);
-  const canRead = NAME_PATTERN.test(state.name) && state.path.trim() !== '' && !reader.pending;
+  const canRead = canReadSource(state) && !reader.pending;
   const providerModule = found?.inspection.providers.find(
     (candidate) => candidate.name === state.theme.provider,
   )?.module;
   const failing = checks.results.filter((result) => result.status === 'fail' && result.component);
   const failingNames = [...new Set(failing.map((result) => result.component))];
 
+  function readSource() {
+    return state.source === 'git'
+      ? reader.readGit(state.name.trim(), state.gitUrl.trim(), state.gitTag)
+      : reader.read(state.name.trim(), state.path.trim());
+  }
+
   async function next() {
     if (step === 1 && !read) {
-      if (!(await reader.read(state.name.trim(), state.path.trim()))) return;
+      if (!(await readSource())) return;
     }
     dispatch({ type: 'step', step: step + 1 });
   }
@@ -60,7 +66,8 @@ export function WizardPage() {
         status={{
           pending: reader.pending,
           error: reader.error,
-          read: () => void reader.read(state.name.trim(), state.path.trim()),
+          errorCode: reader.errorCode,
+          read: () => void readSource(),
         }}
       />
     );

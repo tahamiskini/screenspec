@@ -26,6 +26,7 @@ export type {
   CurationFile,
   DesignSystemFile,
   FolderSource,
+  GitSource,
   ImportSpec,
   NpmSource,
   SpacingFile,

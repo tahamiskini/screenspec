@@ -7,13 +7,7 @@ import type {
 } from '@screen-builder/catalog';
 import { extractComponent, loadProgram, type PropsEntry } from '@screen-builder/extract-ts';
 import { toImportRef } from './import-ref.ts';
-import {
-  folderVersion,
-  installedVersion,
-  libraryPackage,
-  readDesignSystem,
-  resolveFolder,
-} from './library.ts';
+import { catalogSource, libraryPackage, libraryVersion, readDesignSystem } from './library.ts';
 import { toCuration } from './to-curation.ts';
 
 /** Options for {@link createGenericSource}. */
@@ -45,18 +39,7 @@ export function createGenericSource(
     identify(): DesignSystemId {
       const file = load();
       const name = path.basename(path.resolve(dir));
-      if (file.source.kind === 'npm') {
-        return {
-          name,
-          version: installedVersion(dir, file.source.package),
-          source: `npm:${file.source.package}`,
-        };
-      }
-      return {
-        name,
-        version: folderVersion(resolveFolder(dir, file.source.path)),
-        source: `folder:${file.source.path}`,
-      };
+      return { name, version: libraryVersion(dir, file), source: catalogSource(file) };
     },
 
     extract(components: readonly string[]): ComponentDef[] {

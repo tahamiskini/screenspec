@@ -369,7 +369,7 @@ export function buildDraft(choices: DraftChoices): DraftModel {
 
   const theme = themeOf(choices, inspection.providers);
   const file: DesignSystemFile = {
-    source: { kind: 'folder', path: link.sourcePath },
+    source: link.git ? { kind: 'git', ...link.git } : { kind: 'folder', path: link.sourcePath },
     components,
     curation: {
       props: {

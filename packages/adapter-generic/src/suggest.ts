@@ -490,18 +490,34 @@ const DOM_TYPES =
 /** The globs of the default curation: data attributes, accessibility attributes and events. */
 export const DEFAULT_DROP_MATCHING: readonly string[] = ['data-*', 'aria-*', 'on*'];
 
-/** The default curation rules for components with these props: the DOM attribute types found in them, and the globs. */
+/**
+ * The default curation rules for components with these props. Only rules that do something are returned,
+ * because the real extraction reports an unused rule as an error (ADR 8): a glob that matches no prop is
+ * left out, and so is a DOM attribute type whose props all match a glob, since `dropMatching` is applied
+ * before `dropInheritedFrom` and the type would never be the reason a prop is dropped (`AriaAttributes`
+ * is all `aria-*`).
+ */
 export function defaultRules(defs: readonly ComponentDef[]): {
   dropInheritedFrom: string[];
   dropMatching: readonly string[];
 } {
+  const matchers = DEFAULT_DROP_MATCHING.map((glob) => ({ glob, test: globToRegExp(glob) }));
+  const usedGlobs = new Set<string>();
   const found = new Set<string>();
   for (const def of defs) {
-    for (const prop of Object.values(def.props)) {
+    for (const [name, prop] of Object.entries(def.props)) {
+      const matched = matchers.find((matcher) => matcher.test.test(name));
+      if (matched) {
+        usedGlobs.add(matched.glob);
+        continue;
+      }
       if (prop.origin.inherited && DOM_TYPES.test(prop.origin.declaredIn)) {
         found.add(prop.origin.declaredIn);
       }
     }
   }
-  return { dropInheritedFrom: [...found].sort(), dropMatching: DEFAULT_DROP_MATCHING };
+  return {
+    dropInheritedFrom: [...found].sort(),
+    dropMatching: DEFAULT_DROP_MATCHING.filter((glob) => usedGlobs.has(glob)),
+  };
 }

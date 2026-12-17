@@ -32,6 +32,21 @@ describe('folderSourcePaths', () => {
     expect(folderSourcePaths(root)).toEqual([]);
   });
 
+  it('finds the clone of a git source in .screen-builder/sources, named after the design system', () => {
+    write(
+      'hub',
+      JSON.stringify({
+        source: {
+          kind: 'git',
+          url: 'https://github.com/a/b.git',
+          ref: 'v1',
+          commit: 'a'.repeat(40),
+        },
+      }),
+    );
+    expect(folderSourcePaths(root)).toEqual([path.join(root, '.screen-builder/sources/hub')]);
+  });
+
   it('finds nothing without a design-systems folder', () => {
     expect(folderSourcePaths(root)).toEqual([]);
   });
