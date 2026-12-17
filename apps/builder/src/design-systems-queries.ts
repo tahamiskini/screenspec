@@ -1,0 +1,128 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type {
+  CheckRequest,
+  CheckResponse,
+  DesignSystemDetail,
+  DesignSystemSummary,
+  DesignSystemsError,
+  DiffRequest,
+  DiffResponse,
+  DraftRequest,
+  DraftResponse,
+  InspectRequest,
+  InspectResponse,
+  InstallOutput,
+  LinkRequest,
+  LinkResponse,
+  SaveRequest,
+  SaveResponse,
+} from './design-systems-api.ts';
+import { ApiError } from './screens-queries.ts';
+
+/** Query keys for design systems. */
+export const designSystemKeys = {
+  list: ['design-systems'] as const,
+  one: (name: string) => ['design-systems', name] as const,
+};
+
+/** A failed design-systems call. A failed install carries what `pnpm install` printed. */
+export class DesignSystemsApiError extends ApiError {
+  readonly install: InstallOutput | undefined;
+
+  constructor(message: string, code?: string, install?: InstallOutput) {
+    super(message, code);
+    this.install = install;
+  }
+}
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/design-systems${path}`, {
+      method,
+      // Every write needs the JSON content type (the dev API's write guard); a POST without data sends {}.
+      ...(method === 'GET'
+        ? {}
+        : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) }),
+    });
+  } catch {
+    throw new DesignSystemsApiError('The builder dev server is not reachable.');
+  }
+  const json = (await response.json()) as
+    | T
+    | (Partial<DesignSystemsError> & { install?: InstallOutput });
+  if (response.ok) return json as T;
+  const { message, code, install } = json as Partial<DesignSystemsError> & {
+    install?: InstallOutput;
+  };
+  throw new DesignSystemsApiError(message ?? `Error ${response.status}`, code, install);
+}
+
+const enc = encodeURIComponent;
+
+/** The design systems with their status. */
+export function useDesignSystems() {
+  return useQuery({
+    queryKey: designSystemKeys.list,
+    queryFn: () => request<DesignSystemSummary[]>('GET', ''),
+  });
+}
+
+/** One saved (not built-in) design system: its file and status. Does nothing while `name` is undefined. */
+export function useDesignSystem(name: string | undefined) {
+  return useQuery({
+    queryKey: designSystemKeys.one(name ?? ''),
+    queryFn: () => request<DesignSystemDetail>('GET', `/${enc(name ?? '')}`),
+    enabled: name !== undefined,
+  });
+}
+
+/** Points at a library folder. Writes nothing. */
+export function useLinkLibrary() {
+  return useMutation({
+    mutationFn: (body: LinkRequest) => request<LinkResponse>('POST', '/link', body),
+  });
+}
+
+/** Reads a library's exports and props. Writes nothing. */
+export function useInspectLibrary() {
+  return useMutation({
+    mutationFn: (body: InspectRequest) => request<InspectResponse>('POST', '/inspect', body),
+  });
+}
+
+/** Builds the catalog the file would give, in memory. */
+export function useDraft() {
+  return useMutation({
+    mutationFn: (body: DraftRequest) => request<DraftResponse>('POST', '/draft', body),
+  });
+}
+
+/** Runs the check kit on a draft. */
+export function useCheckDraft() {
+  return useMutation({
+    mutationFn: (body: CheckRequest) => request<CheckResponse>('POST', '/check', body),
+  });
+}
+
+/** Writes the design system's folder and catalog, then refreshes the list. */
+export function useSaveDesignSystem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ name, ...body }: SaveRequest & { name: string }) =>
+      request<SaveResponse>('PUT', `/${enc(name)}`, body),
+    onSuccess: (_result, { name }) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: designSystemKeys.list, exact: true }),
+        queryClient.invalidateQueries({ queryKey: designSystemKeys.one(name) }),
+      ]),
+  });
+}
+
+/** What extracting again would change. */
+export function useDiffDesignSystem() {
+  return useMutation({
+    mutationFn: ({ name, ...body }: DiffRequest & { name: string }) =>
+      request<DiffResponse>('POST', `/${enc(name)}/diff`, body),
+  });
+}

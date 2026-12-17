@@ -66,6 +66,7 @@
   --color-ok: var(--ok);
   --color-danger: var(--danger);
   --color-unsaved: var(--unsaved);
+  --color-region: var(--sb-region);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

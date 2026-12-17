@@ -219,7 +219,8 @@ export function diffCatalogs(before: Catalog, after: Catalog): CatalogDiff {
   };
 }
 
-function describeChange(change: ComponentChange): string {
+/** One change as a line of text, e.g. `prop size: removed`. */
+export function describeChange(change: ComponentChange): string {
   switch (change.kind) {
     case 'prop-added':
       return `+ prop ${change.prop}: ${change.type}${change.required ? ' (required)' : ''}`;

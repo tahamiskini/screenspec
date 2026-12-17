@@ -14,8 +14,8 @@ components and props.
 > [recorded agent session](docs/agent-session.md). v2 adds a second design system (shadcn/ui, ADR 27), an
 > iframe canvas (ADR 28), spacing stacks (ADR 30), the [accuracy harness](#measured-accuracy) (ADR 31),
 > `save_screen` and `edit_screen` over MCP behind `--allow-writes` (ADR 32), and a screen preview as an MCP App
-> behind `--preview` (ADR 33). v3 is in progress: M5 (a design system described by data, ADR 34) is done and
-> M6 (the wizard) is next. See the [milestones](docs/DESIGN.md#17-milestones).
+> behind `--preview` (ADR 33). v3 is in progress: M5 (a design system described by data, ADR 34) and
+> M6 (the wizard) are done, and M7 is next. See the [milestones](docs/DESIGN.md#17-milestones).
 
 ## How it works
 

@@ -6,7 +6,13 @@
   "description": "Command line: extract, validate, export, diff",
   "license": "MIT",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./design-systems": "./src/design-systems.ts",
+    "./check": "./src/check.ts",
+    "./extract": "./src/extract.ts",
+    "./upgrade": "./src/upgrade.ts",
+    "./storybook": "./src/storybook.ts",
+    "./paths": "./src/paths.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p ."

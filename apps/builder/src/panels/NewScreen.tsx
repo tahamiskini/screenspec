@@ -1,9 +1,10 @@
-import { IconFilePlus } from '@tabler/icons-react';
+import { IconFilePlus, IconPlus } from '@tabler/icons-react';
 import { Button } from '../ui/button.tsx';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../ui/dropdown-menu.tsx';
 import { DesignSystemLabel } from './DesignSystemLabel.tsx';
@@ -25,9 +26,12 @@ export interface NewScreenChoice {
 export function NewScreen({
   choices,
   onCreate,
+  onAddDesignSystem,
 }: {
   choices: readonly NewScreenChoice[];
   onCreate: (id: string) => void;
+  /** Opens the wizard that adds a design system; the menu ends with an item for it. */
+  onAddDesignSystem: () => void;
 }) {
   const [first] = choices;
   const button = (
@@ -56,6 +60,11 @@ export function NewScreen({
             )}
           </DropdownMenuItem>
         ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={onAddDesignSystem}>
+          <IconPlus size={14} stroke={1.75} aria-hidden />
+          Add design system…
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

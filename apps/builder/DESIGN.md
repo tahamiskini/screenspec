@@ -208,7 +208,7 @@ A warm drafting palette: ink on paper, one green for state, one yellow for atten
 - **All-Clear Green** (`all-clear-green`): only the "This screen matches the catalog" line in the issues dock.
 
 ### Named Rules
-**The Highlighter Rule.** Highlighter yellow (with ink text) marks exactly three things: the Save button while there are unsaved changes, the selected node's name tab on the canvas (and its drag ghost), and the current or hovered row in the component list. Menus, selects, the Open combobox and every other hover use the desk tone. A fourth yellow thing means one of the three stops working.
+**The Highlighter Rule.** Highlighter yellow (with ink text) marks exactly three things: the Save button while there are unsaved changes, the selected node's name tab on the canvas (and its drag ghost), and the current or hovered row in the component list. Menus, selects, the Open combobox and every other hover use the desk tone. A fourth yellow thing means one of the three stops working. The one exception is a page of its own: the last step of the design-system wizard has a single yellow "Save design system" button, the page's only highlighted thing.
 
 **The Ink Line Rule.** Separation is a 1px ink line: panel edges, the top bar's bottom edge, field and button borders, chip and pill outlines, menu and popover borders. Inside a panel, sections split with ink at 25% (props sections) or full ink (the docks at the bottom of each side panel).
 
@@ -253,7 +253,7 @@ Flat. Depth is drawn, not lit: ink outlines, a paper/panel/desk tonal step, and 
 - **Issue inset** (`box-shadow: inset 0 0 0 1px rgb(212 47 47 / 0.7)`): table parts with issues, which have no wrapper to stamp.
 
 ### Named Rules
-**The Two Shadows Rule.** Hard offset shadows sit only on Save (dirty) and the selection name tab, 1.5px, no blur, ink. When Save is clean it drops to the desk tone and loses its shadow.
+**The Two Shadows Rule.** Hard offset shadows sit only on Save (dirty) and the selection name tab, 1.5px, no blur, ink; on the wizard's last step, its Save design system button is the Save and takes the same shadow. When Save is clean it drops to the desk tone and loses its shadow.
 
 ## Shapes
 
@@ -282,7 +282,18 @@ Ink-outlined, quiet, and the same height as the toolbar's controls.
 - **Field stack:** label (13px medium), optional muted 12px description, the control, optional red 12px error.
 
 ### Navigation (top bar)
-Paper, 56px, a 1px ink bottom line. Left: green logo square and product name, an ink divider, then "screens /" in muted text and the screen name as an inline field (transparent until hovered or focused) with the amber unsaved dot. Right: the Open combobox, a new-screen icon button, the layout segmented control, an ink divider, undo/redo, Export, Live view (shown only when the saved screen is clean), Save, and the status line in muted 12px (red on error).
+Paper, 56px, a 1px ink bottom line. Left: green logo square and product name, an ink divider, then "screens /" in muted text and the screen name as an inline field (transparent until hovered or focused) with the amber unsaved dot. Right: the Open combobox, a new-screen icon button, a design-systems icon button (stacked layers, 34px, a real link to `/design-systems`, tooltip "Design systems"), the layout segmented control, an ink divider, undo/redo, Export, Live view (shown only when the saved screen is clean), Save, and the status line in muted 12px (red on error).
+
+### Design systems pages (signature)
+`/design-systems` and `/design-systems/new` share the top bar (brand, a ghost way back, the page title, a mono hint at the right). The list is a ink-outlined table on the panel tone: a paper header row with mono column names (NAME, SOURCE, COMPONENTS, STATUS), 1px ink-at-25% row lines, desk wash on hover. Built-in rows carry an outline "Built in" badge and the line "Read-only", and have no actions; a changed folder row says "Folder changed: <version> available" with small Refresh and Edit buttons. Status is text with a quiet check; only an error turns red.
+
+`/design-systems/<name>` is a 760px column: a facts list (source, library, installed and catalog versions, hand-written `frame.tsx` and `adapter.ts` with a note that the frame overrides the theme), then "Refresh the catalog". Refresh shows the diff report first, in the issues dock's manner: a quiet list, red only for what breaks (removed components, removed props, saved screens that would no longer match), and the highlight "Write new catalog" button appears under it with a line saying the old catalog stays. A built-in design system shows "Built in, read-only" and nothing else.
+
+The wizard has a **step rail** (248px, panel tone, an ink right edge): a numbered list of buttons where the current step is `aria-current="step"` with a 3px green left bar, a paper wash, a green number disc and bold text, finished steps show an ink disc with a check, and steps that cannot be opened yet dim. The body is a single column (max 960px) on paper under a 17px title and a muted one-line lede; the footer is a 60px paper strip with an ink top line: Back, "Step n of 6" (or what saving will mark) in muted 12px, and Next.
+
+**State badges** show a component's four checks (found, types read, import resolves, renders) in the pick step: a met one is an ink-outlined pill with a check; one that is not met or not known yet is a dashed muted pill with the reason in its title, never red, because a component that does not draw yet stays selectable. Cards of picked components get the 2px green inset outline; each holds a live preview in a white sheet with a 35% ink hairline, and the library's CSS never reaches the panels (the preview is an iframe).
+
+Choice cards (source, spacing) are radio inputs in ink-outlined panels that get the green inset outline when checked. Native checkboxes and radios are drawn with `ui/checkbox.tsx`: a 16px ink square (circle for radios), green when checked. Code the wizard shows (the `frame.tsx` template, the TSX a spacing choice writes) sits in an ink block with paper mono text, the only dark fill in the panels.
 
 ### Component list (signature)
 Grouped by category under mono headings with counts. Rows are names only with a quiet "+" that darkens on hover; the current, hovered or focused row is yellow. Unavailable rows dim to 50% with a not-allowed cursor and show their reason on hover and focus; they stay focusable. A row being dragged goes transparent at 35% opacity.

@@ -1,12 +1,12 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { type ParseArgsOptionsConfig, parseArgs } from 'node:util';
-import { stableStringify, summarize } from '@screen-builder/catalog';
 import { listCatalogIds, readCatalog } from '@screen-builder/screens-store';
 import type { StorybookResult } from '@screen-builder/storybook-source';
 import { agentDocsBlock, upsertBlock } from './agent-docs.ts';
 import { checkDesignSystem, formatChecks } from './check.ts';
-import { catalogFolder, runExtract } from './extract.ts';
+import { createAdapter, formatCreated } from './create-adapter.ts';
+import { runExtract, writeCatalog } from './extract.ts';
 import { pathForDisplay, pathFrom } from './paths.ts';
 import {
   exportScreen,
@@ -23,6 +23,9 @@ const USAGE = `Usage:
   screen-builder extract --ds <${sourceNames().join('|')}> [--storybook <dir>] [--out catalogs]
   screen-builder check --ds <name> [--catalogs catalogs]
     (checks a design system folder: its description, imports, catalog and TSX export)
+  screen-builder create-adapter <name> --folder <library folder> [--catalogs catalogs]
+    (writes design-systems/<name>/ for a library on disk, with every component it exports and a
+     TODO.md of the open decisions; runs no install. An npm source comes in a later version)
   screen-builder export <screen> --format markdown|tsx|json [--screens screens] [--catalogs catalogs] [--out <file>]
   screen-builder validate <screen> [--screens screens] [--catalogs catalogs]
   screen-builder schema --catalog <name@version> [--catalogs catalogs] [--out <file>]
@@ -67,10 +70,7 @@ async function extractCommand(args: string[]): Promise<number> {
     return 1;
   }
   const output = result.value;
-  const folder = path.resolve(values.out, catalogFolder(output));
-  mkdirSync(folder, { recursive: true });
-  writeFileSync(path.join(folder, 'raw.json'), stableStringify(summarize(output.raw)));
-  writeFileSync(path.join(folder, 'catalog.json'), stableStringify(output.catalog));
+  const folder = writeCatalog(values.out, output);
 
   const components = Object.keys(output.catalog.components);
   console.log(`Wrote ${path.relative(process.cwd(), folder)} (${components.join(', ')})`);
@@ -282,9 +282,33 @@ async function checkCommand(args: string[]): Promise<number> {
   return checked.value.failed ? 1 : 0;
 }
 
+function createAdapterCommand(args: string[]): number {
+  const parsed = parse(args, {
+    folder: { type: 'string' },
+    package: { type: 'string' },
+    catalogs: { type: 'string', default: 'catalogs' },
+  });
+  const [name] = parsed?.positionals ?? [];
+  if (!parsed || !name || parsed.positionals.length > 1) return fail(USAGE, 2);
+  if (parsed.values.package !== undefined) {
+    return fail('npm sources come in a later version. Use --folder <library folder>.', 2);
+  }
+  if (!parsed.values.folder) return fail(USAGE, 2);
+  const created = createAdapter({
+    root: REPO_ROOT,
+    catalogsDir: path.resolve(String(parsed.values.catalogs)),
+    name,
+    folder: String(parsed.values.folder),
+  });
+  if (!created.ok) return fail(created.error);
+  console.log(formatCreated(name, created.value, process.cwd()).join('\n'));
+  return 0;
+}
+
 const COMMANDS: Readonly<Record<string, (args: string[]) => number | Promise<number>>> = {
   extract: extractCommand,
   check: checkCommand,
+  'create-adapter': createAdapterCommand,
   export: exportCommand,
   validate: validateCommand,
   schema: schemaCommand,

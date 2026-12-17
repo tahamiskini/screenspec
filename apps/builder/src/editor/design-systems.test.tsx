@@ -164,6 +164,7 @@ describe('starting a new screen', () => {
     expect(items.map((item) => item.textContent)).toEqual([
       'acme 1.0.0(last used)',
       'mantine 9.9.0',
+      'Add design system…',
     ]);
 
     await builder.user.click(screen.getByRole('menuitem', { name: 'mantine 9.9.0' }));

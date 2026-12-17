@@ -29,7 +29,16 @@ const ALLOWED: Record<string, string[]> = {
     'screens-store',
   ],
   'mcp-server': ['catalog', 'spec', 'screens-store'],
-  builder: ['catalog', 'spec', 'screens-store', 'adapter-mantine', 'adapter-shadcn'],
+  // `cli` and `adapter-generic` serve the dev API (apps/builder/server) and the wizard's suggestions
+  builder: [
+    'catalog',
+    'spec',
+    'screens-store',
+    'adapter-mantine',
+    'adapter-shadcn',
+    'adapter-generic',
+    'cli',
+  ],
   storybook: [],
   demo: [],
   harness: ['catalog', 'spec', 'screens-store', 'adapter-mantine', 'adapter-shadcn'],

@@ -204,6 +204,8 @@ export function useToolbar() {
       if (current) void open(current.name, 'Reloaded');
     },
     create: (id: string) => void create(id),
+    /** Whether the page may be left: true when nothing is unsaved, else what the person answers. */
+    confirmLeave: () => !isDirty(store.getState()) || window.confirm('Discard unsaved changes?'),
     download,
   };
 }

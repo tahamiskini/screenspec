@@ -1,13 +1,19 @@
-import type { IncomingMessage } from 'node:http';
 import path from 'node:path';
 import { createCatalogsValidator, createFileStore } from '@screen-builder/screens-store';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin, searchForWorkspaceRoot } from 'vite';
+import { defineConfig, type Plugin, searchForWorkspaceRoot, type ViteDevServer } from 'vite';
 import { folderSourcePaths } from './design-system-folders.ts';
+import { createApiMiddleware } from './server/api-middleware.ts';
+import { type DesignSystemsEnv, handleDesignSystems } from './server/design-systems-api.ts';
+import { createPnpmInstaller } from './server/install.ts';
 import { handleScreens } from './src/dev-api.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
+
+/** Logs an error a handler threw to the dev server's log. */
+const onError = (server: ViteDevServer) => (error: unknown) =>
+  server.config.logger.error(String(error));
 
 /**
  * Serves `/api/screens` from `<repo>/screens` during development (DESIGN.md §11), checking each save
@@ -24,46 +30,56 @@ function screensApi(): Plugin {
         // Each spec is checked against the catalog it names; one without a catalog still saves.
         validate: createCatalogsValidator(path.join(ROOT, 'catalogs')),
       });
-      server.middlewares.use('/api/screens', (req, res) => {
-        readJson(req)
-          .then((body) =>
-            handleScreens(store, req.method ?? 'GET', req.url ?? '', body, {
-              ...(typeof req.headers['if-match'] === 'string' && {
-                ifMatch: req.headers['if-match'],
-              }),
-              createOnly: req.headers['if-none-match'] === '*',
+      server.middlewares.use(
+        '/api/screens',
+        createApiMiddleware(
+          (method, url, body, headers) =>
+            handleScreens(store, method, url, body, {
+              ...(typeof headers['if-match'] === 'string' && { ifMatch: headers['if-match'] }),
+              createOnly: headers['if-none-match'] === '*',
             }),
-          )
-          .then(({ status, body }) => {
-            res.statusCode = status;
-            res.setHeader('content-type', 'application/json');
-            res.end(JSON.stringify(body));
-          })
-          .catch((error: unknown) => {
-            server.config.logger.error(String(error));
-            res.statusCode = 500;
-            res.end(JSON.stringify({ message: 'Internal error, see the dev server log.' }));
-          });
-      });
+          onError(server),
+        ),
+      );
     },
   };
 }
 
-/** The parsed JSON body, or undefined when it is empty or not JSON. */
-async function readJson(req: IncomingMessage): Promise<unknown> {
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) {
-    chunks.push(chunk as Buffer);
-  }
-  try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
-  } catch {
-    return undefined;
-  }
+/**
+ * Serves `/api/design-systems` (ADR 34): the list, and the wizard's link, inspect, draft, check and save
+ * routes. Saving writes `design-systems/<name>/` and `catalogs/`, and runs `pnpm install` for that folder.
+ */
+function designSystemsApi(): Plugin {
+  return {
+    name: 'screen-builder:design-systems-api',
+    configureServer(server) {
+      const env: DesignSystemsEnv = {
+        root: ROOT,
+        catalogsDir: path.join(ROOT, 'catalogs'),
+        screensDir: path.resolve(ROOT, process.env.SCREENS_DIR || 'screens'),
+        installer: createPnpmInstaller(),
+        // The wizard's live preview imports the linked library through /@fs/, which Vite serves only from allowed folders
+        allowFolder: (folder) => {
+          const { allow } = server.config.server.fs;
+          if (!allow.includes(folder)) allow.push(folder);
+        },
+      };
+      server.middlewares.use(
+        '/api/design-systems',
+        createApiMiddleware(async (method, url, body) => {
+          const response = await handleDesignSystems(env, method, url, body);
+          // A save adds files to the globs in src/design-systems.ts. Vite doesn't always notice files added
+          // outside its root, so drop the cached modules: the next page load finds the new design system.
+          if (method === 'PUT' && response.status === 200) server.moduleGraph.invalidateAll();
+          return response;
+        }, onError(server)),
+      );
+    },
+  };
 }
 
 export default defineConfig({
-  plugins: [tailwindcss(), react(), screensApi()],
+  plugins: [tailwindcss(), react(), screensApi(), designSystemsApi()],
   // A library linked from a folder must use the builder's React, not its own copy (ADR 34)
   resolve: { dedupe: ['react', 'react-dom'] },
   server: {

@@ -49,3 +49,11 @@ export function DropdownMenuItem({
     />
   );
 }
+
+/** A 1px ink line between groups of entries. */
+export function DropdownMenuSeparator({
+  className,
+  ...props
+}: ComponentPropsWithRef<typeof MenuPrimitive.Separator>) {
+  return <MenuPrimitive.Separator className={cn('-mx-1 my-1 h-px bg-ink', className)} {...props} />;
+}

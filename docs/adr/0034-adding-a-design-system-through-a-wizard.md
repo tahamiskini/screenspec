@@ -96,13 +96,23 @@ changes.
 
 The wizard's state is local to its route; server data goes through TanStack Query, like saved screens.
 
+The builder gets three ways in. A "Design systems" icon button in the toolbar, after Open and New screen, opens
+`/design-systems`, a list with each design system's name, source, component count and status (catalog matches
+the installed version, or "folder changed: <version> available" with Refresh and Edit). The built-in,
+hand-written ones are listed read-only and can't be edited; one with `"listed": false` is not shown. The list
+has an "Add design system" button for `/design-systems/new`, and the design-system picker ends with an "Add
+design system…" item that goes to the same place. On the last step, Save stays enabled when checks fail: the
+failing components are marked in the component list, as above, and the user decides.
+
 **5. The builder's dev API does the work, reusing existing code.** New routes under `/api/design-systems`:
 `link` (a folder source, decision 11), `versions` (`pnpm view`, filtered by the minimum release age) and
 `install` (decision 8) for npm, `inspect` (runs
 `extract-ts` and `storybook-source` on the installed package), `draft` (builds a draft catalog and the list
 of open decisions), `check` (decision 6) and `PUT /<name>` (writes the folder and the catalog). The CLI gets
 `create-adapter <name> --package <pkg>`, which writes the same files with every decision marked `TODO`, for
-people who prefer the terminal.
+people who prefer the terminal. (M6 builds the folder form, `create-adapter <name> --folder <path>`; since
+`design-system.json` has no place for a `TODO`, the open decisions go in a `TODO.md` beside it, and the npm
+form comes with M7.)
 
 **6. One shared check kit, with results that say what to do.** The checks Mantine and shadcn/ui each wrote
 for themselves become exported helpers in `packages/check-kit` that any adapter runs in one line (the CLI's

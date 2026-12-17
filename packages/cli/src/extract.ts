@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import {
   type BuildResult,
   buildCatalog,
@@ -6,6 +8,8 @@ import {
   ok,
   type Result,
   resolveComponents,
+  stableStringify,
+  summarize,
 } from '@screen-builder/catalog';
 import { checkExamples, type ExampleIssue } from '@screen-builder/spec';
 import type { Skipped, StorybookResult } from '@screen-builder/storybook-source';
@@ -46,4 +50,16 @@ export function runExtract(
 export function catalogFolder(output: BuildResult): string {
   const { name, version } = output.catalog.designSystem;
   return `${name}@${version}`;
+}
+
+/**
+ * Writes `raw.json` and `catalog.json` to `<catalogsDir>/<name>@<version>/` and returns that folder. The
+ * folder is the catalog's id, so nothing outside `catalogsDir` is touched.
+ */
+export function writeCatalog(catalogsDir: string, output: ExtractOutput): string {
+  const folder = path.resolve(catalogsDir, catalogFolder(output));
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(path.join(folder, 'raw.json'), stableStringify(summarize(output.raw)));
+  writeFileSync(path.join(folder, 'catalog.json'), stableStringify(output.catalog));
+  return folder;
 }

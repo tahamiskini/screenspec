@@ -2,5 +2,15 @@
   "root": false,
   "extends": "//",
   "files": { "includes": ["**", "!DESIGN.md", "!**/__golden__"] },
-  "css": { "parser": { "tailwindDirectives": true } }
+  "css": { "parser": { "tailwindDirectives": true } },
+  "linter": {
+    "rules": {
+      "a11y": {
+        "noLabelWithoutControl": {
+          "level": "error",
+          "options": { "inputComponents": ["Checkbox", "Radio", "Input"] }
+        }
+      }
+    }
+  }
 }

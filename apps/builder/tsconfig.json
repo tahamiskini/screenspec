@@ -4,6 +4,7 @@
     "design-system-folders.ts",
     "design-system-folders.test.ts",
     "src",
+    "server",
     "e2e",
     "vite.config.ts",
     "vite.preview.config.ts",

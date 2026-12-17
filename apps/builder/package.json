@@ -19,9 +19,11 @@
     "@mantine/core": "9.9.0",
     "@mantine/hooks": "9.9.0",
     "@modelcontextprotocol/ext-apps": "1.7.5",
+    "@screen-builder/adapter-generic": "workspace:*",
     "@screen-builder/adapter-mantine": "workspace:*",
     "@screen-builder/adapter-shadcn": "workspace:*",
     "@screen-builder/catalog": "workspace:*",
+    "@screen-builder/cli": "workspace:*",
     "@screen-builder/screens-store": "workspace:*",
     "@screen-builder/spec": "workspace:*",
     "@tabler/icons-react": "3.56.0",
@@ -35,6 +37,7 @@
     "react-dom": "19.3.1",
     "tailwind-merge": "3.7.1",
     "tailwindcss": "4.3.4",
+    "zod": "4.6.7",
     "zustand": "5.1.0"
   },
   "devDependencies": {

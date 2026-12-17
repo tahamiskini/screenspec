@@ -1,5 +1,6 @@
-import { IconArrowBackUp, IconArrowForwardUp } from '@tabler/icons-react';
+import { IconArrowBackUp, IconArrowForwardUp, IconStack2 } from '@tabler/icons-react';
 import { MOD_KEY } from '../editor/keys.ts';
+import { Link, navigate } from '../router.tsx';
 import { Button } from '../ui/button.tsx';
 import { DropdownMenuItem } from '../ui/dropdown-menu.tsx';
 import { Input } from '../ui/input.tsx';
@@ -55,7 +56,24 @@ export function Toolbar() {
           onOpenChange={(open) => open && toolbar.refreshSavedScreens()}
           onValueChange={toolbar.open}
         />
-        <NewScreen choices={toolbar.newChoices} onCreate={toolbar.create} />
+        <NewScreen
+          choices={toolbar.newChoices}
+          onCreate={toolbar.create}
+          onAddDesignSystem={() => toolbar.confirmLeave() && navigate('/design-systems/new')}
+        />
+        <Tip label="Design systems">
+          <Button asChild size="icon">
+            <Link
+              href="/design-systems"
+              aria-label="Design systems"
+              onClick={(event) => {
+                if (!toolbar.confirmLeave()) event.preventDefault();
+              }}
+            >
+              <IconStack2 size={16} stroke={1.75} aria-hidden />
+            </Link>
+          </Button>
+        </Tip>
         <LayoutSwitch compact={compact} value={toolbar.layout} onValueChange={toolbar.setLayout} />
         <ToolbarDivider />
         <Tip label={`Undo (${MOD_KEY}+Z)`}>

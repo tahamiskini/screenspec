@@ -80,7 +80,11 @@ export function loadProgram(options: LoadOptions): LoadedProgram {
   if (!source) {
     throw new Error(`Could not create ${VIRTUAL_FILE}`);
   }
-  const problems = program.getSemanticDiagnostics(source);
+  // The in-memory files too: a props type that doesn't resolve is reported where it is written
+  const problems = [...files.keys()]
+    .map((name) => program.getSourceFile(name))
+    .filter((file): file is ts.SourceFile => file !== undefined)
+    .flatMap((file) => program.getSemanticDiagnostics(file));
   if (problems.length > 0) {
     const text = problems
       .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'))
