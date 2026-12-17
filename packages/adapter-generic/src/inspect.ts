@@ -265,6 +265,7 @@ export function inspectLibrary(dir: string, options: InspectOptions = {}): Libra
 
   const providers: LocatedProviderCandidate[] = suggestProviders(
     exports.map((item) => item.name),
+    Object.fromEntries(exports.map((item) => [item.name, item.valueKind])),
   ).flatMap((candidate) => {
     const item = exports.find((export_) => export_.name === candidate.name);
     return item ? [{ ...candidate, module: item.module, importKind: item.kind }] : [];

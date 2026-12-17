@@ -1,0 +1,4 @@
+/* The app's own reset, as any app has one: the library does not style the page body. */
+body {
+  margin: 0;
+}

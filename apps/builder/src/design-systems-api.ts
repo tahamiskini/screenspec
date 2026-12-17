@@ -99,7 +99,7 @@ export interface LinkResponse {
   /** The `exports` keys of package.json (`.`, `./avatar`, ...). */
   readonly exportKeys: readonly string[];
   /**
-   * The file each module specifier (`acme-ui`, `acme-ui/avatar`, `acme-ui/styles.css`) runs from, as an
+   * The file each module specifier (`orbit-ui`, `orbit-ui/avatar`, `orbit-ui/styles.css`) runs from, as an
    * absolute path. The wizard's live preview imports them through the dev server.
    */
   readonly moduleFiles: Readonly<Record<string, string>>;
@@ -170,7 +170,7 @@ export interface InstallOutput {
 }
 
 export interface SaveResponse {
-  /** The catalog written, e.g. `acme-ui@0.4.0-1a2b3c4d`. */
+  /** The catalog written, e.g. `orbit-ui@0.4.0-1a2b3c4d`. */
   readonly catalogId: string;
   /** False when the folder existed and was updated. */
   readonly created: boolean;
@@ -206,7 +206,7 @@ export interface DiffRequest {
 }
 
 export interface DiffResponse {
-  /** The catalog now in `catalogs/`, e.g. `acme-ui@0.4.0-1a2b3c4d`. */
+  /** The catalog now in `catalogs/`, e.g. `orbit-ui@0.4.0-1a2b3c4d`. */
   readonly before: string;
   /** The catalog a new extraction gives. */
   readonly after: string;

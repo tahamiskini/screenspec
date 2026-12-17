@@ -19,6 +19,10 @@ if (!root) {
 
 // In capture mode (ADR 35) a picture-taking browser hands the screen over: no host, no padding
 const captured = captureSource(window);
+if (captured) {
+  // The page around the screen is the browser's plain white, as in an app, not the builder's paper
+  document.documentElement.dataset.capture = '';
+}
 const source =
   captured ?? connectPreview(new App({ name: 'screen-builder-preview', version: '0.0.0' }));
 

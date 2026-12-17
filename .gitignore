@@ -13,3 +13,6 @@ playwright-report/
 # Accuracy harness runs: keep only the reports (ADR 31)
 harness-results/*/*
 !harness-results/*/report.md
+
+# The acme fixture's built output is read by the wizard and the tests, so it is tracked (ADR 36)
+!fixtures/acme-design-system/dist/

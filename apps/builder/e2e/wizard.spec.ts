@@ -15,7 +15,7 @@ const screensDir = () => {
 // The wizard saves into the repository itself (design-systems/ and catalogs/). global-teardown also
 // removes it and restores pnpm-lock.yaml; deleting here keeps later specs from seeing a third design system.
 test.afterAll(() => {
-  removeE2eFiles();
+  removeE2eFiles([E2E_DESIGN_SYSTEM]);
 });
 
 test('adds a design system from a folder, then builds and saves a screen with it', async ({

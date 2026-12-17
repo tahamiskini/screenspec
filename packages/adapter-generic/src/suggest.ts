@@ -11,7 +11,7 @@ import type {
   TypeNode,
 } from '@screen-builder/catalog';
 import { globToRegExp } from './glob.ts';
-import type { InspectedExport, ProviderCandidate } from './inspect-types.ts';
+import type { ExportKind, InspectedExport, ProviderCandidate } from './inspect-types.ts';
 
 export type {
   ExportKind,
@@ -103,6 +103,51 @@ export function suggestAllowedValues(
 }
 
 // ---------------------------------------------------------------------------------------------------------
+// Presentation
+
+/** How the component list groups a component, and whether it flows inline. */
+export interface PresentationSuggestion {
+  readonly category: string;
+  /** True for things that sit in a line of text or a row (a button, a badge), not on a row of their own. */
+  readonly inline?: true;
+}
+
+const CATEGORIES: Readonly<Record<string, readonly string[]>> = {
+  Inputs: [
+    'Button',
+    'IconButton',
+    'TextField',
+    'TextInput',
+    'Input',
+    'Textarea',
+    'TextArea',
+    'Select',
+    'Checkbox',
+    'Radio',
+    'Switch',
+    'Slider',
+  ],
+  Layout: ['Card', 'Paper', 'Container', 'Grid', 'Stack', 'Group', 'Divider', 'Box'],
+  Feedback: ['Alert', 'Banner', 'Toast', 'Progress', 'Spinner', 'Skeleton'],
+  'Data display': ['Badge', 'Chip', 'Tag', 'Avatar', 'Table', 'List', 'Text', 'Title', 'Heading'],
+  Navigation: ['Tabs', 'Menu', 'Breadcrumbs', 'Link', 'Pagination', 'Navbar'],
+  Overlays: ['Modal', 'Dialog', 'Drawer', 'Popover', 'Tooltip'],
+};
+
+const INLINE = new Set(['Button', 'IconButton', 'Badge', 'Chip', 'Tag', 'Avatar', 'Link']);
+
+/**
+ * A category, and `inline` for a button or a badge, from a component's name alone. Names are the only
+ * signal a props type gives, so a name that is not in the small table gets no suggestion and the component
+ * lands in the builder's "Other" group, which is what a person would have chosen not to fix.
+ */
+export function suggestPresentation(name: string): PresentationSuggestion | undefined {
+  const category = Object.keys(CATEGORIES).find((key) => CATEGORIES[key]?.includes(name));
+  if (!category) return undefined;
+  return { category, ...(INLINE.has(name) ? { inline: true as const } : {}) };
+}
+
+// ---------------------------------------------------------------------------------------------------------
 // Parts
 
 /** A component that probably goes only inside another one. */
@@ -181,16 +226,23 @@ const PROVIDER_PATTERNS: readonly {
 
 /**
  * Exports that probably set up the library's theme: `*Provider` (a theme provider first), `create*Theme`
- * and `*Theme`, in that order, then by name; hooks (`useTheme`) are left out. The caller passes the export names of the value exports.
+ * and `*Theme`, in that order, then by name; hooks (`useTheme`) are left out. The caller passes the export names of the value exports,
+ * and their kinds when it knows them, so a theme object is not called a function.
  */
-export function suggestProviders(exportNames: readonly string[]): ProviderCandidate[] {
+export function suggestProviders(
+  exportNames: readonly string[],
+  valueKinds: Readonly<Record<string, ExportKind>> = {},
+): ProviderCandidate[] {
   return [...new Set(exportNames)]
     .flatMap((name): ProviderCandidate[] => {
       if (/^use[A-Z]/.test(name)) return [];
       const pattern = PROVIDER_PATTERNS.find(({ test }) => test.test(name));
-      return pattern
-        ? [{ name, kind: pattern.kind, rank: pattern.rank, reason: pattern.reason }]
-        : [];
+      if (!pattern) return [];
+      // `defaultTheme` is a plain object, not a function that returns one
+      if (pattern.kind === 'function' && valueKinds[name] === 'value') {
+        return [{ name, kind: 'value', rank: pattern.rank, reason: 'a theme object' }];
+      }
+      return [{ name, kind: pattern.kind, rank: pattern.rank, reason: pattern.reason }];
     })
     .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
 }

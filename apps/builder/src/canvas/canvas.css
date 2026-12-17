@@ -24,6 +24,12 @@
   }
 }
 
+/* A picture of the screen (ADR 35): a plain white page with no margin, like an app's. */
+html[data-capture] body {
+  margin: 0;
+  background: #ffffff;
+}
+
 /* The canvas frame's own page: a white sheet with the screen's padding. */
 html[data-canvas-frame] body {
   margin: 0;

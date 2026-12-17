@@ -10,6 +10,7 @@ import {
   openDecisions,
   suggestAllowedValues,
   suggestParts,
+  suggestPresentation,
   suggestProviders,
 } from './suggest.ts';
 
@@ -160,6 +161,18 @@ describe('suggestProviders', () => {
       ['TooltipProvider', 'component', 1],
       ['createAcmeTheme', 'function', 2],
       ['darkTheme', 'function', 3],
+    ]);
+  });
+
+  it('calls a theme object a value, not a function', () => {
+    expect(
+      suggestProviders(['defaultTheme', 'createTheme'], {
+        defaultTheme: 'value',
+        createTheme: 'function',
+      }).map(({ name, kind }) => [name, kind]),
+    ).toEqual([
+      ['createTheme', 'function'],
+      ['defaultTheme', 'value'],
     ]);
   });
 
@@ -363,5 +376,19 @@ describe('componentStates', () => {
     const states = componentStates({ name: 'Button', module: 'acme-ui', inspected: inspected() });
     expect(failingState(states)).toBeUndefined();
     expect(failingState({ ...states, types: { met: false, reason: 'x' } })?.reason).toBe('x');
+  });
+});
+
+describe('suggestPresentation', () => {
+  it.each<[string, object | undefined]>([
+    ['Button', { category: 'Inputs', inline: true }],
+    ['TextField', { category: 'Inputs' }],
+    ['Badge', { category: 'Data display', inline: true }],
+    ['Card', { category: 'Layout' }],
+    ['Alert', { category: 'Feedback' }],
+    ['AcmeWidget', undefined],
+    ['CardHeader', undefined],
+  ])('%s', (name, expected) => {
+    expect(suggestPresentation(name)).toEqual(expected);
   });
 });

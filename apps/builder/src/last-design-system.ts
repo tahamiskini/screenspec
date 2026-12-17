@@ -1,7 +1,7 @@
 /** Where the design system of the last new or opened screen is kept: a view setting of this browser. */
 export const LAST_DESIGN_SYSTEM_KEY = 'screen-builder:design-system';
 
-/** The saved design system name (e.g. "acme"), or undefined when there is none or storage is unavailable. */
+/** The saved design system name (e.g. "orbit"), or undefined when there is none or storage is unavailable. */
 export function readLastDesignSystem(
   storage: Pick<Storage, 'getItem'> | undefined = browserStorage(),
 ): string | undefined {

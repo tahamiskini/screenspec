@@ -7,7 +7,9 @@
   "license": "MIT",
   "exports": {
     "./LoginScreen": "./src/LoginScreen.tsx",
-    "./TeamMembersScreen": "./src/TeamMembersScreen.tsx"
+    "./TeamMembersScreen": "./src/TeamMembersScreen.tsx",
+    "./AcmeSignUpScreen": "./src/AcmeSignUpScreen.tsx",
+    "./AcmeAccountScreen": "./src/AcmeAccountScreen.tsx"
   },
   "scripts": {
     "dev": "vite --port 5190 --strictPort",
@@ -16,6 +18,7 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
+    "@acme/design-system": "workspace:*",
     "@mantine/core": "9.9.0",
     "@mantine/hooks": "9.9.0",
     "react": "19.3.1",

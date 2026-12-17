@@ -322,9 +322,20 @@ describe('the wizard', () => {
       file: {
         source: { kind: 'folder', path: '../../fixtures/kite-ui' },
         components: [
-          { name: 'Button', import: { name: 'Button' }, preview: { text: 'Button' } },
-          { name: 'Avatar', import: { from: 'kite-ui/avatar', name: 'Avatar', kind: 'default' } },
-          { name: 'Card', import: { name: 'Card' }, parts: ['CardSection'] },
+          {
+            name: 'Button',
+            import: { name: 'Button' },
+            category: 'Inputs',
+            inline: true,
+            preview: { text: 'Button' },
+          },
+          {
+            name: 'Avatar',
+            import: { from: 'kite-ui/avatar', name: 'Avatar', kind: 'default' },
+            category: 'Data display',
+            inline: true,
+          },
+          { name: 'Card', import: { name: 'Card' }, category: 'Layout', parts: ['CardSection'] },
           { name: 'CardSection', import: { name: 'Card', member: 'Section' }, preview: false },
         ],
         curation: {

@@ -1,0 +1,108 @@
+{
+  "designSystem": {
+    "name": "acme",
+    "version": "1.0.0-5a24c429"
+  },
+  "layout": "single-column",
+  "name": "Acme sign up",
+  "regions": {
+    "header": [],
+    "main": [
+      {
+        "component": "Card",
+        "id": "n1",
+        "slots": {
+          "children": [
+            {
+              "component": "CardHeader",
+              "id": "n2",
+              "slots": {
+                "children": ["Create your account"]
+              }
+            },
+            {
+              "component": "CardBody",
+              "id": "n3",
+              "slots": {
+                "children": [
+                  {
+                    "component": "@stack",
+                    "id": "n5",
+                    "props": {
+                      "align": "stretch",
+                      "direction": "column",
+                      "gap": "md",
+                      "justify": "start"
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "component": "TextField",
+                          "id": "n6",
+                          "props": {
+                            "placeholder": "Ada Lovelace"
+                          },
+                          "slots": {
+                            "label": ["Full name"]
+                          }
+                        },
+                        {
+                          "component": "TextField",
+                          "id": "n7",
+                          "props": {
+                            "placeholder": "ada@analytical.engine"
+                          },
+                          "slots": {
+                            "description": ["We only use it to confirm your account."],
+                            "label": ["Work email"]
+                          }
+                        },
+                        {
+                          "component": "Alert",
+                          "id": "n8",
+                          "props": {
+                            "title": "Free for 14 days",
+                            "tone": "info"
+                          },
+                          "slots": {
+                            "children": ["No credit card needed."]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "component": "CardFooter",
+              "id": "n4",
+              "slots": {
+                "children": [
+                  {
+                    "component": "Button",
+                    "id": "n9",
+                    "props": {
+                      "variant": "ghost"
+                    },
+                    "slots": {
+                      "children": ["Cancel"]
+                    }
+                  },
+                  {
+                    "component": "Button",
+                    "id": "n10",
+                    "slots": {
+                      "children": ["Create account"]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "specVersion": 1
+}

@@ -1,0 +1,108 @@
+{
+  "source": {
+    "kind": "folder",
+    "path": "../../fixtures/acme-design-system"
+  },
+  "components": [
+    {
+      "name": "Alert",
+      "import": {
+        "name": "Alert"
+      },
+      "category": "Feedback",
+      "preview": {
+        "text": "Alert"
+      }
+    },
+    {
+      "name": "Badge",
+      "import": {
+        "name": "Badge"
+      },
+      "category": "Data display",
+      "inline": true,
+      "preview": {
+        "text": "Badge"
+      }
+    },
+    {
+      "name": "Button",
+      "import": {
+        "name": "Button"
+      },
+      "category": "Inputs",
+      "inline": true,
+      "preview": {
+        "text": "Button"
+      }
+    },
+    {
+      "name": "Card",
+      "import": {
+        "name": "Card"
+      },
+      "category": "Layout",
+      "preview": {
+        "text": "Card"
+      },
+      "parts": ["CardBody", "CardFooter", "CardHeader"]
+    },
+    {
+      "name": "TextField",
+      "import": {
+        "name": "TextField"
+      },
+      "category": "Inputs"
+    },
+    {
+      "name": "CardBody",
+      "import": {
+        "name": "Card",
+        "member": "Body"
+      },
+      "preview": false
+    },
+    {
+      "name": "CardFooter",
+      "import": {
+        "name": "Card",
+        "member": "Footer"
+      },
+      "preview": false
+    },
+    {
+      "name": "CardHeader",
+      "import": {
+        "name": "Card",
+        "member": "Header"
+      },
+      "preview": false
+    }
+  ],
+  "curation": {
+    "props": {
+      "dropInheritedFrom": [
+        "AriaAttributes",
+        "Attributes",
+        "ButtonHTMLAttributes",
+        "DOMAttributes",
+        "HTMLAttributes",
+        "InputHTMLAttributes"
+      ],
+      "keepInherited": [],
+      "dropMatching": ["data-*", "aria-*", "on*"]
+    },
+    "overrides": {}
+  },
+  "theme": {
+    "provider": {
+      "import": {
+        "name": "ThemeProvider"
+      }
+    },
+    "css": ["@acme/design-system/styles.css"]
+  },
+  "spacing": {
+    "kind": "flex"
+  }
+}

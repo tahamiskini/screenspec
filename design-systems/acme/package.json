@@ -1,0 +1,18 @@
+{
+  "name": "@screen-builder/design-system-acme",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The acme design system, described only by design-system.json (ADR 34)",
+  "license": "MIT",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@acme/design-system": "link:../../fixtures/acme-design-system",
+    "@screen-builder/adapter-generic": "workspace:*",
+    "@screen-builder/catalog": "workspace:*",
+    "@types/react": "19.3.3",
+    "react": "19.3.1"
+  }
+}

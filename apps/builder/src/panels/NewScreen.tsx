@@ -12,9 +12,9 @@ import { Tip } from './toolbar-parts.tsx';
 
 /** A design system a new screen can start from. */
 export interface NewScreenChoice {
-  /** The catalog id, e.g. "acme@1.0.0". */
+  /** The catalog id, e.g. "orbit@1.0.0". */
   readonly id: string;
-  /** The design system's name and version, e.g. "acme" and "1.0.0". */
+  /** The design system's name and version, e.g. "orbit" and "1.0.0". */
   readonly name: string;
   readonly version: string;
 }

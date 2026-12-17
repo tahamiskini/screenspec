@@ -1,0 +1,130 @@
+{
+  "designSystem": {
+    "name": "acme",
+    "version": "1.0.0-5a24c429"
+  },
+  "layout": "single-column",
+  "name": "Acme account",
+  "regions": {
+    "header": [],
+    "main": [
+      {
+        "component": "Alert",
+        "id": "n1",
+        "props": {
+          "title": "Your card expires soon",
+          "tone": "warning"
+        },
+        "slots": {
+          "children": ["Update your payment method before 1 March to keep the Team plan."]
+        }
+      },
+      {
+        "component": "Card",
+        "id": "n2",
+        "slots": {
+          "children": [
+            {
+              "component": "CardHeader",
+              "id": "n3",
+              "slots": {
+                "children": ["Billing and plan"]
+              }
+            },
+            {
+              "component": "CardBody",
+              "id": "n4",
+              "slots": {
+                "children": [
+                  {
+                    "component": "@stack",
+                    "id": "n6",
+                    "props": {
+                      "align": "stretch",
+                      "direction": "row",
+                      "gap": "md",
+                      "justify": "start"
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "component": "Badge",
+                          "id": "n7",
+                          "props": {
+                            "tone": "info"
+                          },
+                          "slots": {
+                            "children": ["Team plan"]
+                          }
+                        },
+                        {
+                          "component": "Badge",
+                          "id": "n8",
+                          "props": {
+                            "tone": "success"
+                          },
+                          "slots": {
+                            "children": ["Paid"]
+                          }
+                        },
+                        {
+                          "component": "Badge",
+                          "id": "n9",
+                          "props": {
+                            "tone": "warning"
+                          },
+                          "slots": {
+                            "children": ["Card expiring"]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "component": "CardFooter",
+              "id": "n5",
+              "slots": {
+                "children": [
+                  {
+                    "component": "Button",
+                    "id": "n10",
+                    "props": {
+                      "variant": "primary"
+                    },
+                    "slots": {
+                      "children": ["Update card"]
+                    }
+                  },
+                  {
+                    "component": "Button",
+                    "id": "n11",
+                    "props": {
+                      "variant": "secondary"
+                    },
+                    "slots": {
+                      "children": ["Download invoices"]
+                    }
+                  },
+                  {
+                    "component": "Button",
+                    "id": "n12",
+                    "props": {
+                      "variant": "danger"
+                    },
+                    "slots": {
+                      "children": ["Cancel plan"]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "specVersion": 1
+}

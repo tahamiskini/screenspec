@@ -1,29 +1,52 @@
-import '@mantine/core/styles.css';
-import { MantineProvider } from '@mantine/core';
 import { type JSX, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { LoginScreen as BrokenLoginScreen } from './broken/LoginScreen.tsx';
-import { LoginScreen } from './LoginScreen.tsx';
-import { TeamMembersScreen } from './TeamMembersScreen.tsx';
 
-/** The routes of the demo app. `/login-broken` differs from `/login` in one place, so a comparison fails. */
-const ROUTES: Readonly<Record<string, () => JSX.Element>> = {
-  '/login': LoginScreen,
-  '/team-members': TeamMembersScreen,
-  '/login-broken': BrokenLoginScreen,
-};
+/** Each design system's screens load their own styles and provider, as separate apps would. */
+const APPS: readonly { readonly paths: readonly string[]; readonly load: () => Promise<Page> }[] = [
+  {
+    paths: ['/login', '/team-members', '/login-broken'],
+    load: async () => {
+      const { MantineApp, routes } = await import('./mantine-routes.tsx');
+      return { routes, App: MantineApp };
+    },
+  },
+  {
+    paths: ['/acme-sign-up', '/acme-account'],
+    load: async () => {
+      const { AcmeApp, routes } = await import('./acme-routes.tsx');
+      return { routes, App: AcmeApp };
+    },
+  },
+];
+
+interface Page {
+  readonly routes: Readonly<Record<string, () => JSX.Element>>;
+  readonly App: (props: { children: JSX.Element }) => JSX.Element;
+}
 
 const root = document.getElementById('root');
 if (!root) {
   throw new Error('index.html has no #root element');
 }
 
-const Route = ROUTES[window.location.pathname];
+const path = window.location.pathname;
+const app = APPS.find((candidate) => candidate.paths.includes(path));
 
-createRoot(root).render(
-  <StrictMode>
-    <MantineProvider>
-      {Route ? <Route /> : <p>Pages: {Object.keys(ROUTES).join(', ')}</p>}
-    </MantineProvider>
-  </StrictMode>,
-);
+if (!app) {
+  createRoot(root).render(
+    <StrictMode>
+      <p>Pages: {APPS.flatMap((candidate) => candidate.paths).join(', ')}</p>
+    </StrictMode>,
+  );
+} else {
+  const { routes, App } = await app.load();
+  const Route = routes[path];
+  if (!Route) throw new Error(`${path} has no route`);
+  createRoot(root).render(
+    <StrictMode>
+      <App>
+        <Route />
+      </App>
+    </StrictMode>,
+  );
+}

@@ -10,7 +10,7 @@ export interface MapModule {
   readonly frameCss: string;
 }
 
-/** Lazy loaders for component maps, by design system name (`acme`). */
+/** Lazy loaders for component maps, by design system name (`orbit`). */
 export type MapLoaders = Readonly<Record<string, () => Promise<MapModule>>>;
 
 /** Lazy loaders for catalog JSON, keyed by file path as `import.meta.glob` makes them. */
@@ -18,7 +18,7 @@ export type CatalogLoaders = Readonly<Record<string, () => Promise<unknown>>>;
 
 /** A catalog and the component map that renders it, ready to use. */
 export interface LoadedDesignSystem {
-  /** `name@version` of the catalog, e.g. "acme@1.0.0". */
+  /** `name@version` of the catalog, e.g. "orbit@1.0.0". */
   readonly id: string;
   readonly catalog: Catalog;
   readonly componentMap: ComponentMap<ElementType>;
@@ -43,13 +43,13 @@ export interface DesignSystemSource {
   load(id: string): Promise<LoadedDesignSystem>;
 }
 
-/** `{ name: 'acme', version: '1.0.0' }` for "acme@1.0.0". */
+/** `{ name: 'orbit', version: '1.0.0' }` for "orbit@1.0.0". */
 export function parseDesignSystemId(id: string): { name: string; version: string } {
   const at = id.lastIndexOf('@');
   return at <= 0 ? { name: id, version: '' } : { name: id.slice(0, at), version: id.slice(at + 1) };
 }
 
-/** `acme@1.0.0` for a spec's `designSystem`. */
+/** `orbit@1.0.0` for a spec's `designSystem`. */
 export function designSystemId(designSystem: { name: string; version: string }): string {
   return `${designSystem.name}@${designSystem.version}`;
 }

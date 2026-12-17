@@ -1,0 +1,324 @@
+{
+  "components": {
+    "Alert": {
+      "category": "Feedback",
+      "examples": [],
+      "module": "@acme/design-system",
+      "name": "Alert",
+      "origin": {
+        "file": "alert.d.ts",
+        "symbol": "Alert"
+      },
+      "props": {
+        "title": {
+          "description": "A short heading.",
+          "origin": {
+            "declaredIn": "AlertProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "tone": {
+          "description": "The colour and meaning of the message.",
+          "origin": {
+            "declaredIn": "AlertProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "info",
+              "success",
+              "warning",
+              "danger"
+            ]
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "description": "The message.",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "Badge": {
+      "category": "Data display",
+      "examples": [],
+      "module": "@acme/design-system",
+      "name": "Badge",
+      "origin": {
+        "file": "badge.d.ts",
+        "symbol": "Badge"
+      },
+      "props": {
+        "tone": {
+          "description": "The colour that says what the badge means.",
+          "origin": {
+            "declaredIn": "BadgeProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "info",
+              "success",
+              "warning",
+              "danger",
+              "neutral"
+            ]
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "description": "The badge's label.",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "Button": {
+      "category": "Inputs",
+      "examples": [],
+      "module": "@acme/design-system",
+      "name": "Button",
+      "origin": {
+        "file": "button.d.ts",
+        "symbol": "Button"
+      },
+      "props": {
+        "disabled": {
+          "description": "Stops the button from being pressed.",
+          "origin": {
+            "declaredIn": "ButtonProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "loading": {
+          "description": "Shows a spinner and stops the button from being pressed.",
+          "origin": {
+            "declaredIn": "ButtonProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "size": {
+          "description": "The button's height and padding.",
+          "origin": {
+            "declaredIn": "ButtonProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "sm",
+              "md",
+              "lg"
+            ]
+          }
+        },
+        "variant": {
+          "description": "How prominent the button is, and whether it is destructive.",
+          "origin": {
+            "declaredIn": "ButtonProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "danger",
+              "primary",
+              "secondary",
+              "ghost"
+            ]
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "description": "The button's label.",
+          "multiple": true,
+          "required": false
+        },
+        "leftIcon": {
+          "accepts": "any",
+          "description": "An icon shown before the label.",
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "Card": {
+      "category": "Layout",
+      "examples": [],
+      "module": "@acme/design-system",
+      "name": "Card",
+      "origin": {
+        "file": "card.d.ts",
+        "symbol": "Card"
+      },
+      "props": {},
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "description": "The card's header, body and footer.",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "CardBody": {
+      "containment": {
+        "parents": [
+          "Card"
+        ]
+      },
+      "examples": [],
+      "module": "@acme/design-system",
+      "name": "CardBody",
+      "origin": {
+        "file": "card.d.ts",
+        "symbol": "Card.Body"
+      },
+      "props": {},
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "description": "The card's content.",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "CardFooter": {
+      "containment": {
+        "parents": [
+          "Card"
+        ]
+      },
+      "examples": [],
+      "module": "@acme/design-system",
+      "name": "CardFooter",
+      "origin": {
+        "file": "card.d.ts",
+        "symbol": "Card.Footer"
+      },
+      "props": {},
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "description": "Actions, usually buttons.",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "CardHeader": {
+      "containment": {
+        "parents": [
+          "Card"
+        ]
+      },
+      "examples": [],
+      "module": "@acme/design-system",
+      "name": "CardHeader",
+      "origin": {
+        "file": "card.d.ts",
+        "symbol": "Card.Header"
+      },
+      "props": {},
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "description": "The card's title, and anything beside it.",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "TextField": {
+      "category": "Inputs",
+      "examples": [],
+      "module": "@acme/design-system",
+      "name": "TextField",
+      "origin": {
+        "file": "text-field.d.ts",
+        "symbol": "TextField"
+      },
+      "props": {
+        "disabled": {
+          "description": "Stops the input from being edited.",
+          "origin": {
+            "declaredIn": "TextFieldProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "placeholder": {
+          "description": "The hint shown while the input is empty.",
+          "origin": {
+            "declaredIn": "TextFieldProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        }
+      },
+      "slots": {
+        "description": {
+          "accepts": "any",
+          "description": "Help text under the input.",
+          "multiple": false,
+          "required": false
+        },
+        "error": {
+          "accepts": "any",
+          "description": "An error message under the input. It also marks the input invalid.",
+          "multiple": false,
+          "required": false
+        },
+        "label": {
+          "accepts": "any",
+          "description": "The label above the input.",
+          "multiple": false,
+          "required": false
+        }
+      }
+    }
+  },
+  "designSystem": {
+    "name": "acme",
+    "source": "folder:../../fixtures/acme-design-system",
+    "version": "1.0.0-5a24c429"
+  },
+  "irVersion": 3,
+  "types": {}
+}

@@ -64,6 +64,28 @@ describe('the kite example screen', () => {
   });
 });
 
+describe('the acme example screens (ADR 36)', () => {
+  const folders = { screens: path.join(REPO_ROOT, 'fixtures/screens'), catalogs: CATALOGS };
+
+  it.each(['acme-sign-up', 'acme-account'])(
+    '%s validates against the acme catalog',
+    async (name) => {
+      const result = await validateScreen(folders, name);
+      expect(result).toMatchObject({ ok: true, value: { clean: true } });
+    },
+  );
+
+  it('exports TSX with the card parts as members and the library imports', async () => {
+    const result = await exportScreen(folders, 'acme-sign-up', 'tsx');
+    if (!result.ok) throw new Error(result.error);
+    expect(result.value).toContain(
+      "import { Alert, Button, Card, TextField } from '@acme/design-system';",
+    );
+    expect(result.value).toContain('<Card.Header>Create your account</Card.Header>');
+    expect(result.value).toContain('<Card.Footer>');
+  });
+});
+
 describe('discovery in a temporary folder', () => {
   let root: string;
 

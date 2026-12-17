@@ -115,7 +115,12 @@ describe('package boundaries', () => {
 
   it('finds the design systems and fixtures that the group rules cover', () => {
     expect(found.map(({ dir }) => dir)).toEqual(
-      expect.arrayContaining(['design-systems/kite', 'fixtures/kite-ui']),
+      expect.arrayContaining([
+        'design-systems/kite',
+        'fixtures/kite-ui',
+        'design-systems/acme',
+        'fixtures/acme-design-system',
+      ]),
     );
   });
 
@@ -160,8 +165,9 @@ describe('pinned versions', () => {
   ];
 
   it.each(manifests)('$dir pins exact external versions', ({ pkg, dir }) => {
-    // A design system links its library's folder (ADR 34): `link:` is not a version range
-    const linked = dir.startsWith('design-systems/') ? /^link:/ : /(?!)/;
+    // A design system links its library's folder (ADR 34), and the demo app uses the acme fixture (ADR 36):
+    // `link:` and `workspace:` point at a folder of this repository, they are not version ranges
+    const linked = dir.startsWith('design-systems/') ? /^(?:link|workspace):/ : /^workspace:/;
     const loose = Object.entries({ ...pkg.dependencies, ...pkg.devDependencies })
       .filter(([dep]) => !dep.startsWith(SCOPE))
       .filter(([, range]) => !linked.test(range) && !/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(range));

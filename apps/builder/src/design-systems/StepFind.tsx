@@ -96,7 +96,7 @@ export function StepFind({
           <Input
             id="ds-path"
             className="font-mono text-xs"
-            placeholder="../acme-ui"
+            placeholder="../orbit-ui"
             value={state.path}
             onChange={(event) => dispatch({ type: 'path', path: event.currentTarget.value })}
           />

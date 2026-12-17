@@ -24,9 +24,9 @@ import type { RenderReport } from './use-wizard.ts';
 
 /** How the preview gets a library's code and styles. */
 export interface LibraryLoader {
-  /** The exports of a module specifier such as `acme-ui/avatar`. */
+  /** The exports of a module specifier such as `orbit-ui/avatar`. */
   readonly module: (link: LinkResponse, specifier: string) => Promise<Record<string, unknown>>;
-  /** The text of a CSS file specifier such as `acme-ui/styles.css`. */
+  /** The text of a CSS file specifier such as `orbit-ui/styles.css`. */
   readonly css: (link: LinkResponse, specifier: string) => Promise<string>;
 }
 

@@ -124,7 +124,9 @@ export function StepTheme({
                       <span className="block text-xs text-muted-foreground">
                         {usable
                           ? 'Component, wraps children'
-                          : 'Returns a theme object: needs a frame.tsx'}
+                          : candidate.kind === 'value'
+                            ? 'A theme object: a frame.tsx passes it to a provider'
+                            : 'Returns a theme object: needs a frame.tsx'}
                       </span>
                     </span>
                   </label>

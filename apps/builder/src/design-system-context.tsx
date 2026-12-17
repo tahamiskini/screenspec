@@ -25,7 +25,7 @@ export function useDesignSystemSource(): DesignSystemSource {
 }
 
 /**
- * The query for one design system, `['design-system', 'acme@1.0.0']`. A catalog and its component map
+ * The query for one design system, `['design-system', 'orbit@1.0.0']`. A catalog and its component map
  * never change while the page is open, so the result is never stale.
  */
 export function designSystemQuery(source: DesignSystemSource, id: string) {

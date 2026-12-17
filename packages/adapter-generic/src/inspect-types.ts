@@ -27,8 +27,8 @@ export interface InspectedExport {
 /** A guess at the export that sets up the theme. */
 export interface ProviderCandidate {
   readonly name: string;
-  /** `component` wraps children; `function` returns a theme object (`createXTheme`). */
-  readonly kind: 'component' | 'function';
+  /** `component` wraps children; `function` returns a theme object (`createXTheme`); `value` is one. */
+  readonly kind: 'component' | 'function' | 'value';
   /** Lower is likelier. */
   readonly rank: number;
   /** Why it was suggested. */

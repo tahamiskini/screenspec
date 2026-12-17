@@ -15,6 +15,7 @@
       "!**/__golden__",
       "!apps/builder/DESIGN.md",
       "!docs/mockups",
+      "!fixtures/acme-design-system/dist",
       "!design-systems/*/props.ts",
       "!design-systems/*/components.ts"
     ]

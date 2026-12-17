@@ -13,6 +13,7 @@ import {
   type LocatedProviderCandidate,
   type PartSuggestion,
   suggestParts,
+  suggestPresentation,
 } from '@screen-builder/adapter-generic/suggest';
 import type {
   ComponentDef,
@@ -313,6 +314,7 @@ export function buildDraft(choices: DraftChoices): DraftModel {
     return {
       name: entry.name,
       import: importOf(entry, link.packageName),
+      ...suggestPresentation(entry.name),
       ...(entry.def && 'children' in entry.def.props ? { preview: { text: entry.name } } : {}),
       ...(parts.length > 0 ? { parts } : {}),
     };
