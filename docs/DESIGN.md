@@ -805,7 +805,7 @@ they arrive.
 | **M3** builder (done)   | Drag and drop (dnd-kit), undo/redo, issues shown on nodes, live view page, Markdown + TSX + JSON Schema exports, Playwright smoke test                                                                                                                                 | Exported TSX compiles; the full flow passes the smoke test                                  |
 | **M4** handoff and docs | `agent-docs` CLI command (writes a marked block into a project's `AGENTS.md` or `CLAUDE.md` with the MCP setup and agent flow), `diff` demo for scenario 5, README with architecture diagram and demo GIF, recorded Claude Code session implementing two saved screens | README published with the demo                                                              |
 | **v2** (done)           | shadcn/ui adapter (pluggability proof), accuracy harness, iframe canvas, MCP App preview, `save_screen` over MCP                                                                                                                                                       |                                                                                             |
-| **v3** (proposed)       | Teams add their own design system through a wizard in the builder (ADR 34), proven with MUI; a visual check of built screens in the CLI, the builder and MCP (ADR 35). Milestones M5 to M8 below                                                                       | A MUI screen added only through the wizard, built by an agent, passes the visual check      |
+| **v3** (in progress)    | Teams add their own design system through a wizard in the builder (ADR 34), proven with MUI; a visual check of built screens in the CLI, the builder and MCP (ADR 35). Milestones M5 to M8 below                                                                       | A MUI screen added only through the wizard, built by an agent, passes the visual check      |
 
 The four gaps found in M2 are done: string-array props have a list control, table parts get their tab and
 issue marker from an overlay, a body cell that widens its row adds a header cell (header cells are not
@@ -817,7 +817,7 @@ so is the demo GIF (`docs/demo.gif`, at the top of the README). The recorded Cla
 
 Drag and drop (§10) is done in M3: from the list, moving nodes, table parts, keyboard and announcements.
 
-### v3 (proposed)
+### v3
 
 v3 answers two questions a user asks before trusting the tool: "can my team use it with our own component
 library?" ([ADR 34](adr/0034-adding-a-design-system-through-a-wizard.md)) and "did the agent's screen come
