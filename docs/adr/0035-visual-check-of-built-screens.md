@@ -1,6 +1,6 @@
 # 35. A visual check of built screens
 
-Status: proposed · Date: 2026-12-16 · Builds on: ADR 22 (live view), ADR 28 (device widths), ADR 31
+Status: accepted · Date: 2026-12-17 · Builds on: ADR 22 (live view), ADR 28 (device widths), ADR 31
 (accuracy harness), ADR 33 (preview file)
 
 ## Context

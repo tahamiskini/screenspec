@@ -1,6 +1,6 @@
 # 34. Adding a design system through a wizard
 
-Status: proposed · Date: 2026-12-16 · Builds on: ADR 3 (pluggable design systems), ADR 8 (declarative
+Status: accepted · Date: 2026-12-17 · Builds on: ADR 3 (pluggable design systems), ADR 8 (declarative
 curation), ADR 13 (pinned specs), ADR 27 (several design systems at once)
 
 ## Context
