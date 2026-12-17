@@ -39,6 +39,15 @@ describe('agentDocsBlock', () => {
     expect(block).not.toMatch(/claude mcp add[^\n]*--allow-writes/);
   });
 
+  it('mentions --browser with --preview, the Chromium install and the compare step', () => {
+    expect(block).toContain('`--browser`');
+    expect(block).toContain('needs `--preview`');
+    expect(block).toContain('pnpm exec playwright install chromium');
+    expect(block).toContain('`compare_screen`');
+    expect(block).toContain('outlined regions');
+    expect(block).not.toMatch(/claude mcp add[^\n]*--browser/);
+  });
+
   it('mentions --preview and the build, without adding it to the command', () => {
     expect(block).toContain('pnpm build:preview');
     expect(block).toContain('--preview apps/builder/dist-preview/preview.html');

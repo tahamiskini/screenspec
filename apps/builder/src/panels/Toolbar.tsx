@@ -10,6 +10,7 @@ import { NewScreen } from './NewScreen.tsx';
 import { OpenScreen } from './OpenScreen.tsx';
 import {
   Brand,
+  CompareLink,
   ExportMenu,
   LayoutSwitch,
   LiveViewLink,
@@ -94,6 +95,7 @@ export function Toolbar() {
           ))}
         </ExportMenu>
         {nameValid && !dirty && <LiveViewLink collapsed={collapsed} href={`/view/${screenName}`} />}
+        {nameValid && !dirty && <CompareLink href={`/view/${screenName}?compare`} />}
         <Button
           variant="highlight"
           disabled={!dirty || toolbar.saving}

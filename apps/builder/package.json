@@ -38,7 +38,8 @@
     "tailwind-merge": "3.7.1",
     "tailwindcss": "4.3.4",
     "zod": "4.6.7",
-    "zustand": "5.1.0"
+    "zustand": "5.1.0",
+    "@screen-builder/screenshot": "workspace:*"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

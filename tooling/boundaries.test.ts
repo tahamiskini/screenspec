@@ -17,6 +17,7 @@ const ALLOWED: Record<string, string[]> = {
   'adapter-mantine': ['catalog', 'extract-ts', 'check-kit'],
   'adapter-shadcn': ['catalog', 'extract-ts', 'check-kit'],
   'screens-store': ['catalog', 'spec'],
+  screenshot: ['catalog', 'spec'],
   cli: [
     'catalog',
     'spec',
@@ -27,8 +28,9 @@ const ALLOWED: Record<string, string[]> = {
     'adapter-mantine',
     'adapter-shadcn',
     'screens-store',
+    'screenshot',
   ],
-  'mcp-server': ['catalog', 'spec', 'screens-store'],
+  'mcp-server': ['catalog', 'spec', 'screens-store', 'screenshot'],
   // `cli` and `adapter-generic` serve the dev API (apps/builder/server) and the wizard's suggestions
   builder: [
     'catalog',
@@ -38,10 +40,11 @@ const ALLOWED: Record<string, string[]> = {
     'adapter-shadcn',
     'adapter-generic',
     'cli',
+    'screenshot',
   ],
   storybook: [],
   demo: [],
-  harness: ['catalog', 'spec', 'screens-store', 'adapter-mantine', 'adapter-shadcn'],
+  harness: ['catalog', 'spec', 'screens-store', 'adapter-mantine', 'adapter-shadcn', 'screenshot'],
   'harness-template-mantine': [],
   'harness-template-shadcn': [],
 };

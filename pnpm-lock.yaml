@@ -59,6 +59,9 @@ importers:
       '@screen-builder/screens-store':
         specifier: workspace:*
         version: link:../../packages/screens-store
+      '@screen-builder/screenshot':
+        specifier: workspace:*
+        version: link:../../packages/screenshot
       '@screen-builder/spec':
         specifier: workspace:*
         version: link:../../packages/spec
@@ -154,6 +157,12 @@ importers:
       '@types/react-dom':
         specifier: 19.3.0
         version: 19.3.0(@types/react@19.3.3)
+      '@vitejs/plugin-react':
+        specifier: 6.3.1
+        version: 6.3.1(vite@8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0))
+      vite:
+        specifier: 8.4.2
+        version: 8.4.2(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)
 
   apps/harness:
     dependencies:
@@ -175,6 +184,9 @@ importers:
       '@screen-builder/screens-store':
         specifier: workspace:*
         version: link:../../packages/screens-store
+      '@screen-builder/screenshot':
+        specifier: workspace:*
+        version: link:../../packages/screenshot
       '@screen-builder/spec':
         specifier: workspace:*
         version: link:../../packages/spec
@@ -453,12 +465,18 @@ importers:
       '@screen-builder/screens-store':
         specifier: workspace:*
         version: link:../screens-store
+      '@screen-builder/screenshot':
+        specifier: workspace:*
+        version: link:../screenshot
       '@screen-builder/spec':
         specifier: workspace:*
         version: link:../spec
       '@screen-builder/storybook-source':
         specifier: workspace:*
         version: link:../storybook-source
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
   packages/extract-ts:
     dependencies:
@@ -483,6 +501,9 @@ importers:
       '@screen-builder/screens-store':
         specifier: workspace:*
         version: link:../screens-store
+      '@screen-builder/screenshot':
+        specifier: workspace:*
+        version: link:../screenshot
       '@screen-builder/spec':
         specifier: workspace:*
         version: link:../spec
@@ -498,6 +519,28 @@ importers:
       '@screen-builder/spec':
         specifier: workspace:*
         version: link:../spec
+
+  packages/screenshot:
+    dependencies:
+      '@screen-builder/catalog':
+        specifier: workspace:*
+        version: link:../catalog
+      '@screen-builder/spec':
+        specifier: workspace:*
+        version: link:../spec
+      pixelmatch:
+        specifier: 8.0.0
+        version: 8.0.0
+      playwright:
+        specifier: 1.65.2
+        version: 1.65.2
+      pngjs:
+        specifier: 7.0.0
+        version: 7.0.0
+    devDependencies:
+      '@types/pngjs':
+        specifier: 6.0.5
+        version: 6.0.5
 
   packages/spec:
     dependencies:
@@ -2391,6 +2434,9 @@ packages:
   '@types/node@24.19.4':
     resolution: {integrity: sha512-s04odlR3ksJrLu7QLi+pddkWLD0RmSbcP9KuWn2/ozQKAp/YgwBC/6x9kJj8yAzZnGPfxePm7zm7nysVPCRagw==}
 
+  '@types/pngjs@6.0.5':
+    resolution: {integrity: sha512-0k5eKfrA83JOZPppLtS2C7OUtyNAl2wKNxfyYl9Q5g9lPkgBl/9hNyAu6HuEH2J4XmIv2znEpkDd0SaZVxW6iQ==}
+
   '@types/react-dom@19.3.0':
     resolution: {integrity: sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==}
     peerDependencies:
@@ -2955,6 +3001,10 @@ packages:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
 
+  pixelmatch@8.0.0:
+    resolution: {integrity: sha512-cIqOLfh5k52us715qf3B3+kTOxZv+WDv77HN7xokLScYQGYQHi4m/ynoDIPpvF2LvCyUJGyvzY64i0QCXtzu1g==}
+    hasBin: true
+
   pkce-challenge@5.0.2:
     resolution: {integrity: sha512-vCc54+qyIfKC5e2UN28AZKElwqjLINgiIV3RKI8pDu93TjaAJoB3QrgMzEBouy8yOKsXVXdAinO1QArJf9x5WA==}
     engines: {node: '>=16.20.0'}
@@ -2968,6 +3018,10 @@ packages:
     resolution: {integrity: sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w==}
     engines: {node: '>=20'}
     hasBin: true
+
+  pngjs@7.0.0:
+    resolution: {integrity: sha512-LKWqWJRhstyYo9pGvgor/ivk2w94eSjE3RGVuzLGlr3NmD8bf7RcYGze1mNdEHRP6TRP6rMuDHk5t44hnTRyow==}
+    engines: {node: '>=14.19.0'}
 
   postcss@8.5.34:
     resolution: {integrity: sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==}
@@ -4997,6 +5051,10 @@ snapshots:
     dependencies:
       undici-types: 7.24.6
 
+  '@types/pngjs@6.0.5':
+    dependencies:
+      '@types/node': 24.19.4
+
   '@types/react-dom@19.3.0(@types/react@19.3.3)':
     dependencies:
       '@types/react': 19.3.3
@@ -5563,6 +5621,10 @@ snapshots:
 
   picomatch@4.0.7: {}
 
+  pixelmatch@8.0.0:
+    dependencies:
+      pngjs: 7.0.0
+
   pkce-challenge@5.0.2: {}
 
   playwright-core@1.65.2: {}
@@ -5570,6 +5632,8 @@ snapshots:
   playwright@1.65.2:
     dependencies:
       playwright-core: 1.65.2
+
+  pngjs@7.0.0: {}
 
   postcss@8.5.34:
     dependencies:

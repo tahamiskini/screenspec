@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
@@ -12,6 +13,7 @@ import type { Spec } from '@screen-builder/spec';
 import { acmeCatalog, acmeSpec } from '@screen-builder/spec/testing';
 import { describe, expect, it } from 'vitest';
 import catalogJson from '../../../catalogs/mantine@9.9.0/catalog.json' with { type: 'json' };
+import type { BrowserTools } from './browser.ts';
 import { findCatalog } from './catalog-set.ts';
 import { createServer } from './server.ts';
 
@@ -67,6 +69,7 @@ interface ConnectOptions {
   readonly files?: Record<string, string>;
   readonly allowWrites?: boolean;
   readonly previewHtml?: string;
+  readonly browser?: BrowserTools;
 }
 
 /** A server over the given catalogs (default: Mantine) and screens, with a client connected to it. */
@@ -75,6 +78,7 @@ async function connect({
   files = { login: JSON.stringify(login), draft: JSON.stringify(draft) },
   allowWrites = false,
   previewHtml,
+  browser,
 }: ConnectOptions = {}) {
   const store = createMemoryStore(
     files,
@@ -86,6 +90,7 @@ async function connect({
     store,
     allowWrites,
     ...(previewHtml !== undefined && { previewHtml }),
+    ...(browser !== undefined && { browser }),
   }).connect(serverSide);
   const client = new Client({ name: 'test', version: '0.0.0' });
   await client.connect(clientSide);
@@ -101,6 +106,178 @@ async function connect({
   };
   return { client, call, callText, store };
 }
+
+const fixture = (name: string) =>
+  new Uint8Array(
+    readFileSync(path.join(import.meta.dirname, '../../screenshot/fixtures', `${name}.png`)),
+  );
+
+/** A browser that returns fixture pictures and records what it was asked for. */
+function fakeBrowser(options: { design?: string; built?: string; error?: string } = {}) {
+  const calls: string[] = [];
+  const tools: BrowserTools = {
+    async captureDesign(screen, width) {
+      calls.push(`design ${screen.name} ${width}`);
+      return options.error
+        ? { ok: false, error: options.error }
+        : { ok: true, value: fixture(options.design ?? 'base') };
+    },
+    async captureUrl(url, width) {
+      calls.push(`url ${url} ${width}`);
+      return { ok: true, value: fixture(options.built ?? 'base') };
+    },
+    async close() {},
+  };
+  return { tools, calls };
+}
+
+describe('MCP server browser tools (ADR 35)', () => {
+  it('without a browser lists neither tool and does not mention compare_screen', async () => {
+    const { client } = await connect();
+    const names = (await client.listTools()).tools.map((tool) => tool.name);
+    expect(names).not.toContain('screenshot_screen');
+    expect(names).not.toContain('compare_screen');
+    expect(client.getInstructions()).not.toContain('compare_screen');
+  });
+
+  it('with a browser lists both, read-only, and mentions compare_screen in the instructions', async () => {
+    const { client } = await connect({ browser: fakeBrowser().tools });
+    const { tools } = await client.listTools();
+    const shot = tools.find((tool) => tool.name === 'screenshot_screen');
+    const compare = tools.find((tool) => tool.name === 'compare_screen');
+    expect(shot?.annotations?.readOnlyHint).toBe(true);
+    expect(compare?.annotations?.readOnlyHint).toBe(true);
+    expect(shot?.inputSchema.required).toEqual(['name']);
+    expect(compare?.inputSchema.required).toEqual(['name', 'url']);
+    expect(client.getInstructions()).toContain('compare_screen');
+  });
+
+  it('screenshot_screen returns a PNG image part and a text line, at 1280 by default', async () => {
+    const { tools, calls } = fakeBrowser();
+    const { client } = await connect({ browser: tools });
+    const result = await client.callTool({
+      name: 'screenshot_screen',
+      arguments: { name: 'login' },
+    });
+    expect(result.isError).toBeFalsy();
+    const [picture, note] = result.content as {
+      type: string;
+      data?: string;
+      mimeType?: string;
+      text?: string;
+    }[];
+    expect(picture?.type).toBe('image');
+    expect(picture?.mimeType).toBe('image/png');
+    expect(Buffer.from(picture?.data ?? '', 'base64')).toEqual(Buffer.from(fixture('base')));
+    expect(note?.text).toContain('login at 1280px');
+    expect(calls).toEqual(['design login 1280']);
+    await client.callTool({ name: 'screenshot_screen', arguments: { name: 'login', width: 375 } });
+    expect(calls.at(-1)).toBe('design login 375');
+  });
+
+  it('refuses a width that is not offered, and an unknown screen', async () => {
+    const { client } = await connect({ browser: fakeBrowser().tools });
+    const width = await client.callTool({
+      name: 'screenshot_screen',
+      arguments: { name: 'login', width: 500 },
+    });
+    expect(width.isError).toBe(true);
+    const missing = await client.callTool({
+      name: 'screenshot_screen',
+      arguments: { name: 'logn' },
+    });
+    expect(missing.isError).toBe(true);
+    expect(JSON.stringify(missing.content)).toContain('not_found');
+  });
+
+  it('compare_screen passes when the pictures are the same', async () => {
+    const { tools, calls } = fakeBrowser();
+    const { client } = await connect({ browser: tools });
+    const result = await client.callTool({
+      name: 'compare_screen',
+      arguments: { name: 'login', url: 'http://localhost:5173/login', width: 768 },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).toMatchObject({
+      pass: true,
+      share: 0,
+      width: 768,
+      regions: [],
+    });
+    const [summary, picture] = result.content as {
+      type: string;
+      text?: string;
+      mimeType?: string;
+    }[];
+    expect(summary?.text).toMatch(/^Pass: 0\.00% of pixels differ \(limit 1\.00%\)/);
+    expect(picture).toMatchObject({ type: 'image', mimeType: 'image/png' });
+    expect(calls).toEqual(['design login 768', 'url http://localhost:5173/login 768']);
+  });
+
+  it('compare_screen fails with the regions as numbers and in the text', async () => {
+    const { client } = await connect({ browser: fakeBrowser({ built: 'block' }).tools });
+    const result = await client.callTool({
+      name: 'compare_screen',
+      arguments: { name: 'login', url: 'https://example.test/login' },
+    });
+    expect(result.isError).toBeFalsy();
+    const data = result.structuredContent as {
+      pass: boolean;
+      share: number;
+      threshold: number;
+      regions: { x: number; y: number; width: number; height: number }[];
+    };
+    expect(data.pass).toBe(false);
+    expect(data.share).toBeGreaterThan(data.threshold);
+    expect(data.regions.length).toBeGreaterThan(0);
+    const [region] = data.regions;
+    const [summary] = result.content as { text: string }[];
+    expect(summary?.text).toMatch(/^FAIL: /);
+    expect(summary?.text).toContain(`Region x=${region?.x} y=${region?.y}`);
+    expect(summary?.text).toContain('outlined regions');
+  });
+
+  it.each([
+    'file:///etc/passwd',
+    'data:text/html,hi',
+    'javascript:alert(1)',
+    'ftp://example.test/x',
+    'not a url',
+  ])('compare_screen refuses the URL %s without taking a picture', async (url) => {
+    const { tools, calls } = fakeBrowser();
+    const { client } = await connect({ browser: tools });
+    const result = await client.callTool({
+      name: 'compare_screen',
+      arguments: { name: 'login', url },
+    });
+    expect(result.isError).toBe(true);
+    expect(calls).toEqual([]);
+  });
+
+  it('compare_screen and screenshot_screen answer a browser failure as an error, not a throw', async () => {
+    const message = 'Chromium is not installed. Run `pnpm exec playwright install chromium`.';
+    const { client } = await connect({ browser: fakeBrowser({ error: message }).tools });
+    for (const [name, args] of [
+      ['screenshot_screen', { name: 'login' }],
+      ['compare_screen', { name: 'login', url: 'http://localhost:5173/' }],
+    ] as const) {
+      const result = await client.callTool({ name, arguments: args });
+      expect(result.isError).toBe(true);
+      expect(result.content).toEqual([{ type: 'text', text: message }]);
+    }
+  });
+
+  it('compare_screen refuses an unknown screen before opening the browser', async () => {
+    const { tools, calls } = fakeBrowser();
+    const { client } = await connect({ browser: tools });
+    const result = await client.callTool({
+      name: 'compare_screen',
+      arguments: { name: 'nope', url: 'http://localhost:5173/' },
+    });
+    expect(result.isError).toBe(true);
+    expect(calls).toEqual([]);
+  });
+});
 
 describe('MCP server preview (ADR 33)', () => {
   const html = '<!doctype html><title>preview</title>';

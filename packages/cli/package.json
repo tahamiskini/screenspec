@@ -18,14 +18,16 @@
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
-    "@screen-builder/catalog": "workspace:*",
-    "@screen-builder/spec": "workspace:*",
-    "@screen-builder/extract-ts": "workspace:*",
-    "@screen-builder/storybook-source": "workspace:*",
+    "@screen-builder/adapter-generic": "workspace:*",
     "@screen-builder/adapter-mantine": "workspace:*",
     "@screen-builder/adapter-shadcn": "workspace:*",
+    "@screen-builder/catalog": "workspace:*",
+    "@screen-builder/check-kit": "workspace:*",
+    "@screen-builder/extract-ts": "workspace:*",
     "@screen-builder/screens-store": "workspace:*",
-    "@screen-builder/adapter-generic": "workspace:*",
-    "@screen-builder/check-kit": "workspace:*"
+    "@screen-builder/screenshot": "workspace:*",
+    "@screen-builder/spec": "workspace:*",
+    "@screen-builder/storybook-source": "workspace:*",
+    "zod": "4.6.7"
   }
 }

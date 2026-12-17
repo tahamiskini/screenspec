@@ -10,6 +10,7 @@ import {
   readCatalog,
   readCatalogFolder,
 } from '@screen-builder/screens-store';
+import { createBrowserTools } from './browser.ts';
 import { findCatalog } from './catalog-set.ts';
 import { parseConfig } from './config.ts';
 import { createServer } from './server.ts';
@@ -19,7 +20,7 @@ if (!config.ok) {
   console.error(config.error);
   process.exit(2);
 }
-const { catalogsDir, catalogDir, screensDir, allowWrites, previewFile } = config.value;
+const { catalogsDir, catalogDir, screensDir, allowWrites, previewFile, browser } = config.value;
 
 const catalogs: Catalog[] = [];
 if (catalogDir) {
@@ -62,12 +63,21 @@ const store = createFileStore({
   dir: screensDir,
   validate: createLookupValidator((id) => findCatalog(catalogs, id)),
 });
-await createServer({
+const browserTools = browser && previewFile ? createBrowserTools(previewFile) : undefined;
+const server = createServer({
   catalogs,
   store,
   allowWrites,
   ...(previewHtml !== undefined && { previewHtml }),
-}).connect(new StdioServerTransport());
+  ...(browserTools !== undefined && { browser: browserTools }),
+});
+if (browserTools) {
+  server.server.onclose = () => void browserTools.close();
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    process.once(signal, () => void browserTools.close().finally(() => process.exit(0)));
+  }
+}
+await server.connect(new StdioServerTransport());
 console.error(
-  `screen-builder MCP: ${catalogs.map((c) => `${c.designSystem.name} ${c.designSystem.version}`).join(', ')}; screens in ${screensDir}${allowWrites ? ' (writes allowed)' : ''}${previewHtml === undefined ? '' : ' (preview on)'}`,
+  `screen-builder MCP: ${catalogs.map((c) => `${c.designSystem.name} ${c.designSystem.version}`).join(', ')}; screens in ${screensDir}${allowWrites ? ' (writes allowed)' : ''}${previewHtml === undefined ? '' : ' (preview on)'}${browserTools === undefined ? '' : ' (browser on)'}`,
 );

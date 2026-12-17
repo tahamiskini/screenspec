@@ -7,8 +7,10 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { Catalog, Result } from '@screen-builder/catalog';
 import type { ScreensStore } from '@screen-builder/screens-store';
+import { compareImages, WIDTHS } from '@screen-builder/screenshot';
 import { catalogImports, toMarkdown, toTsx } from '@screen-builder/spec';
 import { z } from 'zod';
+import type { BrowserTools } from './browser.ts';
 import { chooseCatalog, describeCatalogs, findCatalog } from './catalog-set.ts';
 import { commandSchema } from './command-schema.ts';
 import {
@@ -34,6 +36,12 @@ export interface ServerOptions {
    * as an MCP App resource and offers `preview_screen`. Without it neither exists.
    */
   readonly previewHtml?: string;
+  /**
+   * Pictures of screens and of a running app (`--browser`, ADR 35). With it the server offers
+   * `screenshot_screen` and `compare_screen`. Without it neither exists. The server closes nothing: whoever
+   * built it closes it.
+   */
+  readonly browser?: BrowserTools;
 }
 
 /** The URI of the preview page, which `preview_screen` names in its `_meta.ui.resourceUri`. */
@@ -51,6 +59,23 @@ const WRITE_FLOW =
 const PREVIEW_FLOW =
   'To show a person a screen, call preview_screen: hosts that can draw it show the screen itself, others show its outline.';
 
+const BROWSER_FLOW =
+  'To check your work, call compare_screen with the URL of the running app: it compares the app with the saved screen and outlines where they differ. Fix the outlined regions before saying the screen is done. screenshot_screen returns the saved screen as an image.';
+
+/** The widths the picture tools take, from the builder's device widths. */
+const widthField = z
+  .union(
+    WIDTHS.map((width) => z.literal(width)) as [
+      z.ZodLiteral<375>,
+      z.ZodLiteral<768>,
+      z.ZodLiteral<1280>,
+    ],
+  )
+  .optional()
+  .describe(`Page width in pixels: ${WIDTHS.join(', ')}. Default 1280.`);
+
+const DEFAULT_WIDTH = 1280;
+
 /**
  * The MCP server: five read-only tools, plus `save_screen` and `edit_screen` with `allowWrites`.
  * Transport-free, so tests can use an in-memory client.
@@ -61,18 +86,20 @@ export function createServer({
   version = '0.0.0',
   allowWrites = false,
   previewHtml,
+  browser,
 }: ServerOptions): McpServer {
   const ds = describeCatalogs(catalogs);
   const several = new Set(catalogs.map((catalog) => catalog.designSystem.name)).size > 1;
   const choose = (designSystem: string | undefined) => chooseCatalog(catalogs, designSystem);
   const writeFlow = allowWrites ? ` ${WRITE_FLOW}` : '';
   const previewFlow = previewHtml === undefined ? '' : ` ${PREVIEW_FLOW}`;
+  const browserFlow = browser === undefined ? '' : ` ${BROWSER_FLOW}`;
   const server = new McpServer(
     { name: 'screen-builder', version },
     {
       instructions: several
-        ? `Screens designed in Screen Builder with components of several design systems: ${ds}. Each screen names its design system (list_screens, get_screen); pass it as designSystem to list_components and get_component. ${STACKS} ${FLOW}${writeFlow}${previewFlow}`
-        : `Screens designed in Screen Builder with ${ds} components, ready to implement. ${STACKS} ${FLOW}${writeFlow}${previewFlow}`,
+        ? `Screens designed in Screen Builder with components of several design systems: ${ds}. Each screen names its design system (list_screens, get_screen); pass it as designSystem to list_components and get_component. ${STACKS} ${FLOW}${writeFlow}${previewFlow}${browserFlow}`
+        : `Screens designed in Screen Builder with ${ds} components, ready to implement. ${STACKS} ${FLOW}${writeFlow}${previewFlow}${browserFlow}`,
     },
   );
   const readOnly = { readOnlyHint: true, openWorldHint: false } as const;
@@ -174,11 +201,102 @@ export function createServer({
     registerPreview(server, previewHtml);
   }
 
+  if (browser !== undefined) {
+    registerBrowserTools(server, browser);
+  }
+
   if (allowWrites) {
     registerWriteTools(server);
   }
 
   return server;
+
+  function registerBrowserTools(target: McpServer, tools: BrowserTools) {
+    const name = z.string().describe('File name from list_screens, e.g. "login"');
+
+    target.registerTool(
+      'screenshot_screen',
+      {
+        title: 'Screenshot a screen',
+        description:
+          'Returns a picture (PNG) of a saved screen, drawn with its real components in headless Chromium at a page width. Use it to look at a screen; use get_screen to implement one.',
+        inputSchema: { name, width: widthField },
+        annotations: readOnly,
+      },
+      async (args) => {
+        const at = args.width ?? DEFAULT_WIDTH;
+        const screen = await getScreen(store, args.name);
+        if (!screen.ok) return result(screen);
+        const { spec, version } = screen.value;
+        const picture = await tools.captureDesign({ name: args.name, spec, version }, at);
+        if (!picture.ok) return failure(picture.error);
+        const size = pngSize(picture.value);
+        return {
+          content: [
+            image(picture.value),
+            {
+              type: 'text',
+              text: `${args.name} at ${at}px wide: ${size.width}x${size.height} px.`,
+            },
+          ],
+        };
+      },
+    );
+
+    target.registerTool(
+      'compare_screen',
+      {
+        title: 'Compare a screen with a running app',
+        description:
+          'Takes a picture of a saved screen and of a running app page (an http or https URL, such as http://localhost:5173/login) at the same width, and compares them. Returns pass or fail, the share of pixels that differ, the differing regions as x, y, width, height, and an image with the screen on the left, the app on the right and the regions outlined in red. Call it after implementing a screen and fix the outlined regions. The page must show the screen without signing in.',
+        inputSchema: {
+          name,
+          url: z
+            .url({ protocol: /^https?$/, error: 'url must be an http or https URL' })
+            .describe('The running app page, e.g. "http://localhost:5173/login"'),
+          width: widthField,
+        },
+        annotations: { readOnlyHint: true, openWorldHint: true },
+      },
+      async (args) => {
+        const at = args.width ?? DEFAULT_WIDTH;
+        const screen = await getScreen(store, args.name);
+        if (!screen.ok) return result(screen);
+        const { spec, version } = screen.value;
+        const design = await tools.captureDesign({ name: args.name, spec, version }, at);
+        if (!design.ok) return failure(design.error);
+        const built = await tools.captureUrl(args.url, at);
+        if (!built.ok) return failure(built.error);
+        const comparison = compareImages(design.value, built.value);
+        const percent = (share: number) => `${(share * 100).toFixed(2)}%`;
+        const regions = comparison.regions.map(({ x, y, width, height }) => ({
+          x,
+          y,
+          width,
+          height,
+        }));
+        const lines = [
+          `${comparison.pass ? 'Pass' : 'FAIL'}: ${percent(comparison.share)} of pixels differ (limit ${percent(comparison.threshold)}), ${args.name} at ${at}px against ${args.url}.`,
+          ...regions.map(
+            (box) => `Region x=${box.x} y=${box.y} width=${box.width} height=${box.height}`,
+          ),
+          comparison.pass
+            ? 'The app matches the saved screen.'
+            : 'Look at the outlined regions in the image: the screen is on the left, the app on the right.',
+        ];
+        return {
+          content: [{ type: 'text', text: lines.join('\n') }, image(comparison.sideBySide)],
+          structuredContent: {
+            pass: comparison.pass,
+            share: comparison.share,
+            threshold: comparison.threshold,
+            width: at,
+            regions,
+          },
+        };
+      },
+    );
+  }
 
   function registerPreview(target: McpServer, html: string) {
     registerAppResource(
@@ -258,6 +376,20 @@ export function createServer({
       async (args) => result(await editScreen(store, catalogs, args)),
     );
   }
+}
+
+function image(png: Uint8Array): { type: 'image'; data: string; mimeType: string } {
+  return { type: 'image', data: Buffer.from(png).toString('base64'), mimeType: 'image/png' };
+}
+
+/** Width and height from a PNG's header (IHDR starts at byte 16). */
+function pngSize(png: Uint8Array): { width: number; height: number } {
+  const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
+  return { width: view.getUint32(16), height: view.getUint32(20) };
+}
+
+function failure(message: string): CallToolResult {
+  return { ...text(message), isError: true };
 }
 
 function json(value: unknown): CallToolResult {

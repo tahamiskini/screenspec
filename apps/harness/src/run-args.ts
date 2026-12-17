@@ -21,7 +21,9 @@ export const USAGE = `Usage:
                    [--max-turns 40] [--timeout-min 10] [--builder-url http://localhost:5180]
                    [--out harness-results/<date>] [--fake-agent] [--yes]
   pnpm harness report [--out harness-results/<date>]
-  pnpm harness rescore [--out harness-results/<date>]   score the saved Screen.tsx files again, no rebuild`;
+  pnpm harness rescore [--out harness-results/<date>]   score the saved Screen.tsx files again, no rebuild
+  pnpm harness visual [--out harness-results/<date>]    build each saved Screen.tsx and add its visual score
+                                                        (needs Chromium and \`pnpm build:preview\`)`;
 
 const list = (value: string) =>
   value
@@ -115,7 +117,7 @@ export function parseRunArgs(args: readonly string[], today: string): Result<Run
   return ok({ ...parsed.data, out: parsed.data.out ?? `harness-results/${today}` });
 }
 
-/** Reads the arguments after `report` or `rescore`. */
+/** Reads the arguments after `report`, `rescore` or `visual`. */
 export function parseReportArgs(args: readonly string[], today: string): Result<string, string> {
   const values = flags(args);
   if (!values.ok) return values;

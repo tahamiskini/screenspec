@@ -10,12 +10,18 @@ describe('parseConfig', () => {
         catalogDir: '/repo/catalogs/mantine@9.9.0',
         screensDir: '/repo/screens',
         allowWrites: false,
+        browser: false,
       },
     ],
     [
       '--catalogs',
       ['--catalogs', 'catalogs', '--screens', 'screens'],
-      { catalogsDir: '/repo/catalogs', screensDir: '/repo/screens', allowWrites: false },
+      {
+        catalogsDir: '/repo/catalogs',
+        screensDir: '/repo/screens',
+        allowWrites: false,
+        browser: false,
+      },
     ],
   ])('resolves %s and the screens folder against the working directory', (_flag, argv, value) => {
     expect(parseConfig(argv, '/repo')).toEqual({ ok: true, value });
@@ -35,6 +41,23 @@ describe('parseConfig', () => {
     expect(on.ok && on.value.previewFile).toBe('/repo/dist-preview/preview.html');
     const off = parseConfig(argv, '/repo');
     expect(off.ok && 'previewFile' in off.value).toBe(false);
+  });
+
+  it('turns the browser tools on with --browser and --preview', () => {
+    const argv = ['--catalogs', 'catalogs', '--screens', 'screens', '--preview', 'p.html'];
+    const on = parseConfig([...argv, '--browser'], '/repo');
+    expect(on.ok && on.value.browser).toBe(true);
+    const off = parseConfig(argv, '/repo');
+    expect(off.ok && off.value.browser).toBe(false);
+  });
+
+  it('refuses --browser without --preview, and says why', () => {
+    const result = parseConfig(
+      ['--catalogs', 'catalogs', '--screens', 'screens', '--browser'],
+      '/repo',
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toContain('--browser needs --preview');
   });
 
   it('refuses --preview without a file', () => {

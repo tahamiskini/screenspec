@@ -11,6 +11,7 @@ import { ViewPage } from './ViewPage.tsx';
 
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, '', '/');
   vi.unstubAllGlobals();
 });
 
@@ -121,5 +122,20 @@ describe('ViewPage', () => {
     renderView('nope');
 
     expect((await screen.findByRole('alert')).textContent).toContain('no screen "nope"');
+  });
+
+  it('has no Compare panel on the plain page, which the harness takes its picture from', async () => {
+    renderView('home');
+
+    await screen.findByRole('heading', { level: 1, name: 'Acme' });
+    expect(screen.queryByRole('region', { name: 'Compare with your app' })).toBeNull();
+  });
+
+  it('shows the Compare panel above the screen with ?compare', async () => {
+    window.history.replaceState(null, '', '/view/home?compare');
+    renderView('home');
+
+    expect(await screen.findByRole('region', { name: 'Compare with your app' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Acme' })).toBeTruthy();
   });
 });

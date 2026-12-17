@@ -1,4 +1,5 @@
 import type { Spec } from '@screen-builder/spec';
+import { useEffect } from 'react';
 import { Canvas } from '../canvas/Canvas.tsx';
 import {
   DesignSystemProvider,
@@ -18,11 +19,17 @@ export function ScreenView({
   name,
   spec,
   className,
+  onReady,
+  onError,
 }: {
   name: string;
   spec: Spec;
   /** Classes for the box around the canvas: its padding, and whether it fills the page. */
   className?: string;
+  /** Called once the screen is drawn. */
+  onReady?: () => void;
+  /** Called with the reason when the design system can't be loaded and the screen can't be drawn. */
+  onError?: (message: string) => void;
 }) {
   const design = useDesignSystemQuery(designSystemId(spec.designSystem));
 
@@ -30,13 +37,26 @@ export function ScreenView({
     return <PageMessage>Loading…</PageMessage>;
   }
   if (!design.data) {
-    return <PageMessage title={`Can’t show “${name}”`}>{design.error?.message ?? ''}</PageMessage>;
+    const message = design.error?.message ?? '';
+    return (
+      <>
+        {onError && <Signal run={() => onError(message)} />}
+        <PageMessage title={`Can’t show “${name}”`}>{message}</PageMessage>
+      </>
+    );
   }
   return (
     <DesignSystemProvider value={design.data}>
       <ScreenCanvas spec={spec} {...(className !== undefined && { className })} />
+      {onReady && <Signal run={onReady} />}
     </DesignSystemProvider>
   );
+}
+
+/** Runs a callback after it mounts (and again if the callback changes): a way to tell the outside world. */
+export function Signal({ run }: { run: () => void }) {
+  useEffect(run, [run]);
+  return null;
 }
 
 function ScreenCanvas({ spec, className }: { spec: Spec; className?: string }) {

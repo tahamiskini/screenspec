@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin, searchForWorkspaceRoot, type ViteDevServer } from 'vite';
 import { folderSourcePaths } from './design-system-folders.ts';
 import { createApiMiddleware } from './server/api-middleware.ts';
+import { createCapture, handleCompare } from './server/compare-api.ts';
 import { type DesignSystemsEnv, handleDesignSystems } from './server/design-systems-api.ts';
 import { createPnpmInstaller } from './server/install.ts';
 import { handleScreens } from './src/dev-api.ts';
@@ -78,8 +79,34 @@ function designSystemsApi(): Plugin {
   };
 }
 
+/**
+ * Serves `POST /api/compare/<name>` (ADR 35): the saved screen, drawn by this dev server's own
+ * `/preview.html`, against a URL, both taken in headless Chromium. The browser starts on the first request
+ * and closes with the dev server.
+ */
+function compareApi(): Plugin {
+  return {
+    name: 'screen-builder:compare-api',
+    configureServer(server) {
+      const store = createFileStore({
+        dir: path.resolve(ROOT, process.env.SCREENS_DIR || 'screens'),
+      });
+      const capture = createCapture();
+      server.httpServer?.on('close', () => void capture.close());
+      server.middlewares.use(
+        '/api/compare',
+        createApiMiddleware(
+          (method, url, body, headers) =>
+            handleCompare({ store, capture }, method, url, body, headers.host),
+          onError(server),
+        ),
+      );
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [tailwindcss(), react(), screensApi(), designSystemsApi()],
+  plugins: [tailwindcss(), react(), screensApi(), designSystemsApi(), compareApi()],
   // A library linked from a folder must use the builder's React, not its own copy (ADR 34)
   resolve: { dedupe: ['react', 'react-dom'] },
   server: {

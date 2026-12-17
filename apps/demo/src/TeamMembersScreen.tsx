@@ -12,8 +12,8 @@ import {
 } from '@mantine/core';
 
 /**
- * The "Team members" screen (`screens/team-members.screen.json`), in the sidebar layout: a header above
- * a 240px sidebar and a main region. Render it inside a `MantineProvider`.
+ * The "Team members" screen from Screen Builder (mantine 9.9.0).
+ * Layout sidebar: header, sidebar, main. Events, data and routing are left to connect.
  */
 export function TeamMembersScreen() {
   return (
@@ -22,32 +22,57 @@ export function TeamMembersScreen() {
         display: 'grid',
         gridTemplateAreas: '"header header" "sidebar main"',
         gridTemplateColumns: '240px minmax(0, 1fr)',
+        gap: 12,
       }}
     >
-      <header style={{ gridArea: 'header' }}>
+      <header
+        style={{
+          gridArea: 'header',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+          padding: 16,
+        }}
+      >
         <Title order={2}>Team members</Title>
         <Text size="sm">Invite people and choose what they can change.</Text>
       </header>
-      <aside style={{ gridArea: 'sidebar' }}>
-        <Card withBorder padding="lg">
+      <aside
+        style={{
+          gridArea: 'sidebar',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+          padding: 16,
+        }}
+      >
+        <Card padding="lg" withBorder>
           <Stack gap={8}>
             <Title order={4}>Invite someone</Title>
-            <TextInput label="Full name" placeholder="Ada Lovelace" required />
+            <TextInput placeholder="Ada Lovelace" required label="Full name" />
             <TextInput
-              label="Email"
-              description="We send the invite here."
               placeholder="ada@example.com"
               required
+              description="We send the invite here."
+              label="Email"
             />
-            <Select label="Role" data={['Viewer', 'Editor', 'Admin']} defaultValue="Viewer" />
+            <Select data={['Viewer', 'Editor', 'Admin']} defaultValue="Viewer" label="Role" />
             <Checkbox label="Send a welcome email" />
             <Button fullWidth>Send invite</Button>
           </Stack>
         </Card>
       </aside>
-      <main style={{ gridArea: 'main' }}>
+      <main
+        style={{
+          gridArea: 'main',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+          padding: 16,
+        }}
+      >
         <Card withBorder>
-          <Table striped highlightOnHover>
+          <Table highlightOnHover striped>
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>Name</Table.Th>
@@ -78,7 +103,7 @@ export function TeamMembersScreen() {
                 <Table.Td>Alan Turing</Table.Td>
                 <Table.Td>Viewer</Table.Td>
                 <Table.Td>
-                  <Badge color="yellow" variant="light">
+                  <Badge color="yellow" size="sm" variant="light">
                     Invited
                   </Badge>
                 </Table.Td>

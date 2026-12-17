@@ -3,6 +3,7 @@ import {
   IconColumns2,
   IconDownload,
   IconExternalLink,
+  IconGitCompare,
   IconLayoutDashboard,
   IconLayoutSidebar,
   IconSquare,
@@ -128,6 +129,25 @@ export function LiveViewLink({
         <a href={href} target="_blank" rel="noreferrer" aria-label="Live view" {...props}>
           {!collapsed && 'Live view'}
           <IconExternalLink size={14} stroke={1.75} aria-hidden />
+        </a>
+      </Button>
+    </Tip>
+  );
+}
+
+/** A link to the screen's live view with the Compare panel open (ADR 35), as an icon button. */
+export function CompareLink({ href, ...props }: ComponentPropsWithRef<'a'> & { href: string }) {
+  return (
+    <Tip label="Compare with your app">
+      <Button asChild size="icon">
+        <a
+          href={href}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Compare with your app"
+          {...props}
+        >
+          <IconGitCompare size={16} stroke={1.75} aria-hidden />
         </a>
       </Button>
     </Tip>

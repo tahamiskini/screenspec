@@ -9,8 +9,10 @@ import type { RunOptions } from '../run-args.ts';
 import type { RunRecord, RunStatus } from '../run-record.ts';
 import { scoreCode } from '../score-code.ts';
 import type { DesignSystemNames } from '../types.ts';
+import { withVisual } from '../visual-score.ts';
 import { type AgentOutcome, type McpFolders, runAgent } from './agent.ts';
 import { checkProject } from './checks.ts';
+import { scoreVisual } from './visual.ts';
 import { createWorkspace, removeWorkspace, templateFor } from './workspace.ts';
 
 /** A saved screen with the catalog it names. */
@@ -107,16 +109,26 @@ export async function executeRun(context: RunContext, run: PlannedRun): Promise<
     await writeJson(path.join(folder, 'spec.json'), scored.extracted);
     await writeJson(path.join(folder, 'score.json'), scoreFile(scored));
 
-    record = {
-      ...base,
-      status: outcome.status,
-      ...(outcome.error ? { error: outcome.error } : {}),
-      costUsd: outcome.costUsd,
-      turns: outcome.turns,
-      durationMs: outcome.durationMs,
-      built: checks.outcome.typecheck && checks.outcome.build,
-      ...recordScores(scored),
-    };
+    const built = checks.outcome.typecheck && checks.outcome.build;
+    // The visual score is extra: a missing preview file or Chromium leaves it out and the run stands
+    const visual = built
+      ? await scoreVisual(path.join(workspace, 'dist'), screen, folder)
+      : undefined;
+    if (visual?.note) console.warn(`${run.id}: ${visual.note}`);
+
+    record = withVisual(
+      {
+        ...base,
+        status: outcome.status,
+        ...(outcome.error ? { error: outcome.error } : {}),
+        costUsd: outcome.costUsd,
+        turns: outcome.turns,
+        durationMs: outcome.durationMs,
+        built,
+        ...recordScores(scored),
+      },
+      visual?.visual,
+    );
   } catch (error) {
     record = failed('crash', error instanceof Error ? error.message : String(error));
     await writeFile(path.join(folder, 'error.txt'), `${record.error}\n`);

@@ -4,7 +4,7 @@ import { err, ok, type Result } from '@screen-builder/catalog';
 import { z } from 'zod';
 
 export const USAGE =
-  'Usage: screen-builder-mcp --catalogs <catalogs> --screens <screens> [--allow-writes] [--preview <preview.html>]\n   or: screen-builder-mcp --catalog <catalogs/mantine@9.9.0> --screens <screens> [--allow-writes] [--preview <preview.html>]';
+  'Usage: screen-builder-mcp --catalogs <catalogs> --screens <screens> [--allow-writes] [--preview <preview.html> [--browser]]\n   or: screen-builder-mcp --catalog <catalogs/mantine@9.9.0> --screens <screens> [--allow-writes] [--preview <preview.html> [--browser]]';
 
 /** Where the server reads from. All paths are absolute. */
 export interface Config {
@@ -18,6 +18,8 @@ export interface Config {
   readonly allowWrites: boolean;
   /** `--preview`: the built preview page (`pnpm build:preview`). With it the server offers `preview_screen`. */
   readonly previewFile?: string;
+  /** `--browser`: also offer `screenshot_screen` and `compare_screen` (ADR 35). Needs `--preview` and Chromium. */
+  readonly browser: boolean;
 }
 
 const Args = z
@@ -27,12 +29,17 @@ const Args = z
     screens: z.string({ error: '--screens is required' }).min(1, '--screens is required'),
     'allow-writes': z.boolean().default(false),
     preview: z.string().min(1, '--preview needs a file').optional(),
+    browser: z.boolean().default(false),
   })
   .refine((args) => args.catalogs !== undefined || args.catalog !== undefined, {
     message: '--catalogs (or --catalog) is required',
   })
   .refine((args) => args.catalogs === undefined || args.catalog === undefined, {
     message: 'Use either --catalogs or --catalog, not both',
+  })
+  .refine((args) => !args.browser || args.preview !== undefined, {
+    message:
+      '--browser needs --preview <preview.html>: the screenshots are taken from the preview file (pnpm build:preview)',
   });
 
 /** Reads the command line. Relative paths resolve against `cwd`. */
@@ -47,6 +54,7 @@ export function parseConfig(argv: readonly string[], cwd: string): Result<Config
         screens: { type: 'string' },
         'allow-writes': { type: 'boolean' },
         preview: { type: 'string' },
+        browser: { type: 'boolean' },
       },
     }));
   } catch (error) {
@@ -56,12 +64,13 @@ export function parseConfig(argv: readonly string[], cwd: string): Result<Config
   if (!parsed.success) {
     return err(`${parsed.error.issues.map((issue) => issue.message).join('; ')}\n${USAGE}`);
   }
-  const { catalogs, catalog, screens, 'allow-writes': allowWrites, preview } = parsed.data;
+  const { catalogs, catalog, screens, 'allow-writes': allowWrites, preview, browser } = parsed.data;
   return ok({
     ...(catalogs !== undefined ? { catalogsDir: path.resolve(cwd, catalogs) } : {}),
     ...(catalog !== undefined ? { catalogDir: path.resolve(cwd, catalog) } : {}),
     screensDir: path.resolve(cwd, screens),
     allowWrites,
+    browser,
     ...(preview !== undefined ? { previewFile: path.resolve(cwd, preview) } : {}),
   });
 }

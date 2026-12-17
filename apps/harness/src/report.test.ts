@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareConditions, groupRuns, stat } from './aggregate.ts';
+import { compareConditions, groupRuns, median, stat } from './aggregate.ts';
 import { formatReport } from './report.ts';
 import type { RunRecord } from './run-record.ts';
 
@@ -51,6 +51,17 @@ describe('stat', () => {
   });
 });
 
+describe('median', () => {
+  it.each([
+    { values: [], expected: 0 },
+    { values: [5], expected: 5 },
+    { values: [9, 1, 5], expected: 5 },
+    { values: [4, 1, 2, 10], expected: 3 },
+  ])('$values', ({ values, expected }) => {
+    expect(median(values)).toBe(expected);
+  });
+});
+
 describe('groupRuns', () => {
   it('groups by screen then condition, with means and ranges', () => {
     const groups = groupRuns(records);
@@ -87,10 +98,10 @@ describe('formatReport', () => {
     expect(text).toContain('- Runs: 4 (1 did not finish: login-baseline-1 timeout)');
     expect(text).toContain('- Total cost: $1.90');
     expect(text).toContain(
-      '| login | mcp | 2 | 2/2 | 100 | 90 (80-100) | 100 | 100 | 0.0 | $0.50 | 12 (10-14) | 60 s |',
+      '| login | mcp | 2 | 2/2 | 100 | 90 (80-100) | 100 | 100 | 0.0 | — | $0.50 | 12 (10-14) | 60 s |',
     );
     expect(text).toContain(
-      '| login | baseline | 1 | 0/1 | 0 | 0 | 0 | 0 | 0.0 | $0.50 | 10 | 60 s |',
+      '| login | baseline | 1 | 0/1 | 0 | 0 | 0 | 0 | 0.0 | — | $0.50 | 10 | 60 s |',
     );
     expect(text).toContain('| builds (%) | 100.0 | 0.0 | +100.0 |');
   });
@@ -104,6 +115,23 @@ describe('formatReport', () => {
     );
     expect(text).toContain('| Off-catalog |');
     expect(text).toContain('| login | mcp | 2 | 2/2 | 100 | 100 | 100 | 100 | 3.0 (2.0-4.0) |');
+  });
+
+  it('shows the median visual share and the passes, and a dash where nothing was scored', () => {
+    const visual = (share: number, pass: boolean) => ({ share, pass, regions: 1, width: 1280 });
+    const rows = [
+      record({ id: 'login-mcp-1', visual: visual(0.002, true) }),
+      record({ id: 'login-mcp-2', repeat: 2, visual: visual(0.03, false) }),
+      record({ id: 'login-mcp-3', repeat: 3, visual: visual(0.004, true) }),
+      record({ id: 'login-mcp-4', repeat: 4 }),
+      record({ id: 'team-members-mcp-1', screen: 'team-members' }),
+    ];
+    expect(groupRuns(rows)[0]?.visual).toEqual({ scored: 3, passed: 2, share: 0.004 });
+    expect(groupRuns(rows)[1]?.visual).toBeUndefined();
+    const text = flat(formatReport(rows));
+    expect(text).toContain('| Visual |');
+    expect(text).toContain('| 0.0 | 0.40% (2/3 pass) | $0.40 |');
+    expect(text).toContain('| team-members | mcp | 1 | 1/1 | 100 | 100 | 100 | 100 | 0.0 | — |');
   });
 
   it('pads table columns to one width, as Biome formats Markdown', () => {

@@ -1,3 +1,5 @@
+export type { BrowserTools, ScreenToCapture } from './browser.ts';
+export { createBrowserTools } from './browser.ts';
 export { chooseCatalog, describeCatalogs, findCatalog } from './catalog-set.ts';
 export { commandSchema } from './command-schema.ts';
 export type { Config } from './config.ts';

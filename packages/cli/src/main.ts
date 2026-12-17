@@ -18,6 +18,7 @@ import {
 import { REPO_ROOT, resolveSource, sourceNames } from './sources.ts';
 import { loadStorybook } from './storybook.ts';
 import { checkUpgrade, formatUpgrade } from './upgrade.ts';
+import { parseCompareArgs, parseScreenshotArgs, runCompare, runScreenshot } from './visual.ts';
 
 const USAGE = `Usage:
   screen-builder extract --ds <${sourceNames().join('|')}> [--storybook <dir>] [--out catalogs]
@@ -30,6 +31,12 @@ const USAGE = `Usage:
   screen-builder validate <screen> [--screens screens] [--catalogs catalogs]
   screen-builder schema --catalog <name@version> [--catalogs catalogs] [--out <file>]
   screen-builder agent-docs [--file AGENTS.md] [--catalogs catalogs] [--screens screens] [--check]
+  screen-builder screenshot <screen> [--width 375|768|1280] [--out <file.png>] [--preview <preview.html>] [--screens screens]
+    (a PNG of the saved screen, drawn by the built preview file; build it with \`pnpm build:preview\`.
+     Needs Chromium: \`pnpm exec playwright install chromium\`)
+  screen-builder compare <screen> --url <url> [--width 1280 | 375,768,1280] [--threshold 0.01] [--out screenshots] [--preview <preview.html>] [--screens screens]
+    (compares the screen with a running app at <url>: writes design, built, diff and side-by-side PNGs per
+     width to <out>/<screen>-<width>-*.png and prints the differing regions; exit 1 when a width fails)
   screen-builder diff <old-catalog> <new-catalog> [--screens screens] [--catalogs catalogs]
     (a catalog is a folder or an id like mantine@9.9.0)`;
 
@@ -305,6 +312,18 @@ function createAdapterCommand(args: string[]): number {
   return 0;
 }
 
+async function screenshotCommand(args: string[]): Promise<number> {
+  const parsed = parseScreenshotArgs(args);
+  if (!parsed.ok) return fail(`${parsed.error}\n${USAGE}`, 2);
+  return runScreenshot(parsed.value);
+}
+
+async function compareCommand(args: string[]): Promise<number> {
+  const parsed = parseCompareArgs(args);
+  if (!parsed.ok) return fail(`${parsed.error}\n${USAGE}`, 2);
+  return runCompare(parsed.value);
+}
+
 const COMMANDS: Readonly<Record<string, (args: string[]) => number | Promise<number>>> = {
   extract: extractCommand,
   check: checkCommand,
@@ -314,6 +333,8 @@ const COMMANDS: Readonly<Record<string, (args: string[]) => number | Promise<num
   schema: schemaCommand,
   'agent-docs': agentDocsCommand,
   diff: diffCommand,
+  screenshot: screenshotCommand,
+  compare: compareCommand,
 };
 
 const [command = '', ...rest] = process.argv.slice(2);

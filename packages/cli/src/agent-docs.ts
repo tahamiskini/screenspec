@@ -58,6 +58,7 @@ export function agentDocsBlock(options: AgentDocsOptions): string {
     '',
     'To show a screen to a person, run `pnpm build:preview` once and add `--preview apps/builder/dist-preview/preview.html` to the command above. That adds `preview_screen`, which shows the screen in hosts that support MCP Apps, like Claude Desktop.',
     '',
+    'To check your work against the saved screen, add `--browser` next to `--preview` (it needs `--preview`) and run `pnpm exec playwright install chromium` once. That adds `screenshot_screen`, which returns a picture of a saved screen, and `compare_screen`, which compares the running app with it. After you implement a screen, start the app and call `compare_screen` with the URL of the page (for example `http://localhost:5173/login`). If it fails, look at the outlined regions in the image and fix them before you say the screen is done.',
     '',
     'Rules:',
     '',

@@ -74,3 +74,19 @@ module, tested on fixture PNGs. AGENTS.md and DESIGN.md §4 add it to the places
 - The harness report gains a column; runs take a few seconds longer.
 - The tools only compare one route at a time and can't log in: a screen behind a sign-in needs a URL that
   shows it directly.
+
+## Revision (2026-12-17)
+
+Decision 2 measured the share against the whole picture. On the demo login that dilutes real changes: a
+screen is mostly empty page, and changing the Cancel button's variant and label differed in 0.27% of a
+1280 by 800 picture and passed at 1%. The share is now **differing pixels over the content area**: the box
+that holds everything drawn on either picture (anything unlike the colour of the top left pixel) and every
+difference, but never less than 10% of the compared picture, so a near-empty page does not explode. The
+result also reports `contentArea`. The same Cancel change now scores 2.67% at 1280 px, 4.5% at 768 and 9.1%
+at 375, and fails; the correct login and team members screens score 0.00% at all three widths.
+
+The threshold was tuned on the 54 saved harness runs of 2026-12-15 (24 in the first folder, 30 in `-final`; each rebuilt and scored by
+`pnpm harness visual`, at 1280 px). Runs whose code scores are perfect and that look right score 0.00% to
+0.74%; the visibly wrong runs (baseline agents' padding and spacing, and one MCP run that lost a card's
+padding) score 5.0% to 15.0%; the one run in between, a few pixels of text drift down a long shadcn page,
+scores 2.21%. Anything from 0.75% to 2.2% gives the same verdicts, so **1% stays**.

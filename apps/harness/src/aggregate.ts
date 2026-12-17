@@ -23,6 +23,8 @@ export interface Group {
   readonly costUsd: Stat;
   readonly turns: Stat;
   readonly seconds: Stat;
+  /** Undefined when no run in the group has a visual score. */
+  readonly visual: VisualStat | undefined;
 }
 
 /** Mean, min and max. An empty list gives zeros. */
@@ -32,6 +34,25 @@ export function stat(values: readonly number[]): Stat {
   return { mean: sum / values.length, min: Math.min(...values), max: Math.max(...values) };
 }
 
+/** Median of a list of numbers. An empty list gives 0. */
+export function median(values: readonly number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1
+    ? (sorted[middle] ?? 0)
+    : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
+}
+
+/** The visual scores of a group's runs: the median share and how many passed, over the runs that have one. */
+export interface VisualStat {
+  /** Runs with a visual score. */
+  readonly scored: number;
+  readonly passed: number;
+  /** Median share (0 to 1). */
+  readonly share: number;
+}
+
 /** Groups by screen (in first-seen order) and condition (`mcp` before `baseline`). */
 export function groupRuns(records: readonly RunRecord[]): Group[] {
   const screens = [...new Set(records.map((record) => record.screen))];
@@ -39,6 +60,7 @@ export function groupRuns(records: readonly RunRecord[]): Group[] {
     CONDITIONS.flatMap((condition) => {
       const runs = records.filter((r) => r.screen === screen && r.condition === condition);
       if (runs.length === 0) return [];
+      const seen = runs.flatMap((run) => (run.visual ? [run.visual] : []));
       const score = (name: (typeof SCORE_NAMES)[number]) => stat(runs.map((r) => r.scores[name]));
       return [
         {
@@ -54,6 +76,14 @@ export function groupRuns(records: readonly RunRecord[]): Group[] {
           costUsd: stat(runs.map((run) => run.costUsd)),
           turns: stat(runs.map((run) => run.turns)),
           seconds: stat(runs.map((run) => run.durationMs / 1000)),
+          visual:
+            seen.length === 0
+              ? undefined
+              : {
+                  scored: seen.length,
+                  passed: seen.filter((visual) => visual.pass).length,
+                  share: median(seen.map((visual) => visual.share)),
+                },
         },
       ];
     }),

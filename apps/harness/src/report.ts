@@ -1,4 +1,4 @@
-import { compareConditions, groupRuns, type Stat } from './aggregate.ts';
+import { compareConditions, groupRuns, type Stat, type VisualStat } from './aggregate.ts';
 import type { RunRecord } from './run-record.ts';
 
 const number = (value: number, digits = 0) => value.toFixed(digits);
@@ -17,6 +17,12 @@ function table(header: readonly string[], rows: readonly (readonly string[])[]):
   const line = (cells: readonly string[]) =>
     `| ${cells.map((cell, column) => cell.padEnd(widths[column] ?? 0)).join(' | ')} |`;
   return [line(header), line(widths.map((width) => '-'.repeat(width))), ...rows.map(line)];
+}
+
+/** The visual column of a group: median share and passes, or a dash when no run has a score. */
+function visualCell(visual: VisualStat | undefined): string {
+  if (!visual) return '—';
+  return `${number(visual.share * 100, 2)}% (${visual.passed}/${visual.scored} pass)`;
 }
 
 const optional = (value: number | undefined, digits: number) =>
@@ -45,6 +51,7 @@ export function formatReport(records: readonly RunRecord[]): string {
     range(group.invalidProps),
     range(group.spacing),
     range(group.offCatalog, 1),
+    visualCell(group.visual),
     `$${number(group.costUsd.mean, 2)}`,
     range(group.turns),
     `${range(group.seconds)} s`,
@@ -72,7 +79,7 @@ export function formatReport(records: readonly RunRecord[]): string {
     '',
     '## By screen and condition',
     '',
-    'Scores are 0-100: mean, with the range when runs differ. A run that did not build scores 0. Off-catalog is a count, not a score: components and props the design system has but the catalog lacks.',
+    'Scores are 0-100: mean, with the range when runs differ. A run that did not build scores 0. Off-catalog is a count, not a score: components and props the design system has but the catalog lacks. Visual is the median share of the content that differs from the saved screen at 1280 px, with the runs that pass; a dash means no run was scored (not built, no template or no Chromium). Code scores stay the main measure.',
     '',
     ...table(
       [
@@ -85,6 +92,7 @@ export function formatReport(records: readonly RunRecord[]): string {
         'Invalid props',
         'Spacing',
         'Off-catalog',
+        'Visual',
         'Cost',
         'Turns',
         'Time',

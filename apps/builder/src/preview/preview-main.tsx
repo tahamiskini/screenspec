@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client';
 import { DesignSystemSourceProvider } from '../design-system-context.tsx';
 import { designSystems } from '../design-systems.ts';
 import { createQueryClient } from '../screens-queries.ts';
+import { captureSource } from './capture-mode.ts';
 import { PreviewApp } from './PreviewApp.tsx';
 import { connectPreview } from './preview-source.ts';
 
@@ -16,13 +17,16 @@ if (!root) {
   throw new Error('preview.html has no #root element');
 }
 
-const source = connectPreview(new App({ name: 'screen-builder-preview', version: '0.0.0' }));
+// In capture mode (ADR 35) a picture-taking browser hands the screen over: no host, no padding
+const captured = captureSource(window);
+const source =
+  captured ?? connectPreview(new App({ name: 'screen-builder-preview', version: '0.0.0' }));
 
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={createQueryClient()}>
       <DesignSystemSourceProvider source={designSystems}>
-        <PreviewApp source={source} />
+        <PreviewApp source={source} capture={captured !== undefined} />
       </DesignSystemSourceProvider>
     </QueryClientProvider>
   </StrictMode>,

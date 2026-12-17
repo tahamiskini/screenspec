@@ -39,8 +39,8 @@ Read test failures in full. Don't pipe test output through `tail` or `grep` to d
 
 - **Package boundaries.** Allowed dependencies are in DESIGN.md §4 and checked by
   `tooling/boundaries.test.ts`. Only `adapter-*` packages, `design-systems/*`, `fixtures/*`, `apps/storybook`, `apps/demo` and `apps/harness` (with its `templates/`) may name a design system. A design system folder is found, not registered: no line in the CLI or the builder.
-- **Pure core.** File, network and process access only in adapters, `screens-store`, the CLI and the
-  builder's dev API. Everything else is pure functions from data to data.
+- **Pure core.** File, network and process access only in adapters, `screens-store`, `screenshot` (its
+  `compare.ts` stays pure), the CLI and the builder's dev API. Everything else is pure functions from data to data.
 - **TypeScript runs without a build.** Erasable syntax only (no `enum`, `namespace`, constructor parameter
   properties). Relative imports end in `.ts`. Other packages are imported by name, never by internal path.
 - **Functions and plain data**, no classes except error types.
