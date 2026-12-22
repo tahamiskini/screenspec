@@ -1,42 +1,55 @@
 # Screen Builder
 
-**Design screens with your team's real components, then let an AI coding agent build exactly what you designed.**
+**Your design system is documented, but turning it into a screen still takes an engineer and a manual handoff. Screen
+Builder lets product and design specify screens with your real components, and gives AI coding agents the exact spec to
+build from.**
 
 ![The builder: components on the left, a "Team members" screen on the canvas, and the selected button's settings on the right](docs/images/builder.png)
 
-Product managers and designers put screens together in the browser, from the same components developers ship.
-Each screen is saved as a small file. A coding agent such as Claude Code reads that file and writes the code
-with the right components, settings and spacing.
+Giving an AI agent access to your design system solves half of this. It learns which components exist, but not which
+screen your team wants. A prompt or a screenshot leaves decisions open: which component, which variant, how much space.
+The agent fills those gaps itself, and not always the same way twice. Screen Builder settles them before any code is
+written:
+
+1. **Product or design specifies the screen** with the components your app already uses, from Mantine, MUI, shadcn/ui or your own library.
+2. **It's saved as a spec:** a JSON file that lists every component, its props and the spacing. It's checked against what
+   your library really accepts, and versioned in git.
+3. **The coding agent reads the spec** through an [MCP](https://modelcontextprotocol.io) server and writes the React
+   page with those same components. Engineers connect the data and the behavior.
 
 [Why](#why) · [Does it work?](#does-it-work) · [How it compares](#how-it-compares) ·
 [System design](#system-design) · [Try it locally](#try-it-locally) · [Your design system](#use-your-own-design-system) · [Limits](#limits)
 
 ## Why
 
-Coding agents are good at writing screens and bad at guessing what you meant. Often, the only design they get is a
-screenshot.
+A model with access to your design system knows what it _can_ use. A spec tells it what this screen _should_ be.
 
-| With a screenshot                                           | With Screen Builder                                                   |
-| ----------------------------------------------------------- | --------------------------------------------------------------------- |
-| It shows how a button looks, not which button it is         | The agent reads the exact component and its settings                  |
-| The agent can invent options that don't exist               | Every screen is checked against what your components really accept    |
-| Spacing is guessed by eye                                   | Spacing is part of the design, in pixels                              |
-| Mockups drift away from the real components                 | Designers use the real components                                     |
-| A library upgrade can break screens without anyone noticing | One command lists what changed and which saved screens it would break |
+| Design system access gives the agent | A spec adds                                                       |
+| ------------------------------------ | ----------------------------------------------------------------- |
+| The components that exist            | The ones this screen uses, where, and with which settings         |
+| Code that compiles                   | A reference to check the built page against                       |
+| A good guess on each run             | The same design for every run, agent and model                    |
+| The library as it is today           | A list of the screens a library upgrade would break               |
+| A request that lives in a chat       | A file your team reviews in a pull request, like any other change |
 
-**Who it's for:** teams that have a React component library and use coding agents.
+**Who it's for:** teams with a React component library, where product or design decides what a screen looks like and
+coding agents build it.
 
 ## Does it work?
 
-We measured it. A fresh agent gets one design and an empty app, and we compare the code it writes with the
-design. Half of the runs use Screen Builder. The other half get only a screenshot.
+We measured it. A fresh agent gets one design and an empty app, and we compare the code it writes with the design. Half
+of the runs get the spec, the other half a screenshot. **Both have the component library installed in their project**
+and can read its files and run the type checker.
 
-| Score out of 100     | With Screen Builder | Screenshot only |
-| -------------------- | ------------------- | --------------- |
-| Right components     | **100**             | 86              |
-| Right props and text | **100**             | 68              |
-| No invalid props     | **100**             | 95              |
-| Right spacing        | **99.9**            | 41              |
+| Score out of 100     | With the spec | Screenshot and library |
+| -------------------- | ------------- | ---------------------- |
+| Code builds          | 100           | 100                    |
+| Right components     | **100**       | 86                     |
+| Right props and text | **100**       | 68                     |
+| No invalid props     | **100**       | 95                     |
+| Right spacing        | **99.9**      | 41                     |
+
+The code always built. Without the spec, it often wasn't the screen that was designed.
 
 30 runs, 5 screens, Claude Sonnet 5.5, about $0.05 a run either way
 ([report](harness-results/2026-12-15-final/report.md)). A later test with MUI gave the same picture: the built page
@@ -45,7 +58,8 @@ matched the design in 6 of 6 runs, against 2 of 6 with a screenshot
 
 **How to read this:** Screen Builder can hand the agent starting code, and in the main test the agents kept it
 almost unchanged. So the numbers show that a design reaches the code intact. They don't show that an agent could
-rebuild it from a description.
+rebuild it from a description. The screenshot agents could read the library's code, but had no written docs or MCP server
+for it, and we tested one model. A stronger setup may guess better.
 
 ## How it compares
 
