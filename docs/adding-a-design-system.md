@@ -392,4 +392,7 @@ anything that surprised you in the milestone's gaps notes.
 10. Look for the token in `design-systems/<name>/design-system.json`, `package.json`, `pnpm-lock.yaml`,
     `catalogs/` and the dev server's output: it must appear nowhere.
 
-Status: not done yet.
+Status (2026-12-22): done over **SSH** with a real private GitHub repository. Listing the tags, adding `v1.0.0`,
+upgrading to `v1.1.0` and losing access worked as described. Access was lost by deleting the repository, so
+GitHub answered "Repository not found". Not done yet: signing in with an HTTPS token (steps 3, 4 and 7) and the
+fresh checkout (step 8).
