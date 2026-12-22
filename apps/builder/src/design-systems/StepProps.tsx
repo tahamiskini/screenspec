@@ -4,6 +4,7 @@ import { type Dispatch, useState } from 'react';
 import type { InspectedExport, PartSuggestion } from '../design-systems-api.ts';
 import { Badge } from '../ui/badge.tsx';
 import { Button } from '../ui/button.tsx';
+import { Checkbox } from '../ui/checkbox.tsx';
 import { cn } from '../ui/cn.ts';
 import { Switch } from '../ui/switch.tsx';
 import {
@@ -129,6 +130,26 @@ function Parts({
                     {part.via === 'static' ? 'a sub-component' : 'a component named after it'}.
                     Designers can add it only inside a {part.owner}.
                   </span>
+                  {choice === true && (
+                    <label className="mt-1.5 flex items-center gap-2 text-xs">
+                      <Checkbox
+                        aria-label={`Draw ${label} without a wrapper`}
+                        checked={state.bareParts[part.name] === true}
+                        onChange={(event) =>
+                          dispatch({
+                            type: 'bare-part',
+                            part: part.name,
+                            on: event.currentTarget.checked,
+                          })
+                        }
+                      />
+                      <span>
+                        No wrapper on the canvas, for a part whose styles depend on its place (such
+                        as <Code>:last-child</Code>). It must pass <Code>ref</Code> and DOM props
+                        on.
+                      </span>
+                    </label>
+                  )}
                 </p>
                 {choice === true && <Badge variant="outline">Confirmed</Badge>}
                 {choice === false && <Badge variant="outline">Rejected</Badge>}

@@ -311,16 +311,15 @@ describe('POST /api/design-systems/draft and /check', () => {
     }
   });
 
-  it('refuses an npm source until milestone 7, and a library that is not there', async () => {
+  it('refuses an npm source that is not installed, and a library that is not there', async () => {
     const r = repo();
     const npm = {
       ...r.file('acme'),
       source: { kind: 'npm' as const, package: 'kite-ui', version: '1.0.0' },
     };
-    expect(await call(r, 'POST', '/draft', { name: 'acme', file: npm })).toMatchObject({
-      status: 422,
-      body: { code: 'unsupported_source' },
-    });
+    const notInstalled = await call(r, 'POST', '/draft', { name: 'acme', file: npm });
+    expect(notInstalled).toMatchObject({ status: 422, body: { code: 'not_a_library' } });
+    expect(JSON.stringify(notInstalled.body)).toContain('kite-ui is not installed');
     const missing = { ...r.file('acme'), source: { kind: 'folder' as const, path: '/nowhere' } };
     expect(await call(r, 'POST', '/check', { name: 'acme', file: missing })).toMatchObject({
       status: 422,
@@ -454,7 +453,7 @@ describe('PUT /api/design-systems/<name>', () => {
     expect(files(r.root)).toEqual(before);
   });
 
-  it('refuses a name a hand-written adapter has, an npm source and a library that is not there', async () => {
+  it('refuses a name a hand-written adapter has, an npm source that is not installed and a library that is not there', async () => {
     const r = repo();
     writeBuiltInCatalog(r.root, 'alpha', '1.0.0', 1);
     const before = files(r.root);
@@ -468,7 +467,7 @@ describe('PUT /api/design-systems/<name>', () => {
     };
     expect(await call(r, 'PUT', '/acme', { file: npm })).toMatchObject({
       status: 422,
-      body: { code: 'unsupported_source' },
+      body: { code: 'not_a_library' },
     });
     const missing = { ...r.file('acme'), source: { kind: 'folder' as const, path: '/nowhere' } };
     expect(await call(r, 'PUT', '/acme', { file: missing })).toMatchObject({

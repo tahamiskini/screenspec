@@ -17,6 +17,13 @@ const APPS: readonly { readonly paths: readonly string[]; readonly load: () => P
       return { routes, App: AcmeApp };
     },
   },
+  {
+    paths: ['/mui-login', '/mui-settings'],
+    load: async () => {
+      const { MuiApp, routes } = await import('./mui-routes.tsx');
+      return { routes, App: MuiApp };
+    },
+  },
 ];
 
 interface Page {

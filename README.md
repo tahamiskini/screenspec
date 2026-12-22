@@ -14,10 +14,11 @@ components and props.
 > [recorded agent session](docs/agent-session.md). v2 adds a second design system (shadcn/ui, ADR 27), an
 > iframe canvas (ADR 28), spacing stacks (ADR 30), the [accuracy harness](#measured-accuracy) (ADR 31),
 > `save_screen` and `edit_screen` over MCP behind `--allow-writes` (ADR 32), and a screen preview as an MCP App
-> behind `--preview` (ADR 33). v3 is in progress: M5 (a design system described by data, ADR 34), M6 (the
-> wizard), M8 (a visual check of built screens, ADR 35) and M9 (a realistic fixture library, added through the
-> wizard, ADR 36) are done, M11 (a git source, private repositories included) is built, with its by-hand check
-> against a real private GitHub repository still to do, and M7 is next. See the
+> behind `--preview` (ADR 33). v3 is in progress. Done: a design system described by data
+> (M5, ADR 34), the wizard (M6), an npm source proven with MUI and the
+> [guide](docs/adding-a-design-system.md) (M7), a visual check of built screens (M8, ADR 35) and a realistic
+> fixture library (M9, ADR 36). A git source, private repositories included (M11), is built; its by-hand check
+> against a real private GitHub repository is still to do. See the
 > [milestones](docs/DESIGN.md#17-milestones).
 
 ## How it works
@@ -133,11 +134,22 @@ Claude Sonnet 5.5, 5 screens (3 Mantine, 2 shadcn/ui), 3 runs per screen and con
 All 30 runs built. With the MCP server, agents built every screen as designed, in fewer turns and at the
 same cost (about $0.05 a run). With a screenshot, they built screens that look close but get a third of the
 props and most of the spacing wrong, and reach for components the design system's catalog doesn't have.
+
+MUI, added through the wizard, gives the same picture on 2 screens (12 runs, 2026-12-22,
+[report](harness-results/2026-12-22-mui/report.md)): 100 on every score with MCP; 86, 66, 80 and 67 with a
+screenshot, in the order of the table. The built page matches the design in 6 of 6 runs with MCP and in 2 of 6
+with a screenshot.
+
+What this does and doesn't show: `get_screen` can return a screen as starting TSX, and in these runs the
+agents with MCP asked for it and kept it almost unchanged. So the MCP column shows that a design reaches the
+code intact, not that an agent can rebuild it from a description.
+
 Run it yourself with `pnpm harness run` (it calls the model, so it asks for `--yes` first).
 
 ## Docs
 
 - [Design](docs/DESIGN.md): what v1 is, architecture, formats, milestones
+- [Adding a design system](docs/adding-a-design-system.md): your own component library, through the wizard
 - [Architecture decisions](docs/adr/README.md): one record per decision
 - [Contributing](CONTRIBUTING.md): code style and commit messages
 - [Agent guide](AGENTS.md): rules for AI coding agents working in this repo (`CLAUDE.md` imports it)

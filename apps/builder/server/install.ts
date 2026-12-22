@@ -1,4 +1,7 @@
 import { execFile } from 'node:child_process';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { scrubOutputLines } from '@screen-builder/adapter-generic';
 import type { InstallOutput } from '../src/design-systems-api.ts';
 
 /** What an installer is asked to install: the workspace package of one design system folder. */
@@ -19,19 +22,14 @@ export type Exec = (
   options: { readonly cwd: string; readonly timeoutMs: number },
 ) => Promise<{ readonly code: number; readonly output: string }>;
 
-const MAX_LINES = 60;
 const INSTALL_TIMEOUT_MS = 5 * 60 * 1000;
 
 /**
- * The lines of pnpm output that are safe to show: lines that mention `_authToken`, `_auth` or `_password`
- * (an `.npmrc` setting echoed in an error) are removed, and only the last lines are kept.
+ * The lines of pnpm output that are safe to show: credentials are scrubbed, lines that mention `_authToken`,
+ * `_auth` or `_password` (an `.npmrc` setting echoed in an error) are removed, and only the last lines are kept.
  */
 export function sanitizeOutput(text: string): string[] {
-  return text
-    .split(/\r?\n/)
-    .map((line) => line.trimEnd())
-    .filter((line) => line !== '' && !/_auth|_password/i.test(line))
-    .slice(-MAX_LINES);
+  return scrubOutputLines(text);
 }
 
 const run: Exec = (file, args, { cwd, timeoutMs }) =>
@@ -54,13 +52,24 @@ const run: Exec = (file, args, { cwd, timeoutMs }) =>
  * An installer that runs `pnpm install --filter <package>` in the repository, as a child process with the
  * user's own environment and `.npmrc`, so private registries work as they do in the team's apps (ADR 34
  * decision 8). Nothing it prints is returned unless {@link sanitizeOutput} lets it through.
+ *
+ * pnpm 11 fails an install whose dependencies have build scripts nobody approved, and writes placeholders for
+ * them into `pnpm-workspace.yaml`. Install scripts stay blocked (the wizard lists the packages that asked), so
+ * the strict failure is turned off for this run and the policy file is put back as it was.
  */
 export function createPnpmInstaller(exec: Exec = run): Installer {
   return async ({ root, packageName }) => {
-    const { code, output } = await exec('pnpm', ['install', '--filter', packageName], {
-      cwd: root,
-      timeoutMs: INSTALL_TIMEOUT_MS,
-    });
+    const workspaceFile = path.join(root, 'pnpm-workspace.yaml');
+    const before = existsSync(workspaceFile) ? readFileSync(workspaceFile, 'utf8') : undefined;
+    const { code, output } = await exec(
+      'pnpm',
+      ['install', '--filter', packageName, '--config.strict-dep-builds=false'],
+      { cwd: root, timeoutMs: INSTALL_TIMEOUT_MS },
+    );
+    if (before === undefined) rmSync(workspaceFile, { force: true });
+    else if (existsSync(workspaceFile) && readFileSync(workspaceFile, 'utf8') !== before) {
+      writeFileSync(workspaceFile, before);
+    }
     return { ok: code === 0, lines: sanitizeOutput(output) };
   };
 }

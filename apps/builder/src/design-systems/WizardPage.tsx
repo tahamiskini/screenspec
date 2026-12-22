@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
+import { cancelNpmDraft } from '../design-systems-queries.ts';
 import { Button } from '../ui/button.tsx';
 import { DesignSystemsShell } from './DesignSystemsShell.tsx';
-import { exportKey } from './draft-file.ts';
+import { exportKey, listedExports } from './draft-file.ts';
 import { PreviewThemeProvider } from './preview.tsx';
 import { StepCheck } from './StepCheck.tsx';
 import { canReadSource, readFor, StepFind } from './StepFind.tsx';
@@ -14,7 +15,7 @@ import { useReadLibrary } from './use-read-library.ts';
 import { STEPS, useWizard } from './use-wizard.ts';
 import { StepRail } from './wizard-parts.tsx';
 
-/** `/design-systems/new`: the six steps of adding a design system from a library folder or a git tag (ADR 34, ADR 36). */
+/** `/design-systems/new`: the six steps of adding a design system from a library folder, a git tag or an npm package (ADR 34, ADR 36). */
 export function WizardPage() {
   const { state, dispatch, derived } = useWizard();
   const reader = useReadLibrary(dispatch);
@@ -42,7 +43,24 @@ export function WizardPage() {
   const failing = checks.results.filter((result) => result.status === 'fail' && result.component);
   const failingNames = [...new Set(failing.map((result) => result.component))];
 
-  function readSource() {
+  // The draft folder an npm install made, until it is saved: leaving the wizard (or installing another
+  // package) deletes it and restores pnpm-lock.yaml. Cancelling a saved design system does nothing.
+  const npmDraft = found?.link.npm ? found.name : undefined;
+  // Effect: tells the dev server to throw the draft away when the wizard is left, which only the server can do
+  useEffect(() => {
+    if (!npmDraft) return;
+    return () => void cancelNpmDraft(npmDraft);
+  }, [npmDraft]);
+
+  function readSource(alsoInstall?: readonly string[]) {
+    if (state.source === 'npm') {
+      return reader.readNpm(
+        state.name.trim(),
+        state.npmPackage.trim(),
+        state.npmVersion,
+        alsoInstall,
+      );
+    }
     return state.source === 'git'
       ? reader.readGit(state.name.trim(), state.gitUrl.trim(), state.gitTag)
       : reader.read(state.name.trim(), state.path.trim());
@@ -67,7 +85,9 @@ export function WizardPage() {
           pending: reader.pending,
           error: reader.error,
           errorCode: reader.errorCode,
+          installLines: reader.installLines,
           read: () => void readSource(),
+          readWithPeers: (names) => void readSource(names),
         }}
       />
     );
@@ -118,7 +138,11 @@ export function WizardPage() {
           {step === STEPS.length ? (
             <>Saving writes design-systems/{state.name}/ and runs extract.</>
           ) : step === 1 ? (
-            'Nothing is written until the last step. Leaving now discards your answers.'
+            state.source === 'npm' ? (
+              'The install makes a draft folder. Leaving now discards your answers and deletes it.'
+            ) : (
+              'Nothing is written until the last step. Leaving now discards your answers.'
+            )
           ) : (
             'Nothing is written until the last step.'
           )}
@@ -130,6 +154,18 @@ export function WizardPage() {
                 <PreviewThemeProvider
                   value={{
                     link: found.link,
+                    library: {
+                      name: found.name,
+                      modules: [
+                        ...new Set([
+                          ...listedExports(found.inspection).map((entry) => entry.module),
+                          ...(providerModule ? [providerModule] : []),
+                        ]),
+                      ],
+                      ...(state.frameFile
+                        ? { frame: { file: state.frameFile, version: state.frameVersion } }
+                        : {}),
+                    },
                     theme: state.theme,
                     providerModule,
                     themeKey: derived.themeKey,

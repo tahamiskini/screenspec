@@ -61,6 +61,8 @@ export type SpacingChoice =
       readonly gap: string;
       /** The prop that takes the direction; empty for none. */
       readonly direction: string;
+      /** Pixels in one unit of the gap prop (8 for theme units); absent when the prop takes px. */
+      readonly gapUnit?: number;
     };
 
 /** Everything a person decided, which {@link buildDraft} turns into the file. */
@@ -75,6 +77,8 @@ export interface DraftChoices {
   readonly closeChoices: Readonly<Record<string, Readonly<Record<string, boolean>>>>;
   /** Suggested parts confirmed (true) or rejected (false), by part name. */
   readonly partChoices: Readonly<Record<string, boolean>>;
+  /** Confirmed parts to draw without a wrapper on the canvas, by part name (`bare`). */
+  readonly bareParts?: Readonly<Record<string, boolean>>;
   readonly theme: ThemeChoice;
   readonly spacing: SpacingChoice;
 }
@@ -120,7 +124,8 @@ function isSimple(type: TypeNode): boolean {
 
 /** Whether a prop is on before anyone decides: plain values and content, not callbacks or developer props. */
 export function defaultOn(name: string, prop: PropDef): boolean {
-  return !DEVELOPER_ONLY.has(name) && isSimple(prop.type);
+  // A prop that only takes null (`children?: null`) has nothing to set
+  return !DEVELOPER_ONLY.has(name) && prop.type.kind !== 'null' && isSimple(prop.type);
 }
 
 /** Whether the type is, or contains, an open list of values. */
@@ -266,6 +271,7 @@ export function spacingOf(choices: DraftChoices): SpacingFile {
     kind: 'component',
     import: importOf(entry, link.packageName),
     gap: spacing.gap,
+    ...(spacing.gapUnit && spacing.gapUnit !== 1 ? { gapUnit: spacing.gapUnit } : {}),
     ...(spacing.direction
       ? { direction: { prop: spacing.direction, ...directionValues(entry.def, spacing.direction) } }
       : {}),
@@ -298,10 +304,17 @@ export function buildDraft(choices: DraftChoices): DraftModel {
   const chosen = inspection.exports.filter((entry) => selected.has(exportKey(entry)));
   const defs: Record<string, ComponentDef> = {};
   for (const entry of chosen) if (entry.def) defs[entry.name] = entry.def;
-  const rules = defaultRules(Object.values(defs));
-
   const suggestedParts = suggestedPartsFor(inspection, selected);
   const confirmed = suggestedParts.filter((part) => choices.partChoices[part.name] === true);
+  // A confirmed part that was not ticked itself is described too: the default curation applies to it
+  const parts = inspection.exports.filter(
+    (entry) =>
+      entry.def !== undefined &&
+      !selected.has(exportKey(entry)) &&
+      confirmed.some((part) => part.name === entry.name),
+  );
+  const described = [...chosen, ...parts];
+  const rules = defaultRules(described.flatMap((entry) => (entry.def ? [entry.def] : [])));
   const rejectedParts: Record<string, string[]> = {};
   for (const part of suggestedParts) {
     if (choices.partChoices[part.name] === false) {
@@ -309,6 +322,10 @@ export function buildDraft(choices: DraftChoices): DraftModel {
     }
   }
 
+  const bare = (name: string) =>
+    choices.bareParts?.[name] === true && confirmed.some((part) => part.name === name)
+      ? { bare: true as const }
+      : {};
   const components: ComponentEntry[] = chosen.map((entry) => {
     const parts = confirmed.filter((part) => part.owner === entry.name).map((part) => part.name);
     return {
@@ -317,6 +334,7 @@ export function buildDraft(choices: DraftChoices): DraftModel {
       ...suggestPresentation(entry.name),
       ...(entry.def && 'children' in entry.def.props ? { preview: { text: entry.name } } : {}),
       ...(parts.length > 0 ? { parts } : {}),
+      ...bare(entry.name),
     };
   });
   for (const part of confirmed) {
@@ -335,18 +353,19 @@ export function buildDraft(choices: DraftChoices): DraftModel {
             ? importOf(own, link.packageName)
             : { name: part.importName },
       preview: false,
+      ...bare(part.name),
     });
   }
 
   const overrides: Record<string, { closeEnums?: string[]; dropProps?: string[] }> = {};
   const keepInherited = new Set<string>();
   const decidedProps: Record<string, string[]> = {};
-  for (const entry of chosen) {
+  for (const entry of described) {
     const def = entry.def;
     if (!def) continue;
     const propChoices = choices.propChoices[entry.name] ?? {};
     const closeChoices = choices.closeChoices[entry.name] ?? {};
-    decidedProps[entry.name] = Object.keys(propChoices);
+    if (selected.has(exportKey(entry))) decidedProps[entry.name] = Object.keys(propChoices);
     const dropProps: string[] = [];
     const closeEnums: string[] = [];
     for (const [name, prop] of Object.entries(def.props)) {
@@ -369,7 +388,11 @@ export function buildDraft(choices: DraftChoices): DraftModel {
 
   const theme = themeOf(choices, inspection.providers);
   const file: DesignSystemFile = {
-    source: link.git ? { kind: 'git', ...link.git } : { kind: 'folder', path: link.sourcePath },
+    source: link.npm
+      ? { kind: 'npm', ...link.npm }
+      : link.git
+        ? { kind: 'git', ...link.git }
+        : { kind: 'folder', path: link.sourcePath },
     components,
     curation: {
       props: {
@@ -430,3 +453,84 @@ export function Frame({ children }: { children?: ReactNode; frameDocument?: Docu
   return <>{children}</>;
 }
 `;
+
+/**
+ * The Emotion package a `frame.tsx` needs for a library styled with Emotion: its styles go into the document
+ * of the builder unless a cache points them at the canvas frame's.
+ */
+export const EMOTION_CACHE = '@emotion/cache';
+
+/**
+ * The text of a `frame.tsx` to start from. When the library exports a theme provider component and a function
+ * that creates a theme (`ThemeProvider` and `createTheme`), the frame creates the theme once and wraps
+ * the canvas in the provider; otherwise it is the empty {@link FRAME_TEMPLATE}. When {@link EMOTION_CACHE} is
+ * among `dependencies`, the provider is wrapped in a cache that puts the styles into the frame's document.
+ * The person fills in the rest.
+ */
+export function frameTemplate(
+  inspection: LibraryInspection,
+  dependencies: readonly string[] = [],
+): string {
+  const provider = inspection.providers.find((candidate) => candidate.kind === 'component');
+  const creator = inspection.providers.find(
+    (candidate) => candidate.kind === 'function' && /^create\w*Theme$/.test(candidate.name),
+  );
+  if (!provider || !creator) return FRAME_TEMPLATE;
+  const imports = new Map<string, { named: string[]; defaults: string[] }>();
+  for (const candidate of [creator, provider]) {
+    const entry = imports.get(candidate.module) ?? { named: [], defaults: [] };
+    (candidate.importKind === 'default' ? entry.defaults : entry.named).push(candidate.name);
+    imports.set(candidate.module, entry);
+  }
+  const lines = [...imports].map(([module, { named, defaults }]) => {
+    const parts = [
+      ...defaults,
+      ...(named.length > 0 ? [`{ ${named.sort((a, b) => a.localeCompare(b)).join(', ')} }`] : []),
+    ];
+    return `import ${parts.join(', ')} from '${module}';`;
+  });
+  const emotion = dependencies.includes(EMOTION_CACHE) && dependencies.includes('@emotion/react');
+  const comment =
+    '/** Wraps the canvas. Put providers, fonts and a theme here; it replaces the provider of design-system.json. */';
+  const tree = `<${provider.name} theme={theme}>{children}</${provider.name}>`;
+  if (!emotion) {
+    return `import type { ReactNode } from 'react';
+${lines.join('\n')}
+
+const theme = ${creator.name}();
+
+${comment}
+export function Frame({ children }: { children?: ReactNode; frameDocument?: Document; env?: string }) {
+  return ${tree};
+}
+`;
+  }
+  return `import createCache from '${EMOTION_CACHE}';
+import { CacheProvider } from '@emotion/react';
+${lines.join('\n')}
+import { type ReactNode, useMemo } from 'react';
+
+const theme = ${creator.name}();
+
+${comment}
+export function Frame({
+  children,
+  frameDocument,
+}: {
+  children?: ReactNode;
+  frameDocument?: Document;
+  env?: string;
+}) {
+  // One cache per document, so the styles land in the canvas frame and not in the builder's page
+  const cache = useMemo(
+    () => createCache({ key: 'frame', container: frameDocument?.head ?? document.head }),
+    [frameDocument],
+  );
+  return (
+    <CacheProvider value={cache}>
+      ${tree}
+    </CacheProvider>
+  );
+}
+`;
+}

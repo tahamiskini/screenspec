@@ -22,6 +22,14 @@ describe('exportScreen', () => {
     },
   );
 
+  // The demo app holds the export as it is, so its typecheck compiles it against the real library
+  it.each([
+    ['mui-login', 'apps/demo/src/MuiLoginScreen.tsx'],
+    ['mui-settings', 'apps/demo/src/MuiSettingsScreen.tsx'],
+  ])('%s as TSX equals the demo page', async (name, file) => {
+    expect(await exportScreen(folders, name, 'tsx')).toEqual({ ok: true, value: read(file) });
+  });
+
   it('exports Markdown with the screen title', async () => {
     const result = await exportScreen(folders, 'login', 'markdown');
     expect(result.ok && result.value).toContain('# Login');

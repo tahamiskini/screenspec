@@ -1,4 +1,5 @@
-import { rmSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
+import path from 'node:path';
 import {
   cloneFolder,
   describeGitUrl,
@@ -52,6 +53,20 @@ export async function fetchGitSources(
       continue;
     }
     const { source } = entry.file.value;
+    if (source.kind === 'npm') {
+      // pnpm installs an npm source with the rest of the workspace; there is nothing for fetch to clone
+      const where = `npm ${source.package}@${source.version}`;
+      outcomes.push(
+        existsSync(path.join(entry.dir, 'node_modules', source.package, 'package.json'))
+          ? { name, status: 'present', message: `${name}: ${where} is installed.` }
+          : {
+              name,
+              status: 'failed',
+              message: `${name}: ${where} is not installed: run \`pnpm install\`. (fetch has nothing to clone for an npm source.)`,
+            },
+      );
+      continue;
+    }
     if (source.kind !== 'git') {
       if (options.ds) return err(`${name} is not a git source: there is nothing to fetch.`);
       continue;

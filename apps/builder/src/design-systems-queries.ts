@@ -18,8 +18,15 @@ import type {
   InstallOutput,
   LinkRequest,
   LinkResponse,
+  NpmCancelRequest,
+  NpmCancelResponse,
+  NpmInstallRequest,
+  NpmInstallResponse,
+  NpmVersionsRequest,
+  NpmVersionsResponse,
   SaveRequest,
   SaveResponse,
+  StartFrameResponse,
 } from './design-systems-api.ts';
 import { ApiError } from './screens-queries.ts';
 
@@ -143,4 +150,50 @@ export function useCloneGit() {
   return useMutation({
     mutationFn: (body: GitCloneRequest) => request<GitCloneResponse>('POST', '/git/clone', body),
   });
+}
+
+/** Lists a package's versions, newest first, with the ones too new for pnpm's minimum release age flagged. Writes nothing. */
+export function useNpmVersions() {
+  return useMutation({
+    mutationFn: (body: NpmVersionsRequest) =>
+      request<NpmVersionsResponse>('POST', '/npm/versions', body),
+  });
+}
+
+/** Installs a package version into a draft folder (or upgrades a saved design system in place), as `link` reads a folder. */
+export function useInstallNpm() {
+  return useMutation({
+    mutationFn: (body: NpmInstallRequest) =>
+      request<NpmInstallResponse>('POST', '/npm/install', body),
+  });
+}
+
+/** Starts `design-systems/<name>/frame.tsx` from the wizard's template, in a folder that exists. */
+export function useStartFrame() {
+  return useMutation({
+    mutationFn: ({ name, text }: { name: string; text: string }) =>
+      request<StartFrameResponse>('POST', `/${encodeURIComponent(name)}/frame`, { text }),
+  });
+}
+
+/** Throws an unsaved npm install away: the draft folder, or an upgrade's new version. */
+export function useCancelNpm() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: NpmCancelRequest) => request<NpmCancelResponse>('POST', '/npm/cancel', body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: designSystemKeys.list }),
+  });
+}
+
+/**
+ * Cancels an unsaved npm install without a hook, for the cleanup when the wizard is left. Safe to call for
+ * a design system that was saved: the server then does nothing. A failure is ignored; the next install under
+ * the same name starts from a clean repository anyway.
+ */
+export async function cancelNpmDraft(name: string): Promise<void> {
+  try {
+    await request<NpmCancelResponse>('POST', '/npm/cancel', { name } satisfies NpmCancelRequest);
+  } catch {
+    // nothing to do: see above
+  }
 }

@@ -14,7 +14,6 @@ describe('parseRunArgs', () => {
         model: DEFAULT_MODEL,
         maxTurns: 40,
         timeoutMin: 10,
-        builderUrl: 'http://localhost:5180',
         out: 'harness-results/2026-12-15',
         fakeAgent: false,
         yes: false,
@@ -39,8 +38,8 @@ describe('parseRunArgs', () => {
     },
     {
       name: 'an output folder',
-      args: ['--out', '/tmp/x', '--model', 'm', '--builder-url', 'http://localhost:5184'],
-      expected: { out: '/tmp/x', model: 'm', builderUrl: 'http://localhost:5184' },
+      args: ['--out', '/tmp/x', '--model', 'm'],
+      expected: { out: '/tmp/x', model: 'm' },
     },
   ])('reads $name', ({ args, expected }) => {
     const result = parseRunArgs(args, TODAY);
@@ -52,7 +51,6 @@ describe('parseRunArgs', () => {
     { name: 'zero repeats', args: ['--repeats', '0'], message: '--repeats' },
     { name: 'a text repeat count', args: ['--repeats', 'many'], message: '--repeats' },
     { name: 'a bad screen name', args: ['--screens', '../x'], message: '--screens' },
-    { name: 'a bad URL', args: ['--builder-url', 'nope'], message: '--builderUrl' },
     { name: 'an unknown flag', args: ['--wat'], message: 'wat' },
   ])('rejects $name', ({ args, message }) => {
     const result = parseRunArgs(args, TODAY);

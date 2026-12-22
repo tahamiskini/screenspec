@@ -27,6 +27,16 @@ describe('designSystemSchema', () => {
     expect(result.ok ? '' : result.error).toContain('listed');
   });
 
+  it('accepts a spacing component that counts in theme units, and refuses a unit of zero', () => {
+    const spacing = (gapUnit: number) => ({
+      ...kite,
+      spacing: { kind: 'component', import: { name: 'Stack' }, gap: 'spacing', gapUnit },
+    });
+    expect(parseDesignSystem(spacing(8))).toMatchObject({ ok: true });
+    const result = parseDesignSystem(spacing(0));
+    expect(result.ok ? '' : result.error).toContain('gapUnit');
+  });
+
   it('accepts the fixture and returns it unchanged', () => {
     expect(parseDesignSystem(kite)).toEqual({ ok: true, value: kite });
   });

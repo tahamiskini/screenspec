@@ -3,7 +3,7 @@ import {
   openDecisionCounts,
 } from '@screen-builder/adapter-generic/suggest';
 import { useReducer } from 'react';
-import type { LibraryInspection, LinkResponse } from '../design-systems-api.ts';
+import type { LibraryInspection, LinkResponse, NpmInstallResponse } from '../design-systems-api.ts';
 import {
   buildDraft,
   type DraftChoices,
@@ -17,7 +17,7 @@ import {
 
 /** The six steps, with what the rail says under each name. */
 export const STEPS = [
-  { title: 'Find your library', hint: 'Folder or git repository' },
+  { title: 'Find your library', hint: 'Folder, git or npm' },
   { title: 'Theme and styles', hint: 'Provider and CSS' },
   { title: 'Pick components', hint: 'What designers get' },
   { title: 'Props', hint: 'What designers can set' },
@@ -30,7 +30,8 @@ export const NAME_PATTERN = /^[a-z][a-z0-9-]*$/;
 
 /** What reading the folder found, and the name and path it was read for. */
 export interface Found {
-  readonly link: LinkResponse;
+  /** For an npm package, the install's answer, which also lists the blocked install scripts and the peers. */
+  readonly link: LinkResponse | NpmInstallResponse;
   readonly inspection: LibraryInspection;
   readonly name: string;
   readonly path: string;
@@ -44,21 +45,29 @@ export interface WizardState {
   /** The step shown, 1 to 6. */
   readonly step: number;
   readonly name: string;
-  /** Where the library comes from: a folder on this machine, or a git repository cloned at a tag. */
-  readonly source: 'folder' | 'git';
+  /** Where the library comes from: a folder on this machine, a git repository cloned at a tag, or an npm package. */
+  readonly source: 'folder' | 'git' | 'npm';
   readonly path: string;
   readonly gitUrl: string;
   /** The tag picked from the repository's list. */
   readonly gitTag: string;
+  /** The npm package typed, and the version picked from its list. */
+  readonly npmPackage: string;
+  readonly npmVersion: string;
   readonly found: Found | undefined;
   readonly selected: readonly string[];
   readonly propChoices: DraftChoices['propChoices'];
   readonly closeChoices: DraftChoices['closeChoices'];
   readonly partChoices: DraftChoices['partChoices'];
+  readonly bareParts: NonNullable<DraftChoices['bareParts']>;
   readonly theme: ThemeChoice;
   readonly spacing: SpacingChoice;
   /** The person chose to write a `frame.tsx` instead of using the provider fields. */
   readonly frame: boolean;
+  /** The `frame.tsx` the wizard started in the draft folder (absolute path), which the previews draw inside. */
+  readonly frameFile: string | undefined;
+  /** Counts the person's "Reload" of that file, so the previews import it again. */
+  readonly frameVersion: number;
   readonly nextRowId: number;
   /** What the previews reported, valid only for the theme (provider, props, CSS) they were drawn with. */
   readonly renders: {
@@ -69,17 +78,21 @@ export interface WizardState {
 
 export type WizardAction =
   | { type: 'name'; name: string }
-  | { type: 'source'; source: 'folder' | 'git' }
+  | { type: 'source'; source: 'folder' | 'git' | 'npm' }
   | { type: 'path'; path: string }
   | { type: 'git-url'; url: string }
   | { type: 'git-tag'; tag: string }
+  | { type: 'npm-package'; package: string }
+  | { type: 'npm-version'; version: string }
   | { type: 'found'; found: Found }
   | { type: 'step'; step: number }
   | { type: 'toggle'; key: string; on: boolean }
   | { type: 'select'; keys: readonly string[] }
+  | { type: 'select-none' }
   | { type: 'prop'; component: string; prop: string; on: boolean }
   | { type: 'close'; component: string; prop: string; closed: boolean }
   | { type: 'part'; part: string; choice: boolean | undefined }
+  | { type: 'bare-part'; part: string; on: boolean }
   | { type: 'provider'; provider: string | undefined }
   | { type: 'row-add' }
   | { type: 'row'; id: number; change: Partial<Pick<PropRow, 'key' | 'value'>> }
@@ -87,6 +100,8 @@ export type WizardAction =
   | { type: 'css'; css: string; on: boolean }
   | { type: 'spacing'; spacing: SpacingChoice }
   | { type: 'frame'; frame: boolean }
+  | { type: 'frame-file'; file: string }
+  | { type: 'frame-reload' }
   | { type: 'report'; themeKey: string; key: string; report: RenderReport };
 
 const EMPTY_THEME: ThemeChoice = { provider: undefined, props: [], css: [] };
@@ -99,24 +114,34 @@ export const INITIAL_STATE: WizardState = {
   path: '',
   gitUrl: '',
   gitTag: '',
+  npmPackage: '',
+  npmVersion: '',
   found: undefined,
   selected: [],
   propChoices: {},
   closeChoices: {},
   partChoices: {},
+  bareParts: {},
   theme: EMPTY_THEME,
   spacing: { kind: 'flex' },
   frame: false,
+  frameFile: undefined,
+  frameVersion: 0,
   nextRowId: 1,
   renders: { themeKey: '', results: {} },
 };
 
 /** The key a preview's report belongs to: reports of another theme are not about what is drawn now. */
-export function themeKey(theme: ThemeChoice): string {
+export function themeKey(
+  theme: ThemeChoice,
+  frame: Pick<WizardState, 'frameFile' | 'frameVersion'>,
+): string {
   return JSON.stringify([
     theme.provider,
     theme.props.map(({ key, value }) => [key, value]),
     theme.css,
+    frame.frameFile,
+    frame.frameVersion,
   ]);
 }
 
@@ -156,6 +181,10 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
       return { ...state, gitUrl: action.url, gitTag: '' };
     case 'git-tag':
       return { ...state, gitTag: action.tag };
+    case 'npm-package':
+      return { ...state, npmPackage: action.package, npmVersion: '' };
+    case 'npm-version':
+      return { ...state, npmVersion: action.version };
     case 'found': {
       const { inspection } = action.found;
       const provider = inspection.providers.find((candidate) => candidate.kind === 'component');
@@ -166,7 +195,9 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
         propChoices: {},
         closeChoices: {},
         partChoices: {},
+        bareParts: {},
         theme: { provider: provider?.name, props: [], css: [...inspection.cssFiles] },
+        frameFile: undefined,
         spacing: suggestedSpacing(inspection),
         renders: { themeKey: '', results: {} },
       };
@@ -180,6 +211,8 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
           ? [...new Set([...state.selected, action.key])]
           : state.selected.filter((key) => key !== action.key),
       };
+    case 'select-none':
+      return { ...state, selected: [] };
     case 'select':
       return { ...state, selected: [...new Set([...state.selected, ...action.keys])] };
     case 'prop':
@@ -192,6 +225,8 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
         ...state,
         closeChoices: withChoice(state.closeChoices, action.component, action.prop, action.closed),
       };
+    case 'bare-part':
+      return { ...state, bareParts: { ...state.bareParts, [action.part]: action.on } };
     case 'part': {
       const { [action.part]: _removed, ...rest } = state.partChoices;
       return {
@@ -239,6 +274,10 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
       return { ...state, spacing: action.spacing };
     case 'frame':
       return { ...state, frame: action.frame };
+    case 'frame-file':
+      return { ...state, frameFile: action.file, frameVersion: state.frameVersion + 1 };
+    case 'frame-reload':
+      return { ...state, frameVersion: state.frameVersion + 1 };
     case 'report': {
       const current = state.renders.themeKey === action.themeKey ? state.renders.results : {};
       if (current[action.key] === action.report) return state;
@@ -266,7 +305,7 @@ export interface WizardDerived {
 
 /** Derives everything computable from the state during render (nothing is synced into state). */
 export function deriveWizard(state: WizardState): WizardDerived {
-  const key = themeKey(state.theme);
+  const key = themeKey(state.theme, state);
   const reports = state.renders.themeKey === key ? state.renders.results : {};
   if (!state.found) {
     return {
@@ -285,6 +324,7 @@ export function deriveWizard(state: WizardState): WizardDerived {
     propChoices: state.propChoices,
     closeChoices: state.closeChoices,
     partChoices: state.partChoices,
+    bareParts: state.bareParts,
     theme: state.theme,
     spacing: state.spacing,
   };

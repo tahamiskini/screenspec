@@ -87,6 +87,12 @@ export interface ComponentEntry {
   readonly parts?: readonly string[];
   /** What a newly added component starts with. */
   readonly starter?: StarterContent;
+  /**
+   * Draw it in the canvas without the wrapper that carries selection and drag (the handlers go on the
+   * component itself, which must pass `ref` and DOM props on). For a component whose styles depend on where
+   * it sits in the DOM, such as a card part styled `:last-child`.
+   */
+  readonly bare?: boolean;
 }
 
 /** A `Curation` without the component list, which is {@link DesignSystemFile.components}. */
@@ -116,8 +122,14 @@ export type SpacingFile =
   | {
       readonly kind: 'component';
       readonly import: ImportSpec;
-      /** The prop that takes the gap in px. */
+      /** The prop that takes the gap. In px, unless `gapUnit` says what one unit is. */
       readonly gap: string;
+      /**
+       * Pixels in one unit of the gap prop, for a library whose spacing is a multiple of a theme unit (MUI's
+       * `Stack spacing={2}` is 16px because the theme's unit is 8px). The export writes `gap / gapUnit`
+       * (4px is `0.5`). Absent: the prop takes px.
+       */
+      readonly gapUnit?: number;
       /** The prop that takes the direction, when the component has one. */
       readonly direction?: {
         readonly prop: string;

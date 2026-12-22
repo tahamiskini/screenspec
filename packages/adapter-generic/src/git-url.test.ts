@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { checkGitRef, checkGitUrl, describeGitUrl, scrubSecrets } from './git-url.ts';
+import {
+  checkGitRef,
+  checkGitUrl,
+  describeGitUrl,
+  scrubOutputLines,
+  scrubSecrets,
+} from './git-url.ts';
 
 describe('checkGitUrl', () => {
   it.each([
@@ -80,6 +86,16 @@ describe('scrubSecrets', () => {
     ['fetching https://h/x?token=sekrit123&a=1', 'sekrit123'],
     ['password=hunter2 failed', 'hunter2'],
     ['glpat-abcdefghij0123456789 rejected', 'glpat-abcdefghij'],
+    ['_authToken=npm_secretvalue1234', 'npm_secretvalue1234'],
+    ['//registry.example.com/:_authToken=abcd[hidden]', 'abcd'],
+    ['//registry.example.com/:_authToken = s3cr3tvalue', 's3cr3tvalue'],
+    ['_auth=dXNlcjpwYXNz', 'dXNlcjpwYXNz'],
+    ['//npm.pkg.github.com/:_password=aHVudGVyMg==', 'aHVudGVyMg'],
+    ['{ "_authToken": "abc123def" }', 'abc123def'],
+    [`npm error token ${'npm_'}${'A1b2C3d4E5'.repeat(4)}`, 'A1b2C3d4E5'],
+    ['GET https://deploy:s3cr3t@registry.example.com/@acme%2Fui', 's3cr3t'],
+    ['npm http fetch GET 401 https://tok3n@registry.example.com/x', 'tok3n'],
+    ['Authorization: Bearer abcdefghijklmnop', 'abcdefghijklmnop'],
   ])('removes the secret from %s', (text, secret) => {
     const scrubbed = scrubSecrets(text);
     expect(scrubbed).not.toContain(secret);
@@ -91,5 +107,27 @@ describe('scrubSecrets', () => {
       "fatal: repository 'https://github.com/a/b.git/' not found",
     );
     expect(scrubSecrets('ssh://git@host/a/b.git failed')).toBe('ssh://host/a/b.git failed');
+  });
+});
+
+describe('scrubOutputLines', () => {
+  it('drops lines that echo credentials, blank lines and all but the last lines', () => {
+    const text = [
+      'Progress: resolved 1',
+      '//registry.example.com/:_authToken=npm_secret',
+      '  ',
+      'Done',
+      'The _password setting is wrong',
+    ].join('\n');
+    expect(scrubOutputLines(text)).toEqual(['Progress: resolved 1', 'Done']);
+    const many = Array.from({ length: 100 }, (_, index) => `line ${index}`).join('\n');
+    expect(scrubOutputLines(many)).toHaveLength(60);
+    expect(scrubOutputLines(many, 3)).toEqual(['line 97', 'line 98', 'line 99']);
+  });
+
+  it('removes credentials from URLs in the lines it keeps', () => {
+    expect(scrubOutputLines('GET https://me:pw@registry.example.com/x: Unauthorized')).toEqual([
+      'GET https://registry.example.com/x: Unauthorized',
+    ]);
   });
 });

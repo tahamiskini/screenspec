@@ -238,3 +238,52 @@ follows.
   their authentication), inspection before install, a private-registry fixture, renaming a design system,
   finding a library's entry points automatically, and frameworks other than React (the canvas, `extract-ts`
   and the TSX export all assume React).
+
+## Revision (2026-12-17, M7 part A: the npm source)
+
+Built to decision 8, with these differences, found by running pnpm 11.11:
+
+- **pnpm 11 fails an install whose dependencies have unapproved build scripts** (`strict-dep-builds` is on by
+  default: `ERR_PNPM_IGNORED_BUILDS`, exit 1) and writes `name: set this to true or false` placeholders for
+  them into the root `pnpm-workspace.yaml`. The wizard runs `pnpm add` with `--config.strict-dep-builds=false`
+  for that one command, reads the "Ignored build scripts" warning, returns the package names as
+  `ignoredBuilds`, and puts `pnpm-workspace.yaml` back exactly as it was. Scripts stay blocked and the policy
+  stays the team's. The save step's `pnpm install --filter` gets the same treatment.
+- **The minimum release age** is read with `pnpm config get minimum-release-age` in the repository (it prints
+  `undefined` while nothing sets it); pnpm 11's own default, `24 * 60` minutes, is used then. The versions
+  route marks younger versions `tooNew`, and the install route refuses them (`npm_too_new`) before touching
+  anything.
+- **Cancelling restores the lockfile.** `pnpm add` inside `design-systems/<name>/` changes the root
+  `pnpm-lock.yaml`. Before it runs, that file and `pnpm-workspace.yaml` (and, for an upgrade, the folder's
+  `package.json`) are copied to `.screen-builder/snapshots/<name>/`; a failed install, `POST /npm/cancel`
+  and leaving the wizard put them back and delete the draft folder. Saving drops the snapshot.
+- **Upgrading installs in place** instead of staging: the new version replaces the old one in the folder's
+  `node_modules` while the saved `design-system.json` and catalog stay as they were, the diff runs against
+  it, and "Cancel upgrade" relinks the saved version from the pnpm store (offline, frozen lockfile). A
+  save whose file names another version than the one installed is refused. A staged copy would need a
+  second workspace package, so a second importer in the lockfile.
+- **Errors** are classified from pnpm's own output (`pnpm view` answers `{"error":{code,message}}` on
+  stdout): not found, unauthorized (401 and 403, with `npm login --registry <the registry of the failing
+  request>`, so a scoped registry names its own URL), network, too new, unknown version, other. pnpm echoes
+  the first four characters of a token it found in `.npmrc`; every line shown goes through one scrub helper
+  that also drops lines naming `_authToken`, `_auth` and `_password`.
+- `create-adapter <name> --package <pkg> [--version <exact>]` does the same install from the terminal.
+
+## Revision (2026-12-22, M7 part B: the MUI proof)
+
+Adding `@mui/material` 9.6.0 through the wizard changed these:
+
+- **An export can need an optional peer that is not installed** (MUI's `PigmentGrid` imports
+  `@mui/material-pigment-css`). The wizard's preview bundle loads each module on its own, so such a module
+  shows the reason on its component and the others still draw.
+- **Optional peers are the design system's own dependencies.** pnpm may take one from another package of the
+  repository; the wizard offers to add it anyway. For a library with `@emotion/react` it also offers
+  `@emotion/cache`, and the `frame.tsx` it starts then puts Emotion's styles into the canvas frame.
+- **Confirmed parts are curated** by the same default rules as ticked components.
+- **`bare` in a component entry** draws it on the canvas without the selection wrapper, for a component whose
+  styles depend on its place in the DOM (`CardContent`'s `:last-child`). It is a switch on a confirmed part.
+- **`gapUnit` in the spacing entry:** pixels in one unit of the gap prop (8 for MUI's `spacing`).
+- **The wizard writes the `frame.tsx` it offers** into an npm install's draft folder, and never replaces one.
+- **A canvas wrapper takes on its component's `min-width`**, so a crowded row shrinks as the exported one does.
+- **Not built: editing in the builder.** Decision 4 says `/design-systems/<name>` edits a design system. It shows and
+  upgrades it; components and props are changed in `design-system.json` by hand, as the guide explains.

@@ -109,6 +109,13 @@ export function StepPick({
         </span>
         <Button
           className="h-7 px-2.5"
+          disabled={state.selected.length === 0}
+          onClick={() => dispatch({ type: 'select-none' })}
+        >
+          Select none
+        </Button>
+        <Button
+          className="h-7 px-2.5"
           disabled={rendering.length === 0}
           onClick={() => dispatch({ type: 'select', keys: rendering })}
         >

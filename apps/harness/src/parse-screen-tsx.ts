@@ -632,7 +632,7 @@ function classify(element: Element, context: Context, env: Env): Kind {
     const attributes = readAttributes(opening, env);
     const raw =
       !parts.member && context.stacks
-        ? readStackComponent(context.stacks, imported.name, attributes)
+        ? readStackComponent(context.stacks, imported.name, attributes, styleOf(attributes))
         : undefined;
     if (raw) return { kind: 'stack', raw };
     const component = context.components.get(

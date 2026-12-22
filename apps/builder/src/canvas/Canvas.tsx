@@ -18,6 +18,7 @@ import {
   type MouseEvent,
   memo,
   type ReactNode,
+  useCallback,
   useContext,
   useLayoutEffect,
   useRef,
@@ -156,7 +157,11 @@ const CanvasNode = memo(function CanvasNode({ node }: { node: SpecNode }) {
     return entry?.bare ? (
       content
     ) : (
-      <div className="node-static" data-inline={isInline(entry, node.props) || undefined}>
+      <div
+        ref={takeMinWidth}
+        className="node-static"
+        data-inline={isInline(entry, node.props) || undefined}
+      >
         {content}
       </div>
     );
@@ -166,6 +171,19 @@ const CanvasNode = memo(function CanvasNode({ node }: { node: SpecNode }) {
   }
   return <EditableNode node={node} id={node.id} content={content} />;
 });
+
+/**
+ * A wrapper takes on its component's `min-width`. In the exported code the component itself is the flex item,
+ * and a `min-width` it sets (a button's 64px) lets a crowded row shrink it below its content; a wrapper
+ * without it would stop at the content's width, and the row would differ from the export.
+ */
+function takeMinWidth(wrapper: HTMLElement | null) {
+  const child = wrapper?.firstElementChild;
+  const view = wrapper?.ownerDocument.defaultView;
+  if (!wrapper || !child || !view) return;
+  const { minWidth } = view.getComputedStyle(child);
+  wrapper.style.minWidth = /^[1-9][\d.]*px$/.test(minWidth) ? minWidth : '';
+}
 
 /**
  * A node whose parent only allows certain elements inside it (a table row in a table body), so it can't
@@ -328,12 +346,24 @@ function EditableNode({ node, id, content }: { node: SpecNode; id: string; conte
   const issues = editing.useIssueCount(id);
   const entry = useDesignSystem().componentMap.components[node.component];
   const drag = editing.useNodeDrag(id);
+  const wrapper = useRef<HTMLDivElement | null>(null);
+  const { setNodeRef } = drag;
+  // useCallback for identity: React detaches and re-attaches a ref whose function changes
+  const setRefs = useCallback(
+    (element: HTMLDivElement | null) => {
+      wrapper.current = element;
+      setNodeRef(element);
+    },
+    [setNodeRef],
+  );
+  // Effect: reads the drawn component's style, which a change of its props may change
+  useLayoutEffect(() => takeMinWidth(wrapper.current));
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: canvas selection; the props panel is the accessible editor
     // biome-ignore lint/a11y/useKeyWithClickEvents: same as above
     <div
       {...drag.bodyProps}
-      ref={drag.setNodeRef}
+      ref={setRefs}
       className="node"
       data-e2e={`node:${node.component}`}
       data-dnd-node={id}

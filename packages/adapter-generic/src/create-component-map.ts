@@ -54,6 +54,7 @@ export function createComponentMap(
       ...(preview === undefined ? {} : { preview }),
       ...(entry.inline === undefined ? {} : { inline: entry.inline }),
       ...(entry.starter ? { starter: entry.starter } : {}),
+      ...(entry.bare ? { bare: true } : {}),
     };
   }
   for (const [name, change] of Object.entries(options.frame?.entries ?? {})) {

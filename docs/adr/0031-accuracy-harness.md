@@ -37,6 +37,11 @@ starts a headless agent with the Claude Agent SDK (`@anthropic-ai/claude-agent-s
 - **Baseline:** no MCP server; the prompt carries a screenshot of the screen's live view (`/view/<name>`),
   which is what a designer hands a developer today.
 
+> **Amendment, 2026-12-22 (the baseline's picture).** The live view has 32px of padding that the saved screen
+> does not, so a perfect copy of it failed the visual score. The baseline now gets the design picture the visual
+> score compares with, drawn from the preview file at 1280px. It needs `pnpm build:preview` and Chromium, and no
+> running builder, so `--builder-url` is gone.
+
 **4. Scoring parses the agent's code back into a spec.** A JSX-to-spec parser (TypeScript compiler API,
 already a dependency) reads `src/Screen.tsx`, keeps JSX elements imported from the design system's module,
 and turns spacing wrappers (`Stack`, `Group`, flex `div`s) back into `@stack`. The result is compared with
@@ -124,6 +129,6 @@ Markdown report; only the report is committed.
 
 - **Model:** Sonnet 5.5 (`claude-sonnet-5-5`), what most people use for coding. Opus can be added later as a
   flag.
-- **Baseline:** a screenshot of the live view, as in decision 3.
+- **Baseline:** a picture of the screen, as in decision 3 and its amendment.
 - **Scoring:** parsing the code back into a spec, as in decision 4. No pixel comparison.
 - **Repeats:** start with 3 and check the spread after the first full run.

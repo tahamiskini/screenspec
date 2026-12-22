@@ -71,6 +71,7 @@ const componentEntry = z.strictObject({
     .optional(),
   parts: names.optional(),
   starter: starterContent.optional(),
+  bare: z.boolean().optional(),
 });
 
 /**
@@ -117,6 +118,7 @@ export const designSystemSchema = z.strictObject({
       kind: z.literal('component'),
       import: importSpec,
       gap: z.string().min(1),
+      gapUnit: z.number().positive().optional(),
       direction: z
         .strictObject({ prop: z.string().min(1), row: z.string(), column: z.string() })
         .optional(),

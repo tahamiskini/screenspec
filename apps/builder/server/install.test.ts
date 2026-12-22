@@ -41,7 +41,16 @@ describe('createPnpmInstaller', () => {
       lines: ['Done in 1s'],
     });
     expect(calls).toEqual([
-      ['pnpm', ['install', '--filter', '@screen-builder/design-system-acme'], '/repo'],
+      [
+        'pnpm',
+        [
+          'install',
+          '--filter',
+          '@screen-builder/design-system-acme',
+          '--config.strict-dep-builds=false',
+        ],
+        '/repo',
+      ],
     ]);
   });
 

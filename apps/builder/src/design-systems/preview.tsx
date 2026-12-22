@@ -22,10 +22,33 @@ import { ErrorBoundary } from '../errors/ErrorBoundary.tsx';
 import { parseRowValue, type ThemeChoice } from './draft-file.ts';
 import type { RenderReport } from './use-wizard.ts';
 
+/** What a library's modules are loaded for: the design system, every module the previews draw from, and its frame. */
+export interface LibraryContext {
+  /** The design system's name: the folder an installed package is imported from. */
+  readonly name: string;
+  /** Every module specifier the previews import from (`@scope/ui`): an installed package is bundled once for all of them. */
+  readonly modules: readonly string[];
+  /** The `frame.tsx` the wizard started, which replaces the provider. `version` changes when it is reloaded. */
+  readonly frame?: { readonly file: string; readonly version: number };
+}
+
+/** The `Frame` a `frame.tsx` exports. */
+export type FrameComponent = ComponentType<{
+  children?: ReactNode;
+  frameDocument: Document;
+  env: string;
+}>;
+
 /** How the preview gets a library's code and styles. */
 export interface LibraryLoader {
   /** The exports of a module specifier such as `orbit-ui/avatar`. */
-  readonly module: (link: LinkResponse, specifier: string) => Promise<Record<string, unknown>>;
+  readonly module: (
+    link: LinkResponse,
+    specifier: string,
+    context: LibraryContext,
+  ) => Promise<Record<string, unknown>>;
+  /** The `Frame` of the frame file the wizard started. */
+  readonly frame: (link: LinkResponse, context: LibraryContext) => Promise<FrameComponent>;
   /** The text of a CSS file specifier such as `orbit-ui/styles.css`. */
   readonly css: (link: LinkResponse, specifier: string) => Promise<string>;
 }
@@ -36,10 +59,50 @@ function fileOf(link: LinkResponse, specifier: string): string {
   return file;
 }
 
-/** Imports from the library's folder through the dev server. */
+interface Bundle {
+  readonly modules: Record<string, Record<string, unknown>>;
+  /** Why a module could not be loaded, by specifier. */
+  readonly failures: Record<string, string>;
+  readonly Frame?: FrameComponent;
+}
+
+const bundles = new Map<string, Promise<Bundle>>();
+
+/** The dev server's one bundle of an installed package's modules and the frame (`server/library-preview.ts`). */
+function loadBundle({ name, modules, frame }: LibraryContext): Promise<Bundle> {
+  const url = `/@library-preview/${name}/bundle.mjs?m=${encodeURIComponent([...modules].sort().join(','))}&f=${frame ? 1 : 0}&t=${frame?.version ?? 0}`;
+  const cached = bundles.get(url);
+  if (cached) return cached;
+  const loading = import(/* @vite-ignore */ url) as Promise<Bundle>;
+  bundles.set(url, loading);
+  // A failed load is not kept, so a fixed frame.tsx is tried again
+  loading.catch(() => bundles.delete(url));
+  return loading;
+}
+
+/**
+ * Imports from the library's folder through the dev server. An installed package goes through its bundle
+ * instead of `/@fs/`, which serves CommonJS dependencies unconverted.
+ */
 export const fsLoader: LibraryLoader = {
-  module: (link, specifier) =>
-    import(/* @vite-ignore */ `/@fs${fileOf(link, specifier)}`) as Promise<Record<string, unknown>>,
+  module: async (link, specifier, context) => {
+    if (link.npm) {
+      const { modules, failures } = await loadBundle(context);
+      const found = modules[specifier];
+      if (!found)
+        throw new Error(failures[specifier] ?? `${specifier} is not in the preview bundle.`);
+      return found;
+    }
+    return (await import(/* @vite-ignore */ `/@fs${fileOf(link, specifier)}`)) as Record<
+      string,
+      unknown
+    >;
+  },
+  frame: async (_link, context) => {
+    const { Frame } = await loadBundle(context);
+    if (!Frame) throw new Error('frame.tsx does not export a Frame component.');
+    return Frame;
+  },
   css: async (link, specifier) =>
     (
       (await import(/* @vite-ignore */ `/@fs${fileOf(link, specifier)}?inline`)) as {
@@ -56,6 +119,8 @@ export const LibraryLoaderProvider = LoaderContext.Provider;
 /** What every preview in the wizard shares: the library, the theme and where reports go. */
 export interface PreviewTheme {
   readonly link: LinkResponse;
+  /** The design system's name, every module the previews import from, and the frame: see {@link LibraryContext}. */
+  readonly library: LibraryContext;
   readonly theme: ThemeChoice;
   /** The module the chosen provider is imported from. */
   readonly providerModule: string | undefined;
@@ -75,11 +140,12 @@ function usePreviewTheme(): PreviewTheme {
   return value;
 }
 
-function useLibraryModule(link: LinkResponse, specifier: string | undefined) {
+function useLibraryModule(specifier: string | undefined) {
   const loader = useContext(LoaderContext);
+  const { link, library } = usePreviewTheme();
   return useQuery({
-    queryKey: ['library-module', link.folder, specifier],
-    queryFn: () => loader.module(link, specifier ?? ''),
+    queryKey: ['library-module', link.folder, specifier, library.modules, library.frame?.version],
+    queryFn: () => loader.module(link, specifier ?? '', library),
     enabled: specifier !== undefined,
     staleTime: Number.POSITIVE_INFINITY,
   });
@@ -117,7 +183,8 @@ export function PreviewFrame({
 }: {
   css: string;
   title: string;
-  children: ReactNode;
+  /** What to draw; a function gets the frame's document, which a `frame.tsx` needs for its styles. */
+  children: ReactNode | ((page: Document) => ReactNode);
 }) {
   const [page, setPage] = useState<Document | null>(null);
   const [height, setHeight] = useState(48);
@@ -151,7 +218,11 @@ export function PreviewFrame({
       />
       {page && [
         createPortal(<style>{css}</style>, page.head, 'css'),
-        createPortal(children, page.body, 'content'),
+        createPortal(
+          typeof children === 'function' ? children(page) : children,
+          page.body,
+          'content',
+        ),
       ]}
     </div>
   );
@@ -178,14 +249,46 @@ function Unavailable({ id, reason }: { id: string; reason: string }) {
   );
 }
 
-/** A frame with the library's CSS, inside its provider. Throws what failed to load, for a boundary above. */
+/** The `Frame` of the `frame.tsx` the wizard started, loaded again whenever it is reloaded. */
+function useFrameModule() {
+  const loader = useContext(LoaderContext);
+  const { link, library } = usePreviewTheme();
+  return useQuery({
+    queryKey: ['library-frame', link.folder, library.modules, library.frame?.version],
+    queryFn: () => loader.frame(link, library),
+    enabled: library.frame !== undefined,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
+/**
+ * A frame with the library's CSS, inside its provider, or inside the `Frame` of a `frame.tsx` when the wizard
+ * started one. Throws what failed to load, for a boundary above.
+ */
 function LibraryFrame({ title, children }: { title: string; children: ReactNode }) {
-  const { link, theme, providerModule } = usePreviewTheme();
+  const { link, library, theme, providerModule } = usePreviewTheme();
   const css = useLibraryCss(link, theme.css);
-  const providerExports = useLibraryModule(link, providerModule);
+  const providerExports = useLibraryModule(library.frame ? undefined : providerModule);
+  const frameModule = useFrameModule();
   if (css.error) throw css.error;
   if (providerExports.error) throw providerExports.error;
-  if (css.isPending || (providerModule !== undefined && providerExports.isPending)) {
+  if (frameModule.error) throw frameModule.error;
+  if (css.isPending || (library.frame && frameModule.isPending)) {
+    return <p className="text-xs text-muted-foreground">Loading…</p>;
+  }
+  if (frameModule.data) {
+    const Frame = frameModule.data;
+    return (
+      <PreviewFrame css={css.data ?? ''} title={title}>
+        {(page) => (
+          <Frame frameDocument={page} env="default">
+            {children}
+          </Frame>
+        )}
+      </PreviewFrame>
+    );
+  }
+  if (providerModule !== undefined && providerExports.isPending) {
     return <p className="text-xs text-muted-foreground">Loading…</p>;
   }
   const Provider = theme.provider
@@ -246,8 +349,7 @@ export function sampleProps(entry: InspectedExport): Record<string, unknown> {
 }
 
 function Drawn({ entry }: { entry: InspectedExport }) {
-  const { link } = usePreviewTheme();
-  const loaded = useLibraryModule(link, entry.module);
+  const loaded = useLibraryModule(entry.module);
   if (loaded.error) throw loaded.error;
   if (!loaded.data) return <p className="text-xs text-muted-foreground">Loading…</p>;
   const Component = (entry.kind === 'default' ? loaded.data.default : loaded.data[entry.name]) as
@@ -286,18 +388,20 @@ function Boxes() {
 function SpacingBoxes({
   entry,
   gap,
+  gapUnit,
   direction,
   mode,
   values,
 }: {
   entry: InspectedExport | undefined;
   gap: string;
+  /** Pixels in one unit of the gap prop. */
+  gapUnit: number;
   direction: string;
   mode: 'row' | 'column';
   values: { row: string; column: string };
 }) {
-  const { link } = usePreviewTheme();
-  const loaded = useLibraryModule(link, entry?.module);
+  const loaded = useLibraryModule(entry?.module);
   if (!entry) {
     return (
       <div style={{ display: 'flex', flexDirection: mode, gap: 12, alignItems: 'flex-start' }}>
@@ -311,7 +415,7 @@ function SpacingBoxes({
     | ComponentType<Record<string, unknown>>
     | undefined;
   if (!Layout) throw new Error(`${entry.name} is not exported at run time.`);
-  const props = { [gap]: 12, ...(direction ? { [direction]: values[mode] } : {}) };
+  const props = { [gap]: 12 / gapUnit, ...(direction ? { [direction]: values[mode] } : {}) };
   return (
     <Layout {...props}>
       <Boxes />

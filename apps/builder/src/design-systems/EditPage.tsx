@@ -1,3 +1,4 @@
+import { compareVersions } from '@screen-builder/adapter-generic/npm-versions';
 import {
   type ComponentChange,
   type DesignSystemFile,
@@ -13,11 +14,14 @@ import {
 import { type ReactNode, useState } from 'react';
 import type { DesignSystemDetail, DiffResponse, SaveResponse } from '../design-systems-api.ts';
 import {
+  useCancelNpm,
   useCloneGit,
   useDesignSystem,
   useDesignSystems,
   useDiffDesignSystem,
   useGitTags,
+  useInstallNpm,
+  useNpmVersions,
   useSaveDesignSystem,
 } from '../design-systems-queries.ts';
 import { ApiError } from '../screens-queries.ts';
@@ -435,6 +439,193 @@ function GitUpgrade({ detail }: { detail: DesignSystemDetail }) {
   );
 }
 
+/**
+ * Upgrading an npm source (ADR 34 decision 10): list the published versions with your own `.npmrc`, install
+ * the one you pick over the current one (exact, install scripts blocked, nothing too new for pnpm's minimum
+ * release age), show the upgrade report, and write the new file and catalog only when you accept. Cancelling
+ * puts the old version back, and `pnpm-lock.yaml` and the folder's `package.json` as they were.
+ */
+function NpmUpgrade({ detail }: { detail: DesignSystemDetail }) {
+  const { name, file } = detail;
+  const source = file.source.kind === 'npm' ? file.source : undefined;
+  const versions = useNpmVersions();
+  const install = useInstallNpm();
+  const diff = useDiffDesignSystem();
+  const save = useSaveDesignSystem();
+  const cancel = useCancelNpm();
+  const [picked, setPicked] = useState('');
+  if (!source) return null;
+
+  const newer = (versions.data?.versions ?? []).filter(
+    (entry) => compareVersions(entry.version, source.version) > 0,
+  );
+  const chosen = newer.find((entry) => entry.version === picked && !entry.tooNew);
+  const version = chosen?.version ?? newer.find((entry) => !entry.tooNew)?.version ?? '';
+  const busy =
+    versions.isPending || install.isPending || diff.isPending || save.isPending || cancel.isPending;
+  // An install that was not written or cancelled: the folder holds a version the saved file doesn't name
+  const waiting =
+    detail.installedVersion !== undefined && detail.installedVersion !== source.version;
+  const candidate: DesignSystemFile | undefined = install.data
+    ? { ...file, source: { ...source, version: install.data.npm.version } }
+    : waiting
+      ? { ...file, source: { ...source, version: detail.installedVersion ?? source.version } }
+      : undefined;
+
+  async function compare() {
+    save.reset();
+    diff.reset();
+    cancel.reset();
+    try {
+      const installed = await install.mutateAsync({
+        name,
+        package: source?.package ?? '',
+        version,
+      });
+      await diff.mutateAsync({
+        name,
+        file: {
+          ...file,
+          source: { kind: 'npm', package: source?.package ?? '', version: installed.npm.version },
+        },
+      });
+    } catch {
+      // Each mutation shows its own failure below
+    }
+  }
+
+  async function discard() {
+    try {
+      await cancel.mutateAsync({ name });
+      install.reset();
+      diff.reset();
+      save.reset();
+    } catch {
+      // shown below
+    }
+  }
+
+  const failure = versions.error ?? install.error ?? diff.error;
+  return (
+    <section aria-labelledby="npm-upgrade-heading" className="mt-6">
+      <h3 id="npm-upgrade-heading" className="text-[15px] font-semibold">
+        Upgrade to another version
+      </h3>
+      <p className="mt-0.5 mb-3 text-xs text-muted-foreground">
+        Lists the published versions with your own npm sign-in, installs the one you pick over the
+        current one, and shows what would change. The old version comes back if you cancel.
+      </p>
+      <Button
+        disabled={busy}
+        onClick={() => {
+          install.reset();
+          diff.reset();
+          save.reset();
+          versions.mutate({ package: source.package });
+        }}
+      >
+        {versions.isPending ? (
+          <IconLoader2 size={14} stroke={1.75} aria-hidden className="animate-spin" />
+        ) : (
+          <IconRefresh size={14} stroke={1.75} aria-hidden />
+        )}
+        {versions.isPending ? 'Checking…' : 'Check for newer versions'}
+      </Button>
+      {versions.data && newer.length === 0 && (
+        <p role="status" className="mt-3 text-[13px] text-muted-foreground">
+          No newer version: <Mono>{source.version}</Mono> is the newest
+          {versions.data.hiddenPrereleases > 0 ? ' release (pre-releases are not listed)' : ''}.
+        </p>
+      )}
+      {versions.data && newer.length > 0 && (
+        <div className="mt-3 flex items-center gap-2">
+          <label htmlFor="upgrade-version" className="text-[13px]">
+            Version
+          </label>
+          <select
+            id="upgrade-version"
+            className={`${fieldClasses} h-8 w-[28rem] font-mono text-xs`}
+            value={version}
+            onChange={(event) => setPicked(event.currentTarget.value)}
+          >
+            {newer.map((entry) => (
+              <option key={entry.version} value={entry.version} disabled={entry.tooNew}>
+                {entry.version}
+                {entry.tooNew
+                  ? `: published ${new Date(entry.published ?? '').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}, too new to install (minimum release age ${versions.data?.minimumReleaseAge})`
+                  : ''}
+              </option>
+            ))}
+          </select>
+          <Button disabled={busy || version === ''} onClick={() => void compare()}>
+            {install.isPending || diff.isPending ? 'Installing…' : 'Install and compare'}
+          </Button>
+        </div>
+      )}
+      {failure && (
+        <GitProblem error={failure}>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Nothing was changed: the installed version, the catalog and saved screens keep working.
+          </p>
+        </GitProblem>
+      )}
+      {install.data && install.data.ignoredBuilds.length > 0 && (
+        <p role="status" className="mt-3 text-xs text-muted-foreground">
+          Install scripts did not run for <Mono>{install.data.ignoredBuilds.join(', ')}</Mono>.
+          Screen Builder doesn't run them: approve one in pnpm-workspace.yaml if the library needs
+          it.
+        </p>
+      )}
+      {waiting && !diff.data && !save.data && (
+        <p role="status" className="mt-3 text-[13px]">
+          <Mono>
+            {source.package}@{detail.installedVersion}
+          </Mono>{' '}
+          is installed but not written yet. Compare it again, or cancel to go back to{' '}
+          <Mono>{source.version}</Mono>.
+        </p>
+      )}
+      {diff.data && candidate && !save.data && (
+        <>
+          <Report diff={diff.data} />
+          <div className="mt-3 flex items-center gap-3">
+            <Button
+              variant="highlight"
+              disabled={busy}
+              onClick={() => save.mutate({ name, file: candidate })}
+            >
+              {save.isPending ? 'Writing…' : 'Write new catalog'}
+            </Button>
+            <Button disabled={busy} onClick={() => void discard()}>
+              {cancel.isPending ? 'Cancelling…' : 'Cancel upgrade'}
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              Moves to{' '}
+              <Mono>{candidate.source.kind === 'npm' ? candidate.source.version : ''}</Mono>. The
+              old catalog <Mono>{diff.data.before}</Mono> stays in catalogs/.
+            </span>
+          </div>
+        </>
+      )}
+      {waiting && !diff.data && (
+        <div className="mt-3">
+          <Button disabled={busy} onClick={() => void discard()}>
+            {cancel.isPending ? 'Cancelling…' : 'Cancel upgrade'}
+          </Button>
+        </div>
+      )}
+      {cancel.data && (
+        <p role="status" className="mt-3 text-[13px] text-muted-foreground">
+          Upgrade cancelled: <Mono>{source.version}</Mono> is installed again.
+        </p>
+      )}
+      {cancel.error && <GitProblem error={cancel.error} />}
+      {save.error && <GitProblem error={save.error} />}
+      {save.data && <Written saved={save.data} />}
+    </section>
+  );
+}
+
 /** `/design-systems/<name>`: what a saved design system is, and how to refresh its catalog. */
 export function EditPage({ name }: { name: string }) {
   const detail = useDesignSystem(name);
@@ -472,6 +663,7 @@ export function EditPage({ name }: { name: string }) {
       <>
         <Facts detail={detail.data} />
         {detail.data.file.source.kind === 'git' && <GitUpgrade detail={detail.data} />}
+        {detail.data.file.source.kind === 'npm' && <NpmUpgrade detail={detail.data} />}
         <Refresh detail={detail.data} />
       </>
     );

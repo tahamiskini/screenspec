@@ -5,7 +5,7 @@ import { listCatalogIds, readCatalog } from '@screen-builder/screens-store';
 import type { StorybookResult } from '@screen-builder/storybook-source';
 import { agentDocsBlock, upsertBlock } from './agent-docs.ts';
 import { checkDesignSystem, formatChecks } from './check.ts';
-import { createAdapter, formatCreated } from './create-adapter.ts';
+import { createAdapter, createNpmAdapter, formatCreated } from './create-adapter.ts';
 import { runExtract, writeCatalog } from './extract.ts';
 import { fetchGitSources } from './fetch.ts';
 import { pathForDisplay, pathFrom } from './paths.ts';
@@ -28,10 +28,13 @@ const USAGE = `Usage:
   screen-builder fetch [--ds <name>]
     (clones the git sources of design-systems/ at the commit design-system.json records, into
      .screen-builder/sources/, which git ignores: run it after a fresh checkout. Git signs in with your
-     own credential helper or SSH agent; a tag that moved is refused)
+     own credential helper or SSH agent; a tag that moved is refused. An npm source has nothing to fetch:
+     pnpm install installs it, and fetch only says when that is still to do)
   screen-builder create-adapter <name> --folder <library folder> [--catalogs catalogs]
-    (writes design-systems/<name>/ for a library on disk, with every component it exports and a
-     TODO.md of the open decisions; runs no install. An npm source comes in a later version)
+  screen-builder create-adapter <name> --package <npm package> [--version <exact version>] [--catalogs catalogs]
+    (writes design-systems/<name>/ with every component the library exports and a TODO.md of the open
+     decisions. --folder reads a library on disk and installs nothing. --package installs it with pnpm and
+     your own .npmrc: an exact version old enough for pnpm's minimum release age, install scripts blocked)
   screen-builder export <screen> --format markdown|tsx|json [--screens screens] [--catalogs catalogs] [--out <file>]
   screen-builder validate <screen> [--screens screens] [--catalogs catalogs]
   screen-builder schema --catalog <name@version> [--catalogs catalogs] [--out <file>]
@@ -303,7 +306,7 @@ async function fetchCommand(args: string[]): Promise<number> {
   );
   if (!fetched.ok) return fail(fetched.error);
   if (fetched.value.length === 0) {
-    console.log('No design system in design-systems/ has a git source: nothing to fetch.');
+    console.log('No design system in design-systems/ has a git or npm source: nothing to fetch.');
     return 0;
   }
   for (const outcome of fetched.value) {
@@ -312,16 +315,27 @@ async function fetchCommand(args: string[]): Promise<number> {
   return fetched.value.some((outcome) => outcome.status === 'failed') ? 1 : 0;
 }
 
-function createAdapterCommand(args: string[]): number {
+async function createAdapterCommand(args: string[]): Promise<number> {
   const parsed = parse(args, {
     folder: { type: 'string' },
     package: { type: 'string' },
+    version: { type: 'string' },
     catalogs: { type: 'string', default: 'catalogs' },
   });
   const [name] = parsed?.positionals ?? [];
   if (!parsed || !name || parsed.positionals.length > 1) return fail(USAGE, 2);
   if (parsed.values.package !== undefined) {
-    return fail('npm sources come in a later version. Use --folder <library folder>.', 2);
+    if (parsed.values.folder !== undefined) return fail('Use --folder or --package, not both.', 2);
+    const created = await createNpmAdapter({
+      root: REPO_ROOT,
+      catalogsDir: path.resolve(String(parsed.values.catalogs)),
+      name,
+      package: String(parsed.values.package),
+      ...(parsed.values.version ? { version: String(parsed.values.version) } : {}),
+    });
+    if (!created.ok) return fail(created.error);
+    console.log(formatCreated(name, created.value, process.cwd()).join('\n'));
+    return 0;
   }
   if (!parsed.values.folder) return fail(USAGE, 2);
   const created = createAdapter({

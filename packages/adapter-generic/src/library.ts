@@ -147,7 +147,13 @@ export function catalogSource(file: DesignSystemFile): string {
 
 /** The installed version of an npm source, read from `<dir>/node_modules/<package>/package.json`. */
 export function installedVersion(dir: string, packageName: string): string {
-  const { version } = readPackageJson(path.join(dir, 'node_modules', packageName));
+  const folder = path.join(dir, 'node_modules', packageName);
+  if (!existsSync(path.join(folder, 'package.json'))) {
+    throw new Error(
+      `${packageName} is not installed in design-systems/${path.basename(path.resolve(dir))}/node_modules: run \`pnpm install\`.`,
+    );
+  }
+  const { version } = readPackageJson(folder);
   if (!version) throw new Error(`The installed ${packageName} has no "version".`);
   return version;
 }

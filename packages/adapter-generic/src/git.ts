@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync } 
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { err, ok, type Result } from '@screen-builder/catalog';
-import { checkGitRef, checkGitUrl, scrubSecrets } from './git-url.ts';
+import { checkGitRef, checkGitUrl, scrubOutputLines, scrubSecrets } from './git-url.ts';
 
 /** Why a git command failed, in the terms a person can act on. */
 export type GitFailureReason =
@@ -411,12 +411,7 @@ function pnpmInstall(dir: string, timeout: number): Promise<CloneInstall> {
       ],
       { cwd: dir, timeout, maxBuffer: 16 * 1024 * 1024, env: process.env },
       (error, stdout, stderr) => {
-        const lines = scrubSecrets(`${stdout}\n${stderr}`)
-          .split(/\r?\n/)
-          .map((line) => line.trimEnd())
-          .filter((line) => line !== '' && !/_auth|_password/i.test(line))
-          .slice(-60);
-        resolve({ ok: !error, lines });
+        resolve({ ok: !error, lines: scrubOutputLines(`${stdout}\n${stderr}`) });
       },
     );
   });

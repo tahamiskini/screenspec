@@ -48,6 +48,22 @@ export type GitErrorCode =
   | 'git_missing'
   | 'git_other';
 
+/**
+ * Why an npm operation failed (ADR 34 decision 8), as the `code` of a 422 from the npm routes: the package
+ * name or version is not usable, the package wasn't found (or isn't visible to the user), the registry
+ * refused the login, it couldn't be reached, the version is younger than pnpm's minimum release age or
+ * doesn't exist, pnpm isn't installed, or something else.
+ */
+export type NpmErrorCode =
+  | 'npm_invalid'
+  | 'npm_not_found'
+  | 'npm_unauthorized'
+  | 'npm_network'
+  | 'npm_too_new'
+  | 'npm_unknown_version'
+  | 'npm_pnpm_missing'
+  | 'npm_other';
+
 /** The body of every error response. */
 export interface DesignSystemsError {
   readonly code:
@@ -62,6 +78,7 @@ export interface DesignSystemsError {
     | 'install_failed'
     | 'extract_failed'
     | GitErrorCode
+    | NpmErrorCode
     | 'forbidden'
     | 'method_not_allowed';
   readonly message: string;
@@ -134,6 +151,111 @@ export interface LinkResponse {
   readonly hasStorybook: boolean;
   /** For a git clone: what `source` of `design-system.json` records (`GitSource`). */
   readonly git?: { readonly url: string; readonly ref: string; readonly commit: string };
+  /** For an installed npm package: what `source` of `design-system.json` records (`NpmSource`). */
+  readonly npm?: { readonly package: string; readonly version: string };
+}
+
+/**
+ * `POST /api/design-systems/npm/versions`: the published versions of a package, newest first, from
+ * `pnpm view` with the user's own `.npmrc` (scoped registries and logins work as in their apps). Writes nothing.
+ * A failure is a 422 whose `code` is an {@link NpmErrorCode}.
+ */
+export interface NpmVersionsRequest {
+  readonly package: string;
+  /** Include pre-releases (`2.0.0-next.0`). Default false. */
+  readonly prereleases?: boolean;
+}
+
+export interface NpmVersionInfo {
+  readonly version: string;
+  /** When it was published (ISO 8601). */
+  readonly published?: string;
+  /** Younger than pnpm's minimum release age: the install route refuses it. */
+  readonly tooNew: boolean;
+  readonly prerelease: boolean;
+  /** The version the `latest` tag points at. */
+  readonly latest: boolean;
+}
+
+export interface NpmVersionsResponse {
+  readonly package: string;
+  /** Newest first, by version number. */
+  readonly versions: readonly NpmVersionInfo[];
+  readonly latest?: string;
+  /** Pre-releases not listed, since they weren't asked for. */
+  readonly hiddenPrereleases: number;
+  /** pnpm's minimum release age here, in minutes (its default is one day), and as people say it. */
+  readonly minimumReleaseAgeMinutes: number;
+  readonly minimumReleaseAge: string;
+}
+
+/**
+ * `POST /api/design-systems/npm/install`: installs `package@version` into the draft `design-systems/<name>/`
+ * (`pnpm add`, exact version, install scripts blocked, the user's `.npmrc`) and answers as `link` does for a
+ * folder, so the rest of the wizard is unchanged. For a saved npm design system the same call upgrades it in
+ * place (`upgrade`): the saved file is untouched until the new one is saved, and `cancel` puts the old
+ * version back. A version younger than the minimum release age is refused (`npm_too_new`). A failed install
+ * removes the draft and restores `pnpm-lock.yaml` and `pnpm-workspace.yaml`; the error carries what pnpm
+ * printed, scrubbed, as `install`.
+ */
+export interface NpmInstallRequest {
+  readonly name: string;
+  readonly package: string;
+  /** One exact version, e.g. `9.6.0`. */
+  readonly version: string;
+  /**
+   * Packages to install with it, by name: peer dependencies (pnpm leaves optional ones out, and a library can draw
+   * nothing without one) or any package a `frame.tsx` imports. Each is pinned to the newest
+   * stable version, in the package's range for a peer, that is old enough for the minimum release age.
+   */
+  readonly alsoInstall?: readonly string[];
+}
+
+/** A peer dependency of the installed package, and what pnpm 11 installed for it. */
+export interface NpmPeerInfo {
+  readonly name: string;
+  readonly range: string;
+  readonly optional: boolean;
+  readonly installed?: string;
+}
+
+export interface NpmInstallResponse extends LinkResponse {
+  readonly npm: { readonly package: string; readonly version: string };
+  /** What pnpm printed, with anything that could hold credentials removed. */
+  readonly install: InstallOutput;
+  /** Packages that asked to run an install script. Screen Builder doesn't run them; approve one in `pnpm-workspace.yaml`. */
+  readonly ignoredBuilds: readonly string[];
+  readonly peers: readonly NpmPeerInfo[];
+  /** The packages `design-systems/<name>/package.json` depends on, which its `frame.tsx` can import. */
+  readonly dependencies: readonly string[];
+  /** True when this replaced the installed version of a saved design system, which `cancel` restores. */
+  readonly upgrade: boolean;
+  readonly previousVersion?: string;
+}
+
+/**
+ * `POST /api/design-systems/npm/cancel`: throws an unsaved install away: a draft folder is deleted, an
+ * upgrade's old version is linked again, and `pnpm-lock.yaml` and `pnpm-workspace.yaml` are as they were.
+ * Does nothing (`nothing`) for a saved design system with no install waiting.
+ */
+export interface NpmCancelRequest {
+  readonly name: string;
+}
+
+export interface NpmCancelResponse {
+  readonly cancelled: 'draft' | 'upgrade' | 'nothing';
+}
+
+/** `POST /api/design-systems/<name>/frame { text }`: starts the folder's `frame.tsx`; an existing one is kept. */
+export interface StartFrameRequest {
+  readonly text: string;
+}
+
+export interface StartFrameResponse {
+  /** The file, as an absolute path: the wizard's preview imports it through the dev server. */
+  readonly file: string;
+  /** False when a `frame.tsx` was already there and was left as it was. */
+  readonly created: boolean;
 }
 
 /** `POST /api/design-systems/git/tags`: the tags of a repository, newest first, from `git ls-remote`. Writes nothing. */

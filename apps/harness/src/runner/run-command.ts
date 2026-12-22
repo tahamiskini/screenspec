@@ -7,7 +7,7 @@ import { loadScreens } from './load-screens.ts';
 import { REPO_ROOT } from './paths.ts';
 import { writeReport } from './report-command.ts';
 import { executeRun } from './run-one.ts';
-import { builderIsReachable, takeScreenshots, unreachableMessage } from './screenshot.ts';
+import { takeScreenshots } from './screenshot.ts';
 
 /**
  * `pnpm harness run`. Returns the process exit code. A real run first prints its plan and stops unless
@@ -33,11 +33,7 @@ export async function runCommand(options: RunOptions): Promise<number> {
   );
 
   if (!options.fakeAgent && options.conditions.includes('baseline')) {
-    if (!(await builderIsReachable(options.builderUrl))) {
-      console.error(unreachableMessage(options.builderUrl));
-      return 1;
-    }
-    await takeScreenshots(options.builderUrl, options.screens, path.join(out, 'screenshots'));
+    await takeScreenshots(screens.values(), path.join(out, 'screenshots'));
   }
 
   const mcpScreens = await mkdtemp(path.join(os.tmpdir(), 'harness-screens-'));

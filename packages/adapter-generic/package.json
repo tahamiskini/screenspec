@@ -13,6 +13,8 @@
     "./write": "./src/write.ts",
     "./git": "./src/git.ts",
     "./git-url": "./src/git-url.ts",
+    "./npm": "./src/npm.ts",
+    "./npm-versions": "./src/npm-versions.ts",
     "./git-server": "./src/testing/git-server.ts",
     "./css-inline": "./src/css-inline.d.ts"
   },

@@ -1,0 +1,109 @@
+{
+  "designSystem": {
+    "name": "mui",
+    "version": "9.6.0"
+  },
+  "layout": "single-column",
+  "name": "MUI login",
+  "regions": {
+    "header": [],
+    "main": [
+      {
+        "component": "Card",
+        "id": "n1",
+        "slots": {
+          "children": [
+            {
+              "component": "CardHeader",
+              "id": "n2",
+              "slots": {
+                "subheader": [
+                  "Sign in to your account"
+                ],
+                "title": [
+                  "Welcome back"
+                ]
+              }
+            },
+            {
+              "component": "CardContent",
+              "id": "n3",
+              "slots": {
+                "children": [
+                  {
+                    "component": "@stack",
+                    "id": "n5",
+                    "props": {
+                      "align": "stretch",
+                      "direction": "column",
+                      "gap": "md",
+                      "justify": "start"
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "component": "TextField",
+                          "id": "n6",
+                          "props": {
+                            "type": "email"
+                          },
+                          "slots": {
+                            "label": [
+                              "Email"
+                            ]
+                          }
+                        },
+                        {
+                          "component": "TextField",
+                          "id": "n7",
+                          "props": {
+                            "type": "password"
+                          },
+                          "slots": {
+                            "label": [
+                              "Password"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "component": "CardActions",
+              "id": "n4",
+              "slots": {
+                "children": [
+                  {
+                    "component": "Button",
+                    "id": "n8",
+                    "props": {
+                      "variant": "contained"
+                    },
+                    "slots": {
+                      "children": [
+                        "Sign in"
+                      ]
+                    }
+                  },
+                  {
+                    "component": "Button",
+                    "id": "n9",
+                    "slots": {
+                      "children": [
+                        "Forgot password?"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "specVersion": 1
+}

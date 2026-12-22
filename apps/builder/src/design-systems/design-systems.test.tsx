@@ -141,6 +141,7 @@ function ThemeProvider({ children }: { children?: ReactNode }) {
 
 const loader: LibraryLoader = {
   module: async () => ({ default: Avatar, Button, Card, ThemeProvider }),
+  frame: async () => ThemeProvider as never,
   css: async () => '',
 };
 
@@ -194,6 +195,28 @@ function renderPage(page: ReactNode) {
   );
   return userEvent.setup();
 }
+
+describe('the design systems list of an npm source', () => {
+  it('shows npm: package@version', async () => {
+    stubApi({
+      'GET /': [
+        {
+          name: 'acme',
+          builtIn: false,
+          source: { kind: 'npm', package: '@acme/ui', version: '1.1.0' },
+          catalogVersion: '1.1.0',
+          installedVersion: '1.1.0',
+          components: 4,
+          changed: false,
+          status: 'current',
+        },
+      ],
+    });
+    renderPage(<DesignSystemsPage />);
+    expect(await screen.findByText('npm: @acme/ui@1.1.0')).toBeTruthy();
+    expect(screen.getByText('npm · 1.1.0')).toBeTruthy();
+  });
+});
 
 describe('the design systems list', () => {
   const summaries: DesignSystemSummary[] = [
@@ -311,7 +334,7 @@ describe('the wizard', () => {
     await user.clear(screen.getByLabelText('Design system name'));
     await user.type(screen.getByLabelText('Design system name'), 'kite2');
     await user.type(screen.getByLabelText('Library folder'), 'fixtures/kite-ui');
-    expect(screen.getByRole('radio', { name: /npm package/ })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('radio', { name: /npm package/ })).toHaveProperty('disabled', false);
     await next();
     await screen.findByRole('heading', { name: 'Theme and styles' });
     expect(calls.map((call) => call.path)).toEqual(['/link', '/inspect']);
@@ -331,6 +354,10 @@ describe('the wizard', () => {
         screen.getAllByText('renders').every((badge) => badge.closest('[data-met="true"]')),
       ).toBe(true),
     );
+    await user.click(screen.getByRole('button', { name: 'Select none' }));
+    expect(screen.getByText('0 of 3 selected')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Select all that render' }));
+    expect(screen.getByText('3 of 3 selected')).toBeTruthy();
     await next();
 
     // 4 Props: switch the variant off and confirm the part
@@ -584,6 +611,373 @@ describe('the edit page of a git source', () => {
     expect(alert.textContent).toContain('The host refused your credentials');
     expect(alert.textContent).toContain('keep working');
     expect(screen.queryByRole('button', { name: 'Clone and compare' })).toBeNull();
+    expect(calls.some((call) => call.method === 'PUT')).toBe(false);
+  });
+});
+
+describe('the wizard with an npm package', () => {
+  const PUBLISHED_OLD = '2026-11-01T00:00:00.000Z';
+  const VERSIONS = {
+    package: '@acme/ui',
+    latest: '1.2.0',
+    hiddenPrereleases: 1,
+    minimumReleaseAgeMinutes: 1440,
+    minimumReleaseAge: '1 day',
+    versions: [
+      {
+        version: '1.2.0',
+        published: '2026-12-17T09:00:00.000Z',
+        tooNew: true,
+        prerelease: false,
+        latest: true,
+      },
+      {
+        version: '1.1.0',
+        published: PUBLISHED_OLD,
+        tooNew: false,
+        prerelease: false,
+        latest: false,
+      },
+    ],
+  };
+  const INSTALLED = {
+    ...LINK,
+    packageName: '@acme/ui',
+    version: '1.1.0',
+    catalogVersion: '1.1.0',
+    folder: '/repo/node_modules/.pnpm/@acme+ui@1.1.0/node_modules/@acme/ui',
+    sourcePath: 'node_modules/@acme/ui',
+    npm: { package: '@acme/ui', version: '1.1.0' },
+    install: { ok: true, lines: ['+ @acme/ui 1.1.0'] },
+    ignoredBuilds: ['core-js'],
+    dependencies: ['@acme/ui'],
+    peers: [
+      { name: 'react', range: '^19.0.0', optional: false, installed: '19.3.1' },
+      { name: 'react-dom', range: '^19.0.0', optional: false },
+    ],
+    upgrade: false,
+  };
+
+  async function fillNpm(user: ReturnType<typeof renderPage>) {
+    await user.click(screen.getByRole('radio', { name: /npm package/ }));
+    await user.type(screen.getByLabelText('Design system name'), 'acme');
+    await user.type(screen.getByLabelText('Package name'), '@acme/ui');
+    await user.click(screen.getByRole('button', { name: 'List versions' }));
+  }
+
+  it('installs a peer pnpm left out, and another package by name, with a second install', async () => {
+    const withPeer = {
+      ...INSTALLED,
+      ignoredBuilds: [],
+      peers: [{ name: '@emotion/react', range: '^11.5.0', optional: true }],
+    };
+    const calls = stubApi({
+      'POST /npm/versions': VERSIONS,
+      'POST /npm/install': withPeer,
+      'POST /inspect': INSPECTION,
+    });
+    const user = renderPage(<WizardPage />);
+    await fillNpm(user);
+    await user.selectOptions(await screen.findByLabelText('Version to install'), '1.1.0');
+    await user.click(screen.getByRole('button', { name: 'Install and read' }));
+    await screen.findByText('What we found');
+
+    const more = screen.getByRole('button', { name: 'Install these too and read again' });
+    expect((more as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole('checkbox', { name: /@emotion\/react/ }));
+    // Suggested with the peer: a frame.tsx needs it to style the canvas
+    await user.click(screen.getByRole('checkbox', { name: /@emotion\/cache/ }));
+    await user.type(screen.getByLabelText('Other packages to install'), '@emotion/styled');
+    await user.click(more);
+    await waitFor(() =>
+      expect(calls.filter((call) => call.path === '/npm/install')).toHaveLength(2),
+    );
+    const installs = calls.filter((call) => call.path === '/npm/install');
+    expect(installs.map((call) => call.body)).toEqual([
+      { name: 'acme', package: '@acme/ui', version: '1.1.0' },
+      {
+        name: 'acme',
+        package: '@acme/ui',
+        version: '1.1.0',
+        alsoInstall: ['@emotion/react', '@emotion/cache', '@emotion/styled'],
+      },
+    ]);
+  });
+
+  it('lists versions with the too-new one disabled, installs the one picked, and builds an npm source', async () => {
+    const calls = stubApi({
+      'POST /npm/versions': VERSIONS,
+      'POST /npm/install': INSTALLED,
+      'POST /inspect': INSPECTION,
+      'POST /npm/cancel': { cancelled: 'draft' },
+      'POST /check': { results: [], failed: false },
+    });
+    const user = renderPage(<WizardPage />);
+    await fillNpm(user);
+
+    const version = await screen.findByLabelText('Version to install');
+    const options = within(version).getAllByRole('option') as HTMLOptionElement[];
+    expect(options.map((option) => [option.value, option.disabled])).toEqual([
+      ['', false],
+      ['1.2.0', true],
+      ['1.1.0', false],
+    ]);
+    expect(options[1]?.textContent).toMatch(
+      /published .*2026.*, too new to install \(minimum release age 1 day\)/,
+    );
+    expect((screen.getByRole('button', { name: 'Next' }) as HTMLButtonElement).disabled).toBe(true);
+
+    await user.selectOptions(version, '1.1.0');
+    await user.click(screen.getByRole('button', { name: 'Install and read' }));
+    await screen.findByText('What we found');
+    expect(calls.map((call) => call.path)).toEqual(['/npm/versions', '/npm/install', '/inspect']);
+    expect(calls[1]?.body).toEqual({ name: 'acme', package: '@acme/ui', version: '1.1.0' });
+    expect(calls[2]?.body).toEqual({ name: 'acme', path: INSTALLED.folder });
+
+    // Blocked install scripts and peers are shown, with what to do
+    const notice = screen.getByText(/Screen Builder doesn't run install scripts/).parentElement;
+    expect(notice?.textContent).toContain('approve it in pnpm-workspace.yaml');
+    expect(notice?.textContent).toContain('core-js');
+    expect(screen.getByText(/react-dom \^19.0.0 \(not installed\)/)).toBeTruthy();
+
+    for (let step = 0; step < 5; step++) {
+      await user.click(screen.getByRole('button', { name: 'Next' }));
+    }
+    await screen.findByRole('heading', { name: 'Check and save' });
+    await waitFor(() => expect(calls.some((call) => call.path === '/check')).toBe(true));
+    const checked = calls.find((call) => call.path === '/check')?.body as {
+      file: { source: unknown };
+    };
+    expect(checked.file.source).toEqual({ kind: 'npm', package: '@acme/ui', version: '1.1.0' });
+  });
+
+  it('deletes the draft when the wizard is left', async () => {
+    const calls = stubApi({
+      'POST /npm/versions': VERSIONS,
+      'POST /npm/install': INSTALLED,
+      'POST /inspect': INSPECTION,
+      'POST /npm/cancel': { cancelled: 'draft' },
+    });
+    const user = renderPage(<WizardPage />);
+    await fillNpm(user);
+    await user.selectOptions(await screen.findByLabelText('Version to install'), '1.1.0');
+    await user.click(screen.getByRole('button', { name: 'Install and read' }));
+    await screen.findByText('What we found');
+    cleanup();
+    await waitFor(() => expect(calls.some((call) => call.path === '/npm/cancel')).toBe(true));
+    expect(calls.find((call) => call.path === '/npm/cancel')?.body).toEqual({ name: 'acme' });
+  });
+
+  it.each([
+    ['npm_not_found', 'Package not found', 'The package was not found'],
+    [
+      'npm_unauthorized',
+      'The registry refused you',
+      'log in with `npm login --registry https://npm.acme.example`',
+    ],
+    ['npm_network', 'The registry could not be reached', 'Could not reach the registry'],
+  ])('shows why listing versions failed: %s', async (code, title, message) => {
+    stubApi({ 'POST /npm/versions': failing(422, { code, message }) });
+    const user = renderPage(<WizardPage />);
+    await fillNpm(user);
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain(title);
+    expect(alert.textContent).toContain(message);
+    expect(screen.queryByLabelText('Version to install')).toBeNull();
+  });
+
+  it('shows why the install failed with what pnpm printed, and stays on the first step', async () => {
+    stubApi({
+      'POST /npm/versions': VERSIONS,
+      'POST /npm/install': failing(422, {
+        code: 'npm_unauthorized',
+        message:
+          'The registry refused: log in with `npm login --registry https://npm.acme.example`.',
+        install: {
+          ok: false,
+          lines: ['[ERR_PNPM_FETCH_401] GET https://npm.acme.example/x: Unauthorized - 401'],
+        },
+      }),
+    });
+    const user = renderPage(<WizardPage />);
+    await fillNpm(user);
+    await user.selectOptions(await screen.findByLabelText('Version to install'), '1.1.0');
+    await user.click(screen.getByRole('button', { name: 'Install and read' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('The registry refused you');
+    expect(screen.getByText(/ERR_PNPM_FETCH_401/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Find your library' })).toBeTruthy();
+  });
+
+  it('does not list versions for a name that is not a package name', async () => {
+    const calls = stubApi({});
+    const user = renderPage(<WizardPage />);
+    await user.click(screen.getByRole('radio', { name: /npm package/ }));
+    await user.type(screen.getByLabelText('Package name'), '--registry=x');
+    expect(
+      (screen.getByRole('button', { name: 'List versions' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(screen.getByText(/is not an npm package name/)).toBeTruthy();
+    expect(calls).toEqual([]);
+  });
+});
+
+describe('the edit page of an npm source', () => {
+  const detail = {
+    name: 'acme',
+    file: {
+      source: { kind: 'npm', package: '@acme/ui', version: '1.0.0' },
+      components: [{}, {}],
+    },
+    packageName: '@acme/ui',
+    hasFrame: false,
+    hasAdapter: false,
+    installedVersion: '1.0.0',
+    catalogVersion: '1.0.0',
+    status: 'current',
+  } as unknown as DesignSystemDetail;
+  const versions = {
+    package: '@acme/ui',
+    latest: '1.2.0',
+    hiddenPrereleases: 0,
+    minimumReleaseAgeMinutes: 1440,
+    minimumReleaseAge: '1 day',
+    versions: [
+      {
+        version: '1.2.0',
+        published: '2026-12-17T09:00:00.000Z',
+        tooNew: true,
+        prerelease: false,
+        latest: true,
+      },
+      {
+        version: '1.1.0',
+        published: '2026-12-01T00:00:00.000Z',
+        tooNew: false,
+        prerelease: false,
+        latest: false,
+      },
+      {
+        version: '1.0.0',
+        published: '2026-11-01T00:00:00.000Z',
+        tooNew: false,
+        prerelease: false,
+        latest: false,
+      },
+    ],
+  };
+  const installed = {
+    ...LINK,
+    packageName: '@acme/ui',
+    version: '1.1.0',
+    npm: { package: '@acme/ui', version: '1.1.0' },
+    install: { ok: true, lines: [] },
+    ignoredBuilds: [],
+    peers: [],
+    upgrade: true,
+    previousVersion: '1.0.0',
+  };
+  const next = { ...detail.file, source: { kind: 'npm', package: '@acme/ui', version: '1.1.0' } };
+  const diff = {
+    before: 'acme@1.0.0',
+    after: 'acme@1.1.0',
+    report: {
+      diff: { from: 'a', to: 'b', added: [], removed: [], changed: [] },
+      unaffected: [],
+      broken: [],
+      skipped: [],
+    },
+    lines: [],
+  } as unknown as DiffResponse;
+
+  it('shows the source as npm: package and version', async () => {
+    stubApi({ 'GET /': [], 'GET /acme': detail });
+    renderPage(<EditPage name="acme" />);
+    const about = await screen.findByLabelText('About this design system');
+    expect(within(about).getAllByText('@acme/ui')).toHaveLength(2);
+    expect(within(about).getAllByText('1.0.0').length).toBeGreaterThan(0);
+  });
+
+  it('offers only newer versions that are old enough, installs the pick, shows the report, and writes only when accepted', async () => {
+    const calls = stubApi({
+      'GET /': [],
+      'GET /acme': detail,
+      'POST /npm/versions': versions,
+      'POST /npm/install': installed,
+      'POST /acme/diff': diff,
+      'PUT /acme': { ...SAVED, catalogId: 'acme@1.1.0' },
+    });
+    const user = renderPage(<EditPage name="acme" />);
+    await user.click(await screen.findByRole('button', { name: 'Check for newer versions' }));
+    const select = await screen.findByLabelText('Version');
+    const options = within(select).getAllByRole('option') as HTMLOptionElement[];
+    expect(options.map((option) => [option.value, option.disabled])).toEqual([
+      ['1.2.0', true],
+      ['1.1.0', false],
+    ]);
+    // The newest version that is old enough is already chosen
+    expect((select as HTMLSelectElement).value).toBe('1.1.0');
+    await user.click(screen.getByRole('button', { name: 'Install and compare' }));
+    await screen.findByText(/Writing the catalog again changes/);
+    expect(calls.find((call) => call.path === '/npm/install')?.body).toEqual({
+      name: 'acme',
+      package: '@acme/ui',
+      version: '1.1.0',
+    });
+    expect(calls.find((call) => call.path === '/acme/diff')?.body).toEqual({ file: next });
+    expect(calls.find((call) => call.method === 'PUT')).toBeUndefined();
+
+    await user.click(screen.getByRole('button', { name: 'Write new catalog' }));
+    await screen.findByText(/Restart the MCP server/);
+    expect(calls.find((call) => call.method === 'PUT')?.body).toEqual({ file: next });
+  });
+
+  it('cancels an upgrade that was installed but not written', async () => {
+    const calls = stubApi({
+      'GET /': [],
+      'GET /acme': detail,
+      'POST /npm/versions': versions,
+      'POST /npm/install': installed,
+      'POST /acme/diff': diff,
+      'POST /npm/cancel': { cancelled: 'upgrade' },
+    });
+    const user = renderPage(<EditPage name="acme" />);
+    await user.click(await screen.findByRole('button', { name: 'Check for newer versions' }));
+    await user.click(await screen.findByRole('button', { name: 'Install and compare' }));
+    await screen.findByText(/Writing the catalog again changes/);
+    await user.click(screen.getByRole('button', { name: 'Cancel upgrade' }));
+    await screen.findByText(/Upgrade cancelled/);
+    expect(calls.find((call) => call.path === '/npm/cancel')?.body).toEqual({ name: 'acme' });
+    expect(screen.queryByRole('button', { name: 'Write new catalog' })).toBeNull();
+    expect(calls.some((call) => call.method === 'PUT')).toBe(false);
+  });
+
+  it('offers to cancel an upgrade that is installed but not written when the page opens', async () => {
+    stubApi({
+      'GET /': [],
+      'GET /acme': { ...detail, installedVersion: '1.1.0', status: 'changed' },
+    });
+    renderPage(<EditPage name="acme" />);
+    expect(await screen.findByText(/is installed but not written yet/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cancel upgrade' })).toBeTruthy();
+  });
+
+  it('says nothing was changed when the registry refuses', async () => {
+    const calls = stubApi({
+      'GET /': [],
+      'GET /acme': detail,
+      'POST /npm/versions': failing(422, {
+        code: 'npm_unauthorized',
+        message:
+          'The registry refused: log in with `npm login --registry https://npm.acme.example`.',
+      }),
+    });
+    const user = renderPage(<EditPage name="acme" />);
+    await user.click(await screen.findByRole('button', { name: 'Check for newer versions' }));
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('The registry refused you');
+    expect(alert.textContent).toContain('keep working');
+    expect(screen.queryByRole('button', { name: 'Install and compare' })).toBeNull();
     expect(calls.some((call) => call.method === 'PUT')).toBe(false);
   });
 });

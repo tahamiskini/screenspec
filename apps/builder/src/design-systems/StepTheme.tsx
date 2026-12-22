@@ -1,35 +1,94 @@
 import { IconCheck, IconPlus, IconTrash } from '@tabler/icons-react';
 import { type Dispatch, useState } from 'react';
+import { useStartFrame } from '../design-systems-queries.ts';
 import { Badge } from '../ui/badge.tsx';
 import { Button } from '../ui/button.tsx';
 import { Checkbox, Radio } from '../ui/checkbox.tsx';
 import { Input } from '../ui/input.tsx';
-import { exportKey, FRAME_TEMPLATE } from './draft-file.ts';
+import { exportKey, frameTemplate } from './draft-file.ts';
 import { ComponentPreview } from './preview.tsx';
 import type { RenderReport, WizardAction, WizardState } from './use-wizard.ts';
 import { Card, Code, SectionHead, StepHeading } from './wizard-parts.tsx';
 
-function FrameTemplate({ name }: { name: string }) {
+function FrameTemplate({
+  state,
+  dispatch,
+}: {
+  state: WizardState;
+  dispatch: Dispatch<WizardAction>;
+}) {
   const [copied, setCopied] = useState(false);
+  const start = useStartFrame();
+  const inspection = state.found?.inspection;
+  if (!inspection) return null;
+  const link = state.found?.link;
+  const text = frameTemplate(inspection, link && 'dependencies' in link ? link.dependencies : []);
+  // An npm install leaves a draft folder; any other source has none until the last step
+  const canWrite = state.found?.link.npm !== undefined;
+  const written = state.frameFile !== undefined;
   return (
     <div className="mt-3">
-      <p className="mb-2 text-xs text-muted-foreground">
-        Saving does not write a <Code>frame.tsx</Code>. After saving, create{' '}
-        <Code>design-systems/{name}/frame.tsx</Code> with this text and fill it in; it replaces the
-        provider fields while it exists.
-      </p>
+      {canWrite ? (
+        <p className="mb-2 text-xs text-muted-foreground">
+          {written ? (
+            <>
+              Written to <Code>design-systems/{state.name}/frame.tsx</Code>. Edit it in your editor,
+              then reload it here: the samples are drawn inside its <Code>Frame</Code>. It replaces
+              the provider fields while it exists, and saving never rewrites it.
+            </>
+          ) : (
+            <>
+              The draft folder <Code>design-systems/{state.name}/</Code> exists, so the wizard can
+              start <Code>frame.tsx</Code> there from this template. It replaces the provider fields
+              while it exists, and saving never rewrites it.
+            </>
+          )}
+        </p>
+      ) : (
+        <p className="mb-2 text-xs text-muted-foreground">
+          Saving does not write a <Code>frame.tsx</Code>. After saving, create{' '}
+          <Code>design-systems/{state.name}/frame.tsx</Code> with this text and fill it in; it
+          replaces the provider fields while it exists.
+        </p>
+      )}
       <pre className="overflow-auto rounded-sm bg-ink p-3 font-mono text-xs leading-[1.55] text-paper">
-        {FRAME_TEMPLATE}
+        {text}
       </pre>
-      <Button
-        className="mt-2 h-7 px-2.5"
-        onClick={() => {
-          void navigator.clipboard?.writeText(FRAME_TEMPLATE);
-          setCopied(true);
-        }}
-      >
-        {copied ? 'Copied' : 'Copy template'}
-      </Button>
+      <div className="mt-2 flex gap-2">
+        {canWrite && !written && (
+          <Button
+            className="h-7 px-2.5"
+            disabled={start.isPending}
+            onClick={() =>
+              start.mutate(
+                { name: state.name, text },
+                { onSuccess: (done) => dispatch({ type: 'frame-file', file: done.file }) },
+              )
+            }
+          >
+            {start.isPending ? 'Writing…' : 'Write frame.tsx'}
+          </Button>
+        )}
+        {written && (
+          <Button className="h-7 px-2.5" onClick={() => dispatch({ type: 'frame-reload' })}>
+            Reload frame.tsx
+          </Button>
+        )}
+        <Button
+          className="h-7 px-2.5"
+          onClick={() => {
+            void navigator.clipboard?.writeText(text);
+            setCopied(true);
+          }}
+        >
+          {copied ? 'Copied' : 'Copy template'}
+        </Button>
+      </div>
+      {start.error && (
+        <p role="alert" className="mt-1 text-xs text-danger">
+          {start.error.message}
+        </p>
+      )}
     </div>
   );
 }
@@ -233,7 +292,7 @@ export function StepTheme({
                 {state.frame ? 'Skip the frame.tsx' : 'Start a frame.tsx instead'}
               </Button>
             </div>
-            {state.frame && <FrameTemplate name={state.name} />}
+            {state.frame && <FrameTemplate state={state} dispatch={dispatch} />}
           </Card>
         </div>
         <PreviewSide state={state} reports={reports} themeKey={themeKey} />

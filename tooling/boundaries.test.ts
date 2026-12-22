@@ -44,9 +44,18 @@ const ALLOWED: Record<string, string[]> = {
   ],
   storybook: [],
   demo: [],
-  harness: ['catalog', 'spec', 'screens-store', 'adapter-mantine', 'adapter-shadcn', 'screenshot'],
+  harness: [
+    'catalog',
+    'spec',
+    'screens-store',
+    'adapter-generic',
+    'adapter-mantine',
+    'adapter-shadcn',
+    'screenshot',
+  ],
   'harness-template-mantine': [],
   'harness-template-shadcn': [],
+  'harness-template-mui': [],
 };
 
 /**

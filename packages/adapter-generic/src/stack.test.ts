@@ -86,6 +86,25 @@ describe('stackEmitter', () => {
       'Layout.Stack',
       ['gap={16}'],
     ],
+    [
+      'a gap in theme units (MUI counts spacing in 8px steps)',
+      {
+        ...stack,
+        gap: 'spacing',
+        gapUnit: 8,
+        direction: { prop: 'direction', row: 'row', column: 'column' },
+      },
+      { direction: 'row', gap: 16 },
+      'Stack',
+      ['spacing={2}', 'direction="row"'],
+    ],
+    [
+      'a gap smaller than a theme unit',
+      { ...stack, gap: 'spacing', gapUnit: 8 },
+      { gap: 4 },
+      'Stack',
+      ['spacing={0.5}', 'direction="vertical"'],
+    ],
   ])('writes %s', (_label, spacing, over, tag, attributes) => {
     const element = stackEmitter(spacing, 'kite-ui')?.(settings(over));
     expect(element?.tag).toBe(tag);

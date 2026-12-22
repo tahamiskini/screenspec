@@ -10,6 +10,8 @@ export const DEFAULT_SCREENS = [
   'project-dashboard',
   'shadcn-login',
   'shadcn-settings',
+  'mui-login',
+  'mui-settings',
 ];
 
 /** The model a run uses when `--model` is not given (ADR 31). */
@@ -18,8 +20,9 @@ export const DEFAULT_MODEL = 'claude-sonnet-5-5';
 /** Help text for the command line. */
 export const USAGE = `Usage:
   pnpm harness run [--screens a,b] [--conditions mcp,baseline] [--repeats 3] [--model ${DEFAULT_MODEL}]
-                   [--max-turns 40] [--timeout-min 10] [--builder-url http://localhost:5180]
+                   [--max-turns 40] [--timeout-min 10]
                    [--out harness-results/<date>] [--fake-agent] [--yes]
+                   (baseline needs Chromium and \`pnpm build:preview\`)
   pnpm harness report [--out harness-results/<date>]
   pnpm harness rescore [--out harness-results/<date>]   score the saved Screen.tsx files again, no rebuild
   pnpm harness visual [--out harness-results/<date>]    build each saved Screen.tsx and add its visual score
@@ -52,7 +55,6 @@ const RunArgsSchema = z.object({
   model: z.string().min(1).default(DEFAULT_MODEL),
   maxTurns: z.coerce.number().int().min(1).max(200).default(40),
   timeoutMin: z.coerce.number().positive().max(120).default(10),
-  builderUrl: z.url().default('http://localhost:5180'),
   out: z.string().min(1).optional(),
   fakeAgent: z.boolean().default(false),
   yes: z.boolean().default(false),
@@ -66,7 +68,6 @@ export interface RunOptions {
   readonly model: string;
   readonly maxTurns: number;
   readonly timeoutMin: number;
-  readonly builderUrl: string;
   /** Where results go; `harness-results/<date>` when not given. */
   readonly out: string;
   readonly fakeAgent: boolean;
@@ -84,7 +85,6 @@ function flags(args: readonly string[]): Result<Record<string, unknown>, string>
         model: { type: 'string' },
         'max-turns': { type: 'string' },
         'timeout-min': { type: 'string' },
-        'builder-url': { type: 'string' },
         out: { type: 'string' },
         'fake-agent': { type: 'boolean' },
         yes: { type: 'boolean' },

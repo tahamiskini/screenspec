@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -63,9 +64,10 @@ const HAND_WRITTEN = ['frame.tsx'];
  * absolute), the generated `props.ts` and `components.ts`, and `node_modules` linked as an install would.
  * `realDir` is where the folder is, or will be, so a relative `source.path` resolves from the same place,
  * and its `frame.tsx` is copied when it has one. A git source's clone is linked into the workspace where a
- * clone would be. The draft never loads the folder's `adapter.ts`: it is
+ * clone would be; an npm source keeps its identity (version, source) and its installed package is linked
+ * where an install puts it. The draft never loads the folder's `adapter.ts`: it is
  * code that imports this repository's packages, which a temporary directory can't resolve. Fails for a
- * source that isn't a folder or a git clone, and for a library that can't be read (a missing clone says to
+ * source whose library isn't there, and for a library that can't be read (a missing clone says to
  * run `pnpm cli fetch`).
  */
 export function createDraftWorkspace(
@@ -73,11 +75,6 @@ export function createDraftWorkspace(
   name: string,
   file: DesignSystemFile,
 ): Result<DraftWorkspace, string> {
-  if (file.source.kind === 'npm') {
-    return err(
-      'Only a folder or git source can be drafted for now: the npm source arrives with milestone 7.',
-    );
-  }
   let library: string;
   try {
     library = libraryFolder(realDir, file);
@@ -85,8 +82,14 @@ export function createDraftWorkspace(
     return err(error instanceof Error ? error.message : String(error));
   }
   if (!existsSync(path.join(library, 'package.json'))) {
-    return err(`There is no package.json in ${library}.`);
+    return err(
+      file.source.kind === 'npm'
+        ? `${file.source.package} is not installed in design-systems/${name}/node_modules: run \`pnpm install\`, or add the design system again.`
+        : `There is no package.json in ${library}.`,
+    );
   }
+  // An npm package sits in pnpm's store layout; the draft links the real folder, so its dependencies resolve
+  if (file.source.kind === 'npm') library = realpathSync(library);
   const root = mkdtempSync(path.join(tmpdir(), 'screen-builder-draft-'));
   const cleanup = () => rmSync(root, { recursive: true, force: true });
   try {
@@ -98,7 +101,7 @@ export function createDraftWorkspace(
       const clone = cloneFolder(dir);
       mkdirSync(path.dirname(clone), { recursive: true });
       symlinkSync(library, clone, 'dir');
-    } else {
+    } else if (file.source.kind === 'folder') {
       absolute = { ...file, source: { kind: 'folder', path: library } };
     }
     writeFileSync(path.join(dir, 'design-system.json'), formatJson(absolute));

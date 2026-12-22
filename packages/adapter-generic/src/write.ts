@@ -30,19 +30,12 @@ function libraryDependency(dir: string, file: DesignSystemFile): string {
   return `link:${relative}`;
 }
 
-/** Writes `package.json` for a new folder, or keeps the existing one and updates only the library's link. */
-function writePackageJson(dir: string, name: string, packageName: string, file: DesignSystemFile) {
-  const target = path.join(dir, 'package.json');
+/** The `package.json` of a new design system folder, before it has a library: only the adapter's own dependencies. */
+function newManifest(name: string) {
   const adapter = JSON.parse(readFileSync(ADAPTER_PACKAGE, 'utf8')) as {
     dependencies: Record<string, string>;
   };
-  const library = libraryDependency(dir, file);
-  const existing = existsSync(target)
-    ? (JSON.parse(readFileSync(target, 'utf8')) as {
-        dependencies?: Record<string, string>;
-      } & Record<string, unknown>)
-    : undefined;
-  const next = existing ?? {
+  return {
     name: `@screen-builder/design-system-${name}`,
     version: '0.0.0',
     private: true,
@@ -57,6 +50,28 @@ function writePackageJson(dir: string, name: string, packageName: string, file: 
       react: adapter.dependencies.react,
     },
   };
+}
+
+/**
+ * Writes the `package.json` of a new design system folder with no library in it yet, so `pnpm add <package>`
+ * can run there (the npm source, ADR 34 decision 8). Creates `dir`; keeps a `package.json` already there.
+ */
+export function writeDraftManifest(dir: string, name: string): void {
+  mkdirSync(dir, { recursive: true });
+  const target = path.join(dir, 'package.json');
+  if (!existsSync(target)) writeFileSync(target, formatJson(newManifest(name)));
+}
+
+/** Writes `package.json` for a new folder, or keeps the existing one and updates only the library's link. */
+function writePackageJson(dir: string, name: string, packageName: string, file: DesignSystemFile) {
+  const target = path.join(dir, 'package.json');
+  const library = libraryDependency(dir, file);
+  const existing = existsSync(target)
+    ? (JSON.parse(readFileSync(target, 'utf8')) as {
+        dependencies?: Record<string, string>;
+      } & Record<string, unknown>)
+    : undefined;
+  const next = existing ?? newManifest(name);
   const dependencies = { ...next.dependencies, [packageName]: library };
   const sorted = Object.fromEntries(
     Object.entries(dependencies).sort(([a], [b]) => a.localeCompare(b)),

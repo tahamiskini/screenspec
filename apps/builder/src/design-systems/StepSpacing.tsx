@@ -146,6 +146,28 @@ export function StepSpacing({
                   /gap|spac/i.test(name),
                 )}
               />
+              <label className="contents">
+                <span className="text-muted-foreground">Pixels per unit</span>
+                <span className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    className={cn(fieldClasses, 'h-7 w-20 font-mono text-xs')}
+                    aria-label="Pixels in one unit of the gap prop"
+                    value={spacing.gapUnit ?? 1}
+                    onChange={(event) => {
+                      const unit = Number(event.currentTarget.value);
+                      dispatch({
+                        type: 'spacing',
+                        spacing: { ...spacing, gapUnit: unit > 0 ? unit : 1 },
+                      });
+                    }}
+                  />
+                  <span className="text-xs text-muted-foreground">
+                    1 when the prop takes px; 8 when it counts units of the theme's spacing
+                  </span>
+                </span>
+              </label>
               <Select
                 label="Direction prop"
                 value={spacing.direction}
@@ -177,6 +199,12 @@ export function StepSpacing({
           </span>
         </label>
       </fieldset>
+      {chosen && state.selected.includes(exportKey(chosen.component)) && (
+        <p role="status" className="mb-4 text-xs text-danger">
+          {chosen.component.name} is also ticked in step 3, so designers would see it next to the
+          built-in Stack that writes it. Untick it there unless they need its other props.
+        </p>
+      )}
 
       <SectionHead>What it looks like</SectionHead>
       <div className="grid grid-cols-2 gap-5">
@@ -190,6 +218,7 @@ export function StepSpacing({
               reportId={`spacing-${mode}`}
               entry={chosen?.component}
               gap={spacing.kind === 'component' ? spacing.gap : ''}
+              gapUnit={spacing.kind === 'component' ? (spacing.gapUnit ?? 1) : 1}
               direction={spacing.kind === 'component' ? spacing.direction : ''}
               mode={mode}
               values={values}

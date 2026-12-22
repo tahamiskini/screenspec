@@ -2,6 +2,14 @@ import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { inspectLibrary, readPackageEntries } from '@screen-builder/adapter-generic/inspect';
 import {
+  acceptNpmInstall,
+  cancelNpmInstall,
+  installNpmPackage,
+  listNpmVersions,
+  type NpmOptions,
+  type NpmPeer,
+} from '@screen-builder/adapter-generic/npm';
+import {
   type DesignSystemDraft,
   defaultRules,
   type InspectedExport,
@@ -47,6 +55,12 @@ export interface CreateAdapterOptions {
   readonly name: string;
   /** The library's folder, absolute or relative to the working directory. */
   readonly folder: string;
+  /**
+   * What `design-system.json` records as the source, when the folder is not the source itself: the installed
+   * npm package (`createNpmAdapter`). The folder is then the package's folder in `node_modules`, and the
+   * design system's own folder may already exist as the draft the install made.
+   */
+  readonly source?: Extract<DesignSystemFile['source'], { kind: 'npm' }>;
 }
 
 /** The file name of the list of open decisions, next to `design-system.json`. */
@@ -97,7 +111,11 @@ export function createAdapter(options: CreateAdapterOptions): Result<CreatedAdap
     );
   }
   const dir = path.join(designSystemsFolder(root), name);
-  if (existsSync(dir)) return err(`design-systems/${name} already exists. Pick another name.`);
+  const unfinished =
+    options.source !== undefined && !existsSync(path.join(dir, 'design-system.json'));
+  if (existsSync(dir) && !unfinished) {
+    return err(`design-systems/${name} already exists. Pick another name.`);
+  }
   if (listCatalogIds(catalogsDir).some((id) => id.startsWith(`${name}@`))) {
     return err(`There is already a design system named ${name} (a catalog in catalogs/).`);
   }
@@ -134,7 +152,7 @@ export function createAdapter(options: CreateAdapterOptions): Result<CreatedAdap
   const rules = defaultRules(Object.values(defs));
   const provider = inspection.providers.find((candidate) => candidate.kind === 'component');
   const file: DesignSystemFile = {
-    source: { kind: 'folder', path: pathFrom(dir, folder, root) },
+    source: options.source ?? { kind: 'folder', path: pathFrom(dir, folder, root) },
     components: chosen.map(
       (entry): ComponentEntry => ({
         name: entry.name,
@@ -199,8 +217,92 @@ export function createAdapter(options: CreateAdapterOptions): Result<CreatedAdap
   });
 }
 
+/** What {@link createNpmAdapter} installed, beside what `createAdapter` wrote. */
+export interface CreatedNpmAdapter extends CreatedAdapter {
+  readonly version: string;
+  /** Packages that asked to run an install script, which stay blocked. */
+  readonly ignoredBuilds: readonly string[];
+  readonly peers: readonly NpmPeer[];
+}
+
+/** Options of {@link createNpmAdapter}. */
+export interface CreateNpmAdapterOptions {
+  readonly root: string;
+  readonly catalogsDir: string;
+  readonly name: string;
+  readonly package: string;
+  /** One exact version. Default: the newest release that is old enough for pnpm's minimum release age. */
+  readonly version?: string;
+  /** How pnpm is run and what time it is. Tests inject a fake pnpm. */
+  readonly npm?: NpmOptions;
+}
+
+/**
+ * `create-adapter <name> --package <package>`: installs the package into `design-systems/<name>/` like the
+ * wizard does (exact version, old enough for the minimum release age, install scripts blocked, the user's
+ * own `.npmrc`), then writes the same files as {@link createAdapter}. When anything fails, the install is
+ * undone: no folder, and `pnpm-lock.yaml` as it was.
+ */
+export async function createNpmAdapter(
+  options: CreateNpmAdapterOptions,
+): Promise<Result<CreatedNpmAdapter, string>> {
+  const { root, name } = options;
+  if (!DESIGN_SYSTEM_NAME.test(name)) {
+    return err(
+      `"${name}" is not a usable name: start with a letter, then lower-case letters, digits and dashes (^[a-z][a-z0-9-]*$).`,
+    );
+  }
+  if (existsSync(path.join(designSystemsFolder(root), name))) {
+    return err(`design-systems/${name} already exists. Pick another name.`);
+  }
+  let version = options.version;
+  if (version === undefined) {
+    const listed = await listNpmVersions(root, options.package, options.npm);
+    if (!listed.ok) return err(listed.error.message);
+    version = listed.value.versions.find((candidate) => !candidate.tooNew)?.version;
+    if (version === undefined) {
+      return err(
+        `Every version of ${options.package} is younger than pnpm's minimum release age (${listed.value.minimumReleaseAge}).`,
+      );
+    }
+  }
+  const installed = await installNpmPackage(
+    { root, name, package: options.package, version },
+    options.npm,
+  );
+  if (!installed.ok) {
+    return err(
+      [installed.error.message, ...(installed.error.lines ?? []).map((line) => `  ${line}`)].join(
+        '\n',
+      ),
+    );
+  }
+  const created = createAdapter({
+    root,
+    catalogsDir: options.catalogsDir,
+    name,
+    folder: installed.value.library,
+    source: { kind: 'npm', package: options.package, version: installed.value.version },
+  });
+  if (!created.ok) {
+    await cancelNpmInstall(root, name, options.npm);
+    return created;
+  }
+  acceptNpmInstall(root, name);
+  return ok({
+    ...created.value,
+    version: installed.value.version,
+    ignoredBuilds: installed.value.ignoredBuilds,
+    peers: installed.value.peers,
+  });
+}
+
 /** The lines `create-adapter` prints: what was written, what is open, and the commands to run next. */
-export function formatCreated(name: string, created: CreatedAdapter, cwd: string): string[] {
+export function formatCreated(
+  name: string,
+  created: CreatedAdapter | CreatedNpmAdapter,
+  cwd: string,
+): string[] {
   const shown = path.relative(cwd, created.dir) || created.dir;
   const lines = [
     `Wrote ${shown}/ (${created.files.join(', ')})`,
@@ -208,6 +310,16 @@ export function formatCreated(name: string, created: CreatedAdapter, cwd: string
   ];
   for (const skip of created.skipped) lines.push(`  left out ${skip.name}: ${skip.reason}`);
   for (const problem of created.problems) lines.push(`  warning: ${problem}`);
+  if ('ignoredBuilds' in created && created.ignoredBuilds.length > 0) {
+    lines.push(
+      `  warning: install scripts did not run for ${created.ignoredBuilds.join(', ')}. Screen Builder never approves one: if this library needs it, set it in pnpm-workspace.yaml (allowBuilds).`,
+    );
+  }
+  if ('peers' in created) {
+    const missing = created.peers.filter((peer) => !peer.optional && peer.installed === undefined);
+    for (const peer of missing)
+      lines.push(`  warning: peer ${peer.name} ${peer.range} was not installed`);
+  }
   lines.push(
     created.decisions.length > 0
       ? `  ${created.decisions.length} decisions are open: see ${shown}/${TODO_FILE}`

@@ -1,0 +1,1418 @@
+{
+  "components": {
+    "Alert": {
+      "category": "Feedback",
+      "examples": [],
+      "module": "@mui/material",
+      "name": "Alert",
+      "origin": {
+        "file": "@mui/material/Alert/Alert.d.mts",
+        "symbol": "Alert"
+      },
+      "props": {
+        "className": {
+          "description": "A CSS class name applied to the root element.",
+          "origin": {
+            "declaredIn": "CommonProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "closeText": {
+          "default": {
+            "value": "Close"
+          },
+          "description": "Override the default label for the *close popup* icon button.\n\nFor localization purposes, you can use the provided [translations](https://mui.com/material-ui/guides/localization/).",
+          "origin": {
+            "declaredIn": "AlertProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "color": {
+          "description": "The color of the component. Unless provided, the value is taken from the `severity` prop.\nIt supports both default and custom theme colors, which can be added as shown in the\n[palette customization guide](https://mui.com/material-ui/customization/palette/#custom-colors).",
+          "origin": {
+            "declaredIn": "AlertProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "error",
+              "info",
+              "success",
+              "warning"
+            ]
+          }
+        },
+        "elevation": {
+          "default": {
+            "value": 1
+          },
+          "description": "Shadow depth, corresponds to `dp` in the spec.\nIt accepts values between 0 and 24 inclusive.",
+          "origin": {
+            "declaredIn": "PaperOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "number"
+          }
+        },
+        "role": {
+          "default": {
+            "value": "alert"
+          },
+          "description": "The ARIA role attribute of the element.",
+          "origin": {
+            "declaredIn": "AlertProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "severity": {
+          "default": {
+            "value": "success"
+          },
+          "description": "The severity of the alert. This defines the color and icon used.",
+          "origin": {
+            "declaredIn": "AlertProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "error",
+              "info",
+              "success",
+              "warning"
+            ]
+          }
+        },
+        "square": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, rounded corners are disabled.",
+          "origin": {
+            "declaredIn": "PaperOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "variant": {
+          "default": {
+            "value": "standard"
+          },
+          "description": "The variant to use.",
+          "origin": {
+            "declaredIn": "AlertProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "filled",
+              "outlined",
+              "standard"
+            ]
+          }
+        }
+      },
+      "slots": {
+        "action": {
+          "accepts": "any",
+          "description": "The action to display. It renders after the message, at the end of the alert.",
+          "multiple": false,
+          "required": false
+        },
+        "children": {
+          "accepts": "any",
+          "description": "The content of the component.",
+          "multiple": true,
+          "required": false
+        },
+        "icon": {
+          "accepts": "any",
+          "description": "Override the icon displayed before the children.\nUnless provided, the icon is mapped to the value of the `severity` prop.\nSet to `false` to remove the `icon`.",
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "Button": {
+      "category": "Inputs",
+      "examples": [],
+      "module": "@mui/material",
+      "name": "Button",
+      "origin": {
+        "file": "(unknown)",
+        "symbol": "Button"
+      },
+      "props": {
+        "centerRipple": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, the ripples are centered.\nThey won't start at the cursor interaction position.",
+          "origin": {
+            "declaredIn": "ButtonBaseOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "className": {
+          "description": "A CSS class name applied to the root element.",
+          "origin": {
+            "declaredIn": "CommonProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "color": {
+          "default": {
+            "value": "primary"
+          },
+          "description": "The color of the component.\nIt supports both default and custom theme colors, which can be added as shown in the\n[palette customization guide](https://mui.com/material-ui/customization/palette/#custom-colors).",
+          "origin": {
+            "declaredIn": "ButtonOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "error",
+              "primary",
+              "secondary",
+              "info",
+              "success",
+              "warning",
+              "inherit"
+            ]
+          }
+        },
+        "disableElevation": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, no elevation is used.",
+          "origin": {
+            "declaredIn": "ButtonOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "disableFocusRipple": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, the  keyboard focus ripple is disabled.",
+          "origin": {
+            "declaredIn": "ButtonOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "disableRipple": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, the ripple effect is disabled.\n\n⚠️ Without a ripple there is no styling for :focus-visible by default. Be sure\nto highlight the element by applying separate styles with the `.Mui-focusVisible` class.",
+          "origin": {
+            "declaredIn": "ButtonBaseOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "disableTouchRipple": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, the touch ripple effect is disabled.",
+          "origin": {
+            "declaredIn": "ButtonBaseOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "disabled": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, the component is disabled.",
+          "origin": {
+            "declaredIn": "ButtonOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "focusRipple": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, the base button will have a keyboard focus ripple.",
+          "origin": {
+            "declaredIn": "ButtonBaseOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "focusVisibleClassName": {
+          "description": "This prop can help identify which element has keyboard focus.\nThe class name will be applied when the element gains the focus through keyboard interaction.\nIt's a polyfill for the [CSS :focus-visible selector](https://drafts.csswg.org/selectors-4/#the-focus-visible-pseudo).\nThe rationale for using this feature [is explained here](https://github.com/WICG/focus-visible/blob/HEAD/explainer.md).\nA [polyfill can be used](https://github.com/WICG/focus-visible) to apply a `focus-visible` class to other components\nif needed.",
+          "origin": {
+            "declaredIn": "ButtonBaseOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "fullWidth": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, the button will take up the full width of its container.",
+          "origin": {
+            "declaredIn": "ButtonOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "href": {
+          "description": "The URL to link to when the button is clicked.\nIf defined, an `a` element will be used as the root node.",
+          "origin": {
+            "declaredIn": "ButtonOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "loading": {
+          "default": {
+            "value": null
+          },
+          "description": "If `true`, the loading indicator is visible and the button is disabled.\nIf `true | false`, the loading wrapper is always rendered before the children to prevent [Google Translation Crash](https://github.com/mui/material-ui/issues/27853).",
+          "origin": {
+            "declaredIn": "ButtonOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "boolean"
+              },
+              {
+                "kind": "null"
+              }
+            ]
+          }
+        },
+        "loadingPosition": {
+          "default": {
+            "value": "center"
+          },
+          "description": "The loading indicator can be positioned on the start, end, or the center of the button.",
+          "origin": {
+            "declaredIn": "ButtonOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "center",
+              "end",
+              "start"
+            ]
+          }
+        },
+        "nativeButton": {
+          "description": "Whether the custom component is expected to render a native `<button>` element\nwhen passing a React component to the `component` or `slots` prop.",
+          "origin": {
+            "declaredIn": "ButtonBaseOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "size": {
+          "default": {
+            "value": "medium"
+          },
+          "description": "The size of the component.\n`small` is equivalent to the dense button styling.",
+          "origin": {
+            "declaredIn": "ButtonOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "small",
+              "medium",
+              "large"
+            ]
+          }
+        },
+        "tabIndex": {
+          "default": {
+            "value": 0
+          },
+          "description": "The `tabIndex` of the root element.",
+          "origin": {
+            "declaredIn": "ButtonBaseOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "number"
+          }
+        },
+        "type": {
+          "default": {
+            "value": "button"
+          },
+          "description": "The HTML [`type`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/button#type)\nattribute applied to `button` and `a` elements.\nIgnored when rendering non-native buttons.",
+          "origin": {
+            "declaredIn": "ButtonBaseOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "variant": {
+          "default": {
+            "value": "text"
+          },
+          "description": "The variant to use.",
+          "origin": {
+            "declaredIn": "ButtonOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "text",
+              "outlined",
+              "contained"
+            ]
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "description": "The content of the component.",
+          "multiple": true,
+          "required": false
+        },
+        "endIcon": {
+          "accepts": "any",
+          "description": "Element placed after the children.",
+          "multiple": false,
+          "required": false
+        },
+        "loadingIndicator": {
+          "accepts": "any",
+          "description": "Element placed before the children if the button is in loading state.\nThe node should contain an element with `role=\"progressbar\"` with an accessible name.\nBy default, it renders a `CircularProgress` that is labeled by the button itself.",
+          "multiple": false,
+          "required": false
+        },
+        "startIcon": {
+          "accepts": "any",
+          "description": "Element placed before the children.",
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "Card": {
+      "category": "Layout",
+      "examples": [],
+      "module": "@mui/material",
+      "name": "Card",
+      "origin": {
+        "file": "(unknown)",
+        "symbol": "Card"
+      },
+      "props": {
+        "className": {
+          "description": "A CSS class name applied to the root element.",
+          "origin": {
+            "declaredIn": "CommonProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "elevation": {
+          "default": {
+            "value": 1
+          },
+          "description": "Shadow depth, corresponds to `dp` in the spec.\nIt accepts values between 0 and 24 inclusive.",
+          "origin": {
+            "declaredIn": "PaperOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "number"
+          }
+        },
+        "raised": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, the card will use raised styling.",
+          "origin": {
+            "declaredIn": "CardOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "square": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, rounded corners are disabled.",
+          "origin": {
+            "declaredIn": "PaperOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "variant": {
+          "default": {
+            "value": "elevation"
+          },
+          "description": "The variant to use.",
+          "origin": {
+            "declaredIn": "PaperOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "elevation",
+              "outlined"
+            ]
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "description": "The content of the component.",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "CardActions": {
+      "containment": {
+        "parents": [
+          "Card"
+        ]
+      },
+      "examples": [],
+      "module": "@mui/material",
+      "name": "CardActions",
+      "origin": {
+        "file": "@mui/material/CardActions/CardActions.d.mts",
+        "symbol": "CardActions"
+      },
+      "props": {
+        "disableSpacing": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, the actions do not have additional margin.",
+          "origin": {
+            "declaredIn": "CardActionsProps",
+            "inherited": false
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "description": "The content of the component.",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "CardContent": {
+      "containment": {
+        "parents": [
+          "Card"
+        ]
+      },
+      "examples": [],
+      "module": "@mui/material",
+      "name": "CardContent",
+      "origin": {
+        "file": "(unknown)",
+        "symbol": "CardContent"
+      },
+      "props": {
+        "className": {
+          "description": "A CSS class name applied to the root element.",
+          "origin": {
+            "declaredIn": "CommonProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "description": "The content of the component.",
+          "multiple": true,
+          "required": false
+        }
+      }
+    },
+    "CardHeader": {
+      "containment": {
+        "parents": [
+          "Card"
+        ]
+      },
+      "examples": [],
+      "module": "@mui/material",
+      "name": "CardHeader",
+      "origin": {
+        "file": "(unknown)",
+        "symbol": "CardHeader"
+      },
+      "props": {
+        "className": {
+          "description": "A CSS class name applied to the root element.",
+          "origin": {
+            "declaredIn": "CommonProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "disableTypography": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, `subheader` and `title` won't be wrapped by a Typography component.\nThis can be useful to render an alternative Typography variant by wrapping\nthe `title` text, and optional `subheader` text\nwith the Typography component.",
+          "origin": {
+            "declaredIn": "CardHeaderOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      },
+      "slots": {
+        "action": {
+          "accepts": "any",
+          "description": "The action to display in the card header.",
+          "multiple": false,
+          "required": false
+        },
+        "avatar": {
+          "accepts": "any",
+          "description": "The Avatar element to display.",
+          "multiple": false,
+          "required": false
+        },
+        "children": {
+          "accepts": "any",
+          "multiple": true,
+          "required": false
+        },
+        "subheader": {
+          "accepts": "any",
+          "description": "The content of the component.",
+          "multiple": false,
+          "required": false
+        },
+        "title": {
+          "accepts": "any",
+          "description": "The content of the component.",
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "Chip": {
+      "category": "Data display",
+      "examples": [],
+      "module": "@mui/material",
+      "name": "Chip",
+      "origin": {
+        "file": "(unknown)",
+        "symbol": "Chip"
+      },
+      "props": {
+        "className": {
+          "description": "A CSS class name applied to the root element.",
+          "origin": {
+            "declaredIn": "CommonProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "clickable": {
+          "description": "If `true`, the chip will appear clickable, and will raise when pressed,\neven if the onClick prop is not defined.\nIf `false`, the chip will not appear clickable, even if onClick prop is defined.\nThis can be used, for example,\nalong with the component prop to indicate an anchor Chip is clickable.\nNote: this controls the UI and does not affect the onClick event.",
+          "origin": {
+            "declaredIn": "ChipOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "color": {
+          "default": {
+            "value": "default"
+          },
+          "description": "The color of the component.\nIt supports both default and custom theme colors, which can be added as shown in the\n[palette customization guide](https://mui.com/material-ui/customization/palette/#custom-colors).",
+          "origin": {
+            "declaredIn": "ChipOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "error",
+              "primary",
+              "secondary",
+              "info",
+              "success",
+              "warning",
+              "default"
+            ]
+          }
+        },
+        "disabled": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, the component is disabled.",
+          "origin": {
+            "declaredIn": "ChipOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "nativeButton": {
+          "description": "If `true`, the component is expected to resolve to a native `<button>` element.\nWhen omitted, custom components inherit the default button semantics of the current wrapper.\nSet to `true` when a custom component resolves to a native `<button>`, or `false`\nwhen it resolves to a non-button host.",
+          "origin": {
+            "declaredIn": "ChipOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "size": {
+          "default": {
+            "value": "medium"
+          },
+          "description": "The size of the component.",
+          "origin": {
+            "declaredIn": "ChipOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "small",
+              "medium"
+            ]
+          }
+        },
+        "skipFocusWhenDisabled": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, allows the disabled chip to escape focus.\nIf `false`, allows the disabled chip to receive focus.",
+          "origin": {
+            "declaredIn": "ChipOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "tabIndex": {
+          "origin": {
+            "declaredIn": "ChipOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "number"
+          }
+        },
+        "variant": {
+          "default": {
+            "value": "filled"
+          },
+          "description": "The variant to use.",
+          "origin": {
+            "declaredIn": "ChipOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "filled",
+              "outlined"
+            ]
+          }
+        }
+      },
+      "slots": {
+        "avatar": {
+          "accepts": "any",
+          "description": "The Avatar element to display.",
+          "multiple": false,
+          "required": false
+        },
+        "deleteIcon": {
+          "accepts": "any",
+          "description": "Override the default delete icon element. Shown only if `onDelete` is set.",
+          "multiple": false,
+          "required": false
+        },
+        "icon": {
+          "accepts": "any",
+          "description": "Icon element.",
+          "multiple": false,
+          "required": false
+        },
+        "label": {
+          "accepts": "any",
+          "description": "The content of the component.",
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "TextField": {
+      "category": "Inputs",
+      "examples": [],
+      "module": "@mui/material",
+      "name": "TextField",
+      "origin": {
+        "file": "(unknown)",
+        "symbol": "TextField"
+      },
+      "props": {
+        "autoComplete": {
+          "description": "This prop helps users to fill forms faster, especially on mobile devices.\nThe name can be confusing, as it's more like an autofill.\nYou can learn more about it [following the specification](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#autofill).",
+          "origin": {
+            "declaredIn": "BaseTextFieldProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "autoFocus": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, the `input` element is focused during the first mount.",
+          "origin": {
+            "declaredIn": "BaseTextFieldProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "className": {
+          "description": "A CSS class name applied to the root element.",
+          "origin": {
+            "declaredIn": "CommonProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "color": {
+          "default": {
+            "value": "primary"
+          },
+          "description": "The color of the component.\nIt supports both default and custom theme colors, which can be added as shown in the\n[palette customization guide](https://mui.com/material-ui/customization/palette/#custom-colors).",
+          "origin": {
+            "declaredIn": "BaseTextFieldProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "error",
+              "primary",
+              "secondary",
+              "info",
+              "success",
+              "warning"
+            ]
+          }
+        },
+        "disabled": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, the component is disabled.",
+          "origin": {
+            "declaredIn": "BaseTextFieldProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "error": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, the label is displayed in an error state.",
+          "origin": {
+            "declaredIn": "BaseTextFieldProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "focused": {
+          "description": "If `true`, the component is displayed in focused state.",
+          "origin": {
+            "declaredIn": "FormControlOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "fullWidth": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, the input will take up the full width of its container.",
+          "origin": {
+            "declaredIn": "BaseTextFieldProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "hiddenLabel": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, the label is hidden.\nThis is used to increase density for a `FilledInput`.\nBe sure to add `aria-label` to the `input` element.",
+          "origin": {
+            "declaredIn": "FormControlOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "id": {
+          "description": "The id of the `input` element.\nUse this prop to make `label` and `helperText` accessible for screen readers.",
+          "origin": {
+            "declaredIn": "BaseTextFieldProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "margin": {
+          "default": {
+            "value": "none"
+          },
+          "description": "If `dense` or `normal`, will adjust vertical spacing of this and contained components.",
+          "origin": {
+            "declaredIn": "FormControlOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "none",
+              "dense",
+              "normal"
+            ]
+          }
+        },
+        "maxRows": {
+          "description": "Maximum number of rows to display when multiline option is set to true.",
+          "origin": {
+            "declaredIn": "BaseTextFieldProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "minRows": {
+          "description": "Minimum number of rows to display when multiline option is set to true.",
+          "origin": {
+            "declaredIn": "BaseTextFieldProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "multiline": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, a `textarea` element is rendered instead of an input.",
+          "origin": {
+            "declaredIn": "BaseTextFieldProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "name": {
+          "description": "Name attribute of the `input` element.",
+          "origin": {
+            "declaredIn": "BaseTextFieldProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "placeholder": {
+          "description": "The short hint displayed in the `input` before the user enters a value.",
+          "origin": {
+            "declaredIn": "BaseTextFieldProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "required": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, the label is displayed as required and the `input` element is required.",
+          "origin": {
+            "declaredIn": "BaseTextFieldProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "rows": {
+          "description": "Number of rows to display when multiline option is set to true.",
+          "origin": {
+            "declaredIn": "BaseTextFieldProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "union",
+            "members": [
+              {
+                "kind": "string"
+              },
+              {
+                "kind": "number"
+              }
+            ]
+          }
+        },
+        "select": {
+          "default": {
+            "value": false
+          },
+          "description": "Render a [`Select`](https://mui.com/material-ui/api/select/) element while passing the Input element to `Select` as `input` parameter.\nIf this option is set you must pass the options of the select as children.",
+          "origin": {
+            "declaredIn": "BaseTextFieldProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "size": {
+          "default": {
+            "value": "medium"
+          },
+          "description": "The size of the component.",
+          "origin": {
+            "declaredIn": "BaseTextFieldProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "small",
+              "medium"
+            ]
+          }
+        },
+        "type": {
+          "description": "Type of the `input` element. It should be [a valid HTML5 input type](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/input#input_types).",
+          "origin": {
+            "declaredIn": "BaseTextFieldProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "number",
+              "button",
+              "search",
+              "time",
+              "image",
+              "text",
+              "hidden",
+              "color",
+              "submit",
+              "reset",
+              "checkbox",
+              "date",
+              "datetime-local",
+              "email",
+              "file",
+              "month",
+              "password",
+              "radio",
+              "range",
+              "tel",
+              "url",
+              "week"
+            ]
+          }
+        },
+        "variant": {
+          "default": {
+            "value": "outlined"
+          },
+          "description": "The variant to use.",
+          "origin": {
+            "declaredIn": "(anonymous)",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "filled",
+              "outlined",
+              "standard"
+            ]
+          }
+        }
+      },
+      "slots": {
+        "helperText": {
+          "accepts": "any",
+          "description": "The helper text content.",
+          "multiple": false,
+          "required": false
+        },
+        "label": {
+          "accepts": "any",
+          "description": "The label content.",
+          "multiple": false,
+          "required": false
+        }
+      }
+    },
+    "Typography": {
+      "examples": [],
+      "module": "@mui/material",
+      "name": "Typography",
+      "origin": {
+        "file": "(unknown)",
+        "symbol": "Typography"
+      },
+      "props": {
+        "align": {
+          "default": {
+            "value": "inherit"
+          },
+          "description": "Set the text-align on the component.",
+          "origin": {
+            "declaredIn": "TypographyOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "center",
+              "left",
+              "right",
+              "inherit",
+              "justify"
+            ]
+          }
+        },
+        "className": {
+          "description": "A CSS class name applied to the root element.",
+          "origin": {
+            "declaredIn": "CommonProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "string"
+          }
+        },
+        "color": {
+          "description": "The color of the component.\nIt supports both default and custom theme colors, which can be added as shown in the\n[palette customization guide](https://mui.com/material-ui/customization/palette/#custom-colors).",
+          "origin": {
+            "declaredIn": "TypographyOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "error",
+              "primary",
+              "secondary",
+              "info",
+              "success",
+              "warning",
+              "textDisabled",
+              "textPrimary",
+              "textSecondary"
+            ]
+          }
+        },
+        "gutterBottom": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, the text will have a bottom margin.",
+          "origin": {
+            "declaredIn": "TypographyOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "noWrap": {
+          "default": {
+            "value": false
+          },
+          "description": "If `true`, the text will not wrap, but instead will truncate with a text overflow ellipsis.\n\nNote that text overflow can only happen with block or inline-block level elements\n(the element needs to have a width in order to overflow).",
+          "origin": {
+            "declaredIn": "TypographyOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        "variant": {
+          "default": {
+            "value": "body1"
+          },
+          "description": "Applies the theme typography styles.",
+          "origin": {
+            "declaredIn": "TypographyOwnProps",
+            "inherited": true
+          },
+          "required": false,
+          "type": {
+            "kind": "enum",
+            "open": false,
+            "values": [
+              "button",
+              "caption",
+              "h1",
+              "h2",
+              "h3",
+              "h4",
+              "h5",
+              "h6",
+              "inherit",
+              "body2",
+              "body1",
+              "subtitle1",
+              "subtitle2",
+              "overline"
+            ]
+          }
+        }
+      },
+      "slots": {
+        "children": {
+          "accepts": "any",
+          "description": "The content of the component.",
+          "multiple": true,
+          "required": false
+        }
+      }
+    }
+  },
+  "designSystem": {
+    "name": "mui",
+    "source": "npm:@mui/material",
+    "version": "9.6.0"
+  },
+  "irVersion": 3,
+  "types": {}
+}

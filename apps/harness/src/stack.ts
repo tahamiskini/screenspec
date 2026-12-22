@@ -31,8 +31,16 @@ export type Readings = ReadonlyMap<string, Reading>;
  */
 export interface StackComponents {
   readonly module: string;
-  /** The component name and the direction it stands for. */
+  /** The component name and the direction it stands for (the direction it has when `directionProp` is not written). */
   readonly tags: Readonly<Record<string, 'column' | 'row'>>;
+  /** For a component that takes its direction as a prop (MUI's `Stack direction="row"`): the prop name. */
+  readonly directionProp?: string;
+  /** The prop that takes the gap. Default `gap`. */
+  readonly gapProp?: string;
+  /** What the gap is when it is not written, in px. Default 16 (Mantine's `md`). */
+  readonly defaultGap?: number;
+  /** Pixels in one unit of a numeric gap (MUI's spacing counts theme units of 8px). Default 1. */
+  readonly gapUnit?: number;
   /** What the component does when a setting is not written. */
   readonly defaults: Readonly<
     Record<'column' | 'row', { align: RawStack['align']; wrap: boolean }>
@@ -51,6 +59,20 @@ export const STACK_COMPONENTS: Readonly<Record<string, StackComponents>> = {
       row: { align: 'center', wrap: true },
     },
     sizes: { xs: 10, sm: 12, md: 16, lg: 20, xl: 32 },
+  },
+  // MUI's Stack: a column unless `direction="row"`, no gap unless `spacing`, which counts 8px theme units
+  mui: {
+    module: '@mui/material',
+    tags: { Stack: 'column' },
+    directionProp: 'direction',
+    gapProp: 'spacing',
+    defaultGap: 0,
+    gapUnit: 8,
+    defaults: {
+      column: { align: 'stretch', wrap: false },
+      row: { align: 'stretch', wrap: false },
+    },
+    sizes: {},
   },
 };
 
@@ -97,11 +119,12 @@ function pixels(
   reading: Reading | undefined,
   fallback: number,
   sizes: Readonly<Record<string, number>> = {},
+  unit = 1,
 ): Maybe<number> {
   if (!reading) return fallback;
   if (!reading.known) return UNKNOWN;
   const { value } = reading;
-  if (typeof value === 'number') return value;
+  if (typeof value === 'number') return value * unit;
   if (typeof value !== 'string') return UNKNOWN;
   const size = sizes[value];
   if (size !== undefined) return size;
@@ -109,24 +132,54 @@ function pixels(
   return match ? Number(match[1]) : UNKNOWN;
 }
 
-/** A `Stack` or `Group`-like component, from its attributes. */
+/**
+ * A `Stack` or `Group`-like component, from its attributes. A component that takes its direction as a prop
+ * (MUI's `Stack`) is a flex box whose alignment, justification and wrapping are CSS, written as props
+ * (`alignItems="center"`) or in `style`, which is where the design system's stack emitter puts them.
+ */
 export function readStackComponent(
   components: StackComponents,
   tag: string,
   attributes: Readings,
+  style?: Readings,
 ): RawStack | undefined {
-  const direction = components.tags[tag];
-  if (!direction) return undefined;
-  const defaults = components.defaults[direction];
+  const tagDirection = components.tags[tag];
+  if (!tagDirection) return undefined;
+  const gap = pixels(
+    attributes.get(components.gapProp ?? 'gap'),
+    components.defaultGap ?? 16,
+    components.sizes,
+    components.gapUnit,
+  );
+  if (components.directionProp) {
+    const css = (name: string) => attributes.get(name) ?? style?.get(name);
+    const direction = mapped<'column' | 'row'>(
+      attributes.get(components.directionProp),
+      { row: 'row', column: 'column' },
+      tagDirection,
+    );
+    return {
+      direction,
+      gap,
+      align: mapped(css('alignItems'), ALIGN, 'stretch'),
+      justify: mapped(css('justifyContent'), JUSTIFY, 'start'),
+      wrap:
+        direction === 'row' ? mapped(css('flexWrap'), { wrap: true, nowrap: false }, false) : false,
+      grow: false,
+    };
+  }
+  const defaults = components.defaults[tagDirection];
   const wrap = attributes.get('wrap');
   const grow = attributes.get('grow');
   return {
-    direction,
-    gap: pixels(attributes.get('gap'), 16, components.sizes),
+    direction: tagDirection,
+    gap,
     align: mapped(attributes.get('align'), ALIGN, defaults.align),
     justify: mapped(attributes.get('justify'), JUSTIFY, 'start'),
     wrap:
-      direction === 'column' ? false : mapped(wrap, { wrap: true, nowrap: false }, defaults.wrap),
+      tagDirection === 'column'
+        ? false
+        : mapped(wrap, { wrap: true, nowrap: false }, defaults.wrap),
     grow: grow?.known === true && grow.value !== false,
   };
 }

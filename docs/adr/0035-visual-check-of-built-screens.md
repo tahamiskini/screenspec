@@ -90,3 +90,21 @@ The threshold was tuned on the 54 saved harness runs of 2026-12-15 (24 in the fi
 0.74%; the visibly wrong runs (baseline agents' padding and spacing, and one MCP run that lost a card's
 padding) score 5.0% to 15.0%; the one run in between, a few pixels of text drift down a long shadcn page,
 scores 2.21%. Anything from 0.75% to 2.2% gives the same verdicts, so **1% stays**.
+
+## Correction (2026-12-22)
+
+**The visual scores of baseline runs before this date are not valid.** The harness gave a baseline agent a
+screenshot of `/view/<name>`, which has 32px of padding around the screen; the design picture has none. An agent
+that copied its screenshot exactly was 32px off on every side and failed. In the first MUI runs of 2026-12-22 the
+baseline pages started at exactly the screenshot's left edge, 32px from the design's, and all 6 failed at about 5%.
+The baseline runs behind the threshold above had the same screenshot, so they are no evidence for its upper end.
+What still supports 1%: the correct runs at 0.00% to 0.74%, the MCP runs that lost a card's padding (5.0% and
+up), and the broken demo login (2.67% and up).
+
+The harness now gives the baseline the design picture itself, so a perfect copy scores 0.00% (ADR 31, amendment of
+2026-12-22). The 6 MUI baseline runs were done again: 2 pass, at 0.63% and 0.67%, and 4 fail, at 4.5% to 5.4%,
+with differences you can see: smaller chips, tighter spacing, black text where the design has grey. The two
+passing runs still have wrong components and props in their code, so the code scores stay the main measure.
+
+The share also stays small on a mostly white screen: an empty page differs from `mui-login` by only 2.9% and
+from `mui-settings` by 4.0%. Read it as pass or fail, not as how close a page is.

@@ -9,7 +9,9 @@
     "./LoginScreen": "./src/LoginScreen.tsx",
     "./TeamMembersScreen": "./src/TeamMembersScreen.tsx",
     "./AcmeSignUpScreen": "./src/AcmeSignUpScreen.tsx",
-    "./AcmeAccountScreen": "./src/AcmeAccountScreen.tsx"
+    "./AcmeAccountScreen": "./src/AcmeAccountScreen.tsx",
+    "./MuiLoginScreen": "./src/MuiLoginScreen.tsx",
+    "./MuiSettingsScreen": "./src/MuiSettingsScreen.tsx"
   },
   "scripts": {
     "dev": "vite --port 5190 --strictPort",
@@ -19,8 +21,11 @@
   },
   "dependencies": {
     "@acme/design-system": "workspace:*",
+    "@emotion/react": "11.14.0",
+    "@emotion/styled": "11.14.1",
     "@mantine/core": "9.9.0",
     "@mantine/hooks": "9.9.0",
+    "@mui/material": "9.6.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

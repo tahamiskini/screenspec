@@ -14,7 +14,8 @@ function sourceLines(summary: DesignSystemSummary): [string, string] {
   const { source } = summary;
   const version = summary.catalogVersion ?? 'no catalog yet';
   if (source.kind === 'folder') return [source.path, `folder · ${version}`];
-  if (source.kind === 'npm') return [source.package, `npm · ${source.version}`];
+  if (source.kind === 'npm')
+    return [`npm: ${source.package}@${source.version}`, `npm · ${version}`];
   if (source.kind === 'git') return [`git: ${source.repository}@${source.ref}`, `git · ${version}`];
   return [source.label, version];
 }

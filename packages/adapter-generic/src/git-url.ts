@@ -86,19 +86,40 @@ const TOKEN_PATTERNS: readonly RegExp[] = [
   /\bgh[pousr]_[A-Za-z0-9]{20,}/g,
   /\bglpat-[A-Za-z0-9_-]{10,}/g,
   /\bxox[abprs]-[A-Za-z0-9-]{10,}/g,
+  /\bnpm_[A-Za-z0-9]{20,}/g,
 ];
 
 /**
- * Removes what must never be shown or stored from text that git or a server printed (defence in depth, since
- * Screen Builder never passes a credential itself): the user name and password in any URL, `Authorization`
- * headers, `password=`, `token=` and `secret=` values, and strings shaped like GitHub, GitLab and Slack tokens.
+ * Removes what must never be shown or stored from text that git, pnpm or a server printed (defence in depth,
+ * since Screen Builder never passes a credential itself): the user name and password in any URL,
+ * `Authorization` headers, `password=`, `token=` and `secret=` values, `.npmrc` settings (`_authToken=`,
+ * `_auth=`, `_password=`, also as `//registry.example.com/:_authToken=...` and as JSON), and strings shaped
+ * like GitHub, GitLab, npm and Slack tokens.
  */
 export function scrubSecrets(text: string): string {
   let scrubbed = text
     .replace(/\b([A-Za-z][A-Za-z0-9+.-]*:\/\/)[^/\s@]*@/g, '$1')
     .replace(/^(\s*(?:Proxy-)?Authorization\s*:).*$/gim, '$1 [removed]')
     .replace(/\b(Basic|Bearer)\s+[A-Za-z0-9._~+/=-]{8,}/g, '$1 [removed]')
-    .replace(/\b(password|passwd|token|secret|access_token)=[^\s&'"]+/gi, '$1=[removed]');
+    .replace(/\b(password|passwd|token|secret|access_token)=[^\s&'"]+/gi, '$1=[removed]')
+    .replace(/(_authToken|_auth|_password)(\s*=\s*)[^\s'"]*/gi, '$1$2[removed]')
+    .replace(/"(_authToken|_auth|_password|token|password)"\s*:\s*"[^"]*"/gi, '"$1": "[removed]"');
   for (const pattern of TOKEN_PATTERNS) scrubbed = scrubbed.replace(pattern, '[removed]');
   return scrubbed;
+}
+
+/** How many lines of a command's output are kept for display. */
+const MAX_OUTPUT_LINES = 60;
+
+/**
+ * The lines of a command's output that are safe to show (ADR 34 decision 8): {@link scrubSecrets} is applied,
+ * lines that mention `_authToken`, `_auth` or `_password` (an `.npmrc` setting echoed in an error) are
+ * removed altogether, blank lines go, and only the last `max` lines are kept.
+ */
+export function scrubOutputLines(text: string, max = MAX_OUTPUT_LINES): string[] {
+  return scrubSecrets(text)
+    .split(/\r?\n/)
+    .map((line) => line.trimEnd())
+    .filter((line) => line !== '' && !/_auth|_password/i.test(line))
+    .slice(-max);
 }

@@ -19,7 +19,7 @@ const JUSTIFY_CONTENT = { center: 'center', end: 'flex-end', between: 'space-bet
 /**
  * Writes the built-in `@stack` as the design system's own spacing component, or returns undefined for
  * `flex`, so the TSX export writes its default `div` with an inline style. The gap is in px as the
- * component's `gap` prop, and the direction is a prop when the component has one. Alignment, justification
+ * component's `gap` prop (divided by `gapUnit` when the library counts in theme units), and the direction is a prop when the component has one. Alignment, justification
  * and wrapping that differ from the defaults go in a `style` attribute; a growing stack wraps each child in
  * a `div` that takes an equal share.
  */
@@ -37,7 +37,7 @@ export function stackEmitter(spacing: SpacingFile, packageName = ''): StackEmitt
     return {
       tag: refText(ref),
       attributes: [
-        `${spacing.gap}={${gap}}`,
+        `${spacing.gap}={${spacing.gapUnit ? gap / spacing.gapUnit : gap}}`,
         ...(directionProp
           ? [
               `${directionProp.prop}="${direction === 'row' ? directionProp.row : directionProp.column}"`,

@@ -8,6 +8,7 @@ import { createApiMiddleware } from './server/api-middleware.ts';
 import { createCapture, handleCompare } from './server/compare-api.ts';
 import { type DesignSystemsEnv, handleDesignSystems } from './server/design-systems-api.ts';
 import { createPnpmInstaller } from './server/install.ts';
+import { isPackageSpecifier, libraryBundle } from './server/library-preview.ts';
 import { handleScreens } from './src/dev-api.ts';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
@@ -80,6 +81,37 @@ function designSystemsApi(): Plugin {
 }
 
 /**
+ * Serves `/@library-preview/<name>/bundle.mjs?m=<specifiers>&f=<1 for the frame>` to the wizard's live preview
+ * of an installed npm package: one ESM bundle of the package's modules and the folder's `frame.tsx`
+ * (`server/library-preview.ts` says why it is a bundle). The module is virtual: Vite then rewrites the
+ * bundle's `react` imports to the builder's own copy.
+ */
+function libraryPreview(): Plugin {
+  const PREFIX = '/@library-preview/';
+  const MARK = '/.library-preview/';
+  return {
+    name: 'screen-builder:library-preview',
+    resolveId(id) {
+      if (!id.startsWith(PREFIX)) return undefined;
+      const [name, rest] = id.slice(PREFIX.length).split('/');
+      if (!name || !/^[a-z][a-z0-9-]*$/.test(name) || !rest) return undefined;
+      return `${path.join(ROOT, 'design-systems', name)}${MARK}${rest}`;
+    },
+    async load(id) {
+      const at = id.indexOf(MARK);
+      if (at < 0 || !id.startsWith(path.join(ROOT, 'design-systems'))) return undefined;
+      const name = path.basename(id.slice(0, at));
+      const params = new URLSearchParams(id.slice(id.indexOf('?') + 1));
+      const modules = (params.get('m') ?? '').split(',').filter(Boolean);
+      if (modules.length === 0 || modules.length > 200 || !modules.every(isPackageSpecifier)) {
+        throw new Error('The preview bundle needs package specifiers.');
+      }
+      return await libraryBundle({ root: ROOT, name, modules, frame: params.get('f') === '1' });
+    },
+  };
+}
+
+/**
  * Keeps a change to a `design-system.json` from reloading the page. The builder reads them at load time
  * (`src/design-systems.ts`), so Vite would reload the whole page when a save rewrites one, and an upgrade
  * (a new tag in the file) would lose its "Written" message and the response of the request that wrote it.
@@ -126,6 +158,7 @@ export default defineConfig({
     react(),
     screensApi(),
     designSystemsApi(),
+    libraryPreview(),
     keepPageOnDesignSystemSave(),
     compareApi(),
   ],

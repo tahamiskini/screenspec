@@ -1,0 +1,136 @@
+{
+  "designSystem": {
+    "name": "mui",
+    "version": "9.6.0"
+  },
+  "layout": "single-column",
+  "name": "MUI settings",
+  "regions": {
+    "header": [],
+    "main": [
+      {
+        "component": "Typography",
+        "id": "n1",
+        "props": {
+          "variant": "h4"
+        },
+        "slots": {
+          "children": [
+            "Notification settings"
+          ]
+        }
+      },
+      {
+        "component": "Typography",
+        "id": "n2",
+        "props": {
+          "color": "textSecondary"
+        },
+        "slots": {
+          "children": [
+            "Choose how we reach you."
+          ]
+        }
+      },
+      {
+        "component": "@stack",
+        "id": "n3",
+        "props": {
+          "align": "stretch",
+          "direction": "row",
+          "gap": "md",
+          "justify": "start"
+        },
+        "slots": {
+          "children": [
+            {
+              "component": "Chip",
+              "id": "n4",
+              "props": {
+                "color": "primary"
+              },
+              "slots": {
+                "label": [
+                  "Team plan"
+                ]
+              }
+            },
+            {
+              "component": "Chip",
+              "id": "n5",
+              "props": {
+                "color": "success",
+                "variant": "outlined"
+              },
+              "slots": {
+                "label": [
+                  "Email on"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "component": "Alert",
+        "id": "n6",
+        "props": {
+          "severity": "warning"
+        },
+        "slots": {
+          "children": [
+            "Your email address is not verified."
+          ]
+        }
+      },
+      {
+        "component": "@stack",
+        "id": "n7",
+        "props": {
+          "align": "stretch",
+          "direction": "row",
+          "gap": "md",
+          "justify": "start"
+        },
+        "slots": {
+          "children": [
+            {
+              "component": "Button",
+              "id": "n8",
+              "props": {
+                "variant": "contained"
+              },
+              "slots": {
+                "children": [
+                  "Save changes"
+                ]
+              }
+            },
+            {
+              "component": "Button",
+              "id": "n9",
+              "props": {
+                "variant": "outlined"
+              },
+              "slots": {
+                "children": [
+                  "Send test email"
+                ]
+              }
+            },
+            {
+              "component": "Button",
+              "id": "n10",
+              "slots": {
+                "children": [
+                  "Cancel"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "specVersion": 1
+}

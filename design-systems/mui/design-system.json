@@ -1,0 +1,186 @@
+{
+  "source": {
+    "kind": "npm",
+    "package": "@mui/material",
+    "version": "9.6.0"
+  },
+  "components": [
+    {
+      "name": "Alert",
+      "import": {
+        "name": "Alert"
+      },
+      "category": "Feedback",
+      "preview": {
+        "text": "Alert"
+      }
+    },
+    {
+      "name": "Button",
+      "import": {
+        "name": "Button"
+      },
+      "category": "Inputs",
+      "inline": true,
+      "preview": {
+        "text": "Button"
+      }
+    },
+    {
+      "name": "Card",
+      "import": {
+        "name": "Card"
+      },
+      "category": "Layout",
+      "preview": {
+        "text": "Card"
+      },
+      "parts": ["CardActions", "CardContent", "CardHeader"]
+    },
+    {
+      "name": "Chip",
+      "import": {
+        "name": "Chip"
+      },
+      "category": "Data display",
+      "inline": true,
+      "preview": {
+        "text": "Chip"
+      }
+    },
+    {
+      "name": "TextField",
+      "import": {
+        "name": "TextField"
+      },
+      "category": "Inputs",
+      "preview": {
+        "text": "TextField"
+      }
+    },
+    {
+      "name": "Typography",
+      "import": {
+        "name": "Typography"
+      },
+      "preview": {
+        "text": "Typography"
+      }
+    },
+    {
+      "name": "CardActions",
+      "import": {
+        "name": "CardActions"
+      },
+      "preview": false
+    },
+    {
+      "name": "CardContent",
+      "import": {
+        "name": "CardContent"
+      },
+      "preview": false,
+      "bare": true
+    },
+    {
+      "name": "CardHeader",
+      "import": {
+        "name": "CardHeader"
+      },
+      "preview": false
+    }
+  ],
+  "curation": {
+    "props": {
+      "dropInheritedFrom": [
+        "Attributes",
+        "ButtonHTMLAttributes",
+        "DOMAttributes",
+        "HTMLAttributes"
+      ],
+      "keepInherited": [],
+      "dropMatching": ["aria-*", "on*"]
+    },
+    "overrides": {
+      "Alert": {
+        "dropProps": [
+          "classes",
+          "component",
+          "iconMapping",
+          "ref",
+          "slotProps",
+          "slots",
+          "style",
+          "sx"
+        ]
+      },
+      "Button": {
+        "dropProps": [
+          "action",
+          "classes",
+          "LinkComponent",
+          "ref",
+          "style",
+          "sx",
+          "TouchRippleProps",
+          "touchRippleRef"
+        ]
+      },
+      "Card": {
+        "dropProps": ["classes", "ref", "style", "sx"]
+      },
+      "Chip": {
+        "dropProps": ["children", "classes", "ref", "slotProps", "slots", "style", "sx"]
+      },
+      "TextField": {
+        "closeEnums": ["type"],
+        "dropProps": [
+          "children",
+          "classes",
+          "component",
+          "defaultValue",
+          "inputRef",
+          "ref",
+          "slotProps",
+          "slots",
+          "style",
+          "sx",
+          "value"
+        ]
+      },
+      "Typography": {
+        "closeEnums": ["color"],
+        "dropProps": ["classes", "ref", "style", "sx", "variantMapping"]
+      },
+      "CardActions": {
+        "dropProps": ["classes", "ref", "sx"]
+      },
+      "CardContent": {
+        "dropProps": ["classes", "ref", "style", "sx"]
+      },
+      "CardHeader": {
+        "dropProps": ["classes", "ref", "slotProps", "slots", "style", "sx"]
+      }
+    }
+  },
+  "theme": {
+    "provider": {
+      "import": {
+        "name": "ThemeProvider"
+      }
+    }
+  },
+  "spacing": {
+    "kind": "component",
+    "import": {
+      "name": "Stack"
+    },
+    "gap": "spacing",
+    "gapUnit": 8,
+    "direction": {
+      "prop": "direction",
+      "row": "row",
+      "column": "column"
+    }
+  }
+}

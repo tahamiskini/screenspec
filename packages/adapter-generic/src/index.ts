@@ -5,6 +5,7 @@ export {
   checkGitRef,
   checkGitUrl,
   describeGitUrl,
+  scrubOutputLines,
   scrubSecrets,
 } from './git-url.ts';
 export { globToRegExp } from './glob.ts';
@@ -24,6 +25,12 @@ export {
   SOURCES_FOLDER,
   stagedCloneFolder,
 } from './library.ts';
+export {
+  checkExactVersion,
+  checkPackageName,
+  DEFAULT_MINIMUM_RELEASE_AGE_MINUTES,
+  describeReleaseAge,
+} from './npm-versions.ts';
 export type { ParsedDesignSystem } from './schema.ts';
 export { designSystemSchema, parseDesignSystem } from './schema.ts';
 export type { AdapterOverride, GenericSourceOptions } from './source.ts';

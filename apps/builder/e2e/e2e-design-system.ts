@@ -11,7 +11,15 @@ export const E2E_ACME_DESIGN_SYSTEM = 'e2e-acme';
 /** The design system the git test adds from a local git server (ADR 36 decision 4). */
 export const E2E_ACME_GIT_DESIGN_SYSTEM = 'e2e-acme-git';
 
-const E2E_NAMES = [E2E_DESIGN_SYSTEM, E2E_ACME_DESIGN_SYSTEM, E2E_ACME_GIT_DESIGN_SYSTEM];
+/** The design system the MUI test installs from npm (`MUI_E2E=1`, needs the network). */
+export const E2E_MUI_DESIGN_SYSTEM = 'e2e-mui';
+
+const E2E_NAMES = [
+  E2E_DESIGN_SYSTEM,
+  E2E_ACME_DESIGN_SYSTEM,
+  E2E_ACME_GIT_DESIGN_SYSTEM,
+  E2E_MUI_DESIGN_SYSTEM,
+];
 
 const ROOT = path.resolve(import.meta.dirname, '../../..');
 const CATALOGS = path.join(ROOT, 'catalogs');

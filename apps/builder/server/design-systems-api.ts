@@ -1,4 +1,4 @@
-import { existsSync, rmSync, statSync } from 'node:fs';
+import { existsSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
@@ -24,6 +24,14 @@ import {
   promoteClone,
 } from '@screen-builder/adapter-generic/git';
 import { inspectLibrary, readPackageEntries } from '@screen-builder/adapter-generic/inspect';
+import {
+  acceptNpmInstall,
+  cancelNpmInstall,
+  installNpmPackage,
+  listNpmVersions,
+  type NpmFailure,
+  type NpmOptions,
+} from '@screen-builder/adapter-generic/npm';
 import { openDecisionCounts, openDecisions } from '@screen-builder/adapter-generic/suggest';
 import { DESIGN_SYSTEM_NAME, writeDesignSystemFolder } from '@screen-builder/adapter-generic/write';
 import {
@@ -56,7 +64,12 @@ import type {
   GitTagsResponse,
   InspectResponse,
   LinkResponse,
+  NpmCancelResponse,
+  NpmErrorCode,
+  NpmInstallResponse,
+  NpmVersionsResponse,
   SaveResponse,
+  StartFrameResponse,
   SummaryStatus,
 } from '../src/design-systems-api.ts';
 import type { ApiResponse } from '../src/dev-api.ts';
@@ -88,10 +101,12 @@ export interface DesignSystemsEnv {
   readonly git?: GitOptions;
   /** Installs a clone's runtime dependencies. Defaults to `pnpm install` inside the clone. */
   readonly installClone?: (dir: string) => Promise<CloneInstall>;
+  /** How pnpm is run for the npm routes (ADR 34 decision 8) and what time it is. Tests inject a fake pnpm and a fixed clock. */
+  readonly npm?: NpmOptions;
 }
 
 /** Names the routes use for themselves, which a design system can't have. */
-const RESERVED = new Set(['link', 'inspect', 'draft', 'check', 'git']);
+const RESERVED = new Set(['link', 'inspect', 'draft', 'check', 'git', 'npm']);
 
 function fail(status: number, code: DesignSystemsError['code'], message: string): ApiResponse {
   return { status, body: { code, message } satisfies DesignSystemsError };
@@ -107,6 +122,18 @@ const stringLists = z.record(z.string(), z.array(z.string()));
 const linkBody = z.strictObject({ name: nameField, path: pathField });
 const gitTagsBody = z.strictObject({ url: z.string() });
 const gitCloneBody = z.strictObject({ name: nameField, url: z.string(), tag: z.string().min(1) });
+const npmVersionsBody = z.strictObject({
+  package: z.string(),
+  prereleases: z.boolean().optional(),
+});
+const npmInstallBody = z.strictObject({
+  name: nameField,
+  package: z.string(),
+  version: z.string(),
+  alsoInstall: z.array(z.string()).max(20).optional(),
+});
+const npmCancelBody = z.strictObject({ name: nameField });
+const frameBody = z.strictObject({ text: z.string().min(1).max(20_000) });
 const inspectBody = z.strictObject({
   name: nameField,
   path: pathField,
@@ -198,9 +225,12 @@ function catalogVersions(env: DesignSystemsEnv, name: string): string[] {
     .map(({ version }) => version);
 }
 
-/** Why a name can't be used for a new design system, or undefined when it is free. */
-function takenReason(env: DesignSystemsEnv, name: string): string | undefined {
-  if (existsSync(designSystemDir(env, name))) {
+/**
+ * Why a name can't be used for a new design system, or undefined when it is free. An npm install leaves a
+ * draft folder (no design-system.json yet) that its own save may fill: `allowDraft`.
+ */
+function takenReason(env: DesignSystemsEnv, name: string, allowDraft = false): string | undefined {
+  if (existsSync(designSystemDir(env, name)) && !(allowDraft && !hasFolder(env, name))) {
     return `design-systems/${name} already exists.`;
   }
   if (catalogVersions(env, name).length > 0) {
@@ -518,6 +548,129 @@ async function gitClone(env: DesignSystemsEnv, body: unknown): Promise<ApiRespon
 }
 
 // ---------------------------------------------------------------------------------------------------------
+// npm (ADR 34 decision 8)
+
+const NPM_CODES: Readonly<Record<NpmFailure['reason'], NpmErrorCode>> = {
+  'invalid-input': 'npm_invalid',
+  'not-found': 'npm_not_found',
+  unauthorized: 'npm_unauthorized',
+  network: 'npm_network',
+  'too-new': 'npm_too_new',
+  'unknown-version': 'npm_unknown_version',
+  'pnpm-missing': 'npm_pnpm_missing',
+  conflict: 'npm_invalid',
+  other: 'npm_other',
+};
+
+/** An npm failure as a 422 (409 for a name that is taken) whose code is the classified reason; the message holds no credentials. */
+function npmFailure(failure: NpmFailure): ApiResponse {
+  const status = failure.reason === 'conflict' ? 409 : 422;
+  const code: DesignSystemsError['code'] =
+    failure.reason === 'conflict' ? 'name_taken' : NPM_CODES[failure.reason];
+  const body = failure.lines
+    ? { code, message: failure.message, install: { ok: false, lines: failure.lines } }
+    : { code, message: failure.message };
+  return { status, body };
+}
+
+async function npmVersions(env: DesignSystemsEnv, body: unknown): Promise<ApiResponse> {
+  const parsed = parseBody(npmVersionsBody, body);
+  if (!parsed.ok) return parsed.response;
+  const listed = await listNpmVersions(env.root, parsed.value.package, {
+    ...env.npm,
+    ...(parsed.value.prereleases ? { prereleases: true } : {}),
+  });
+  if (!listed.ok) return npmFailure(listed.error);
+  const response: NpmVersionsResponse = listed.value;
+  return ok200(response);
+}
+
+async function npmInstall(env: DesignSystemsEnv, body: unknown): Promise<ApiResponse> {
+  const parsed = parseBody(npmInstallBody, body);
+  if (!parsed.ok) return parsed.response;
+  const { name } = parsed.value;
+  const refused = checkName(name);
+  if (refused) return refused;
+  // A saved design system is upgraded in place; a draft that was never saved is started again
+  if (!hasFolder(env, name) && catalogVersions(env, name).length > 0) {
+    return fail(
+      409,
+      'name_taken',
+      `There is already a design system named ${name} (a catalog in catalogs/). Pick another name.`,
+    );
+  }
+  const installed = await installNpmPackage(
+    {
+      root: env.root,
+      name,
+      package: parsed.value.package,
+      version: parsed.value.version,
+      ...(parsed.value.alsoInstall ? { alsoInstall: parsed.value.alsoInstall } : {}),
+    },
+    env.npm,
+  );
+  if (!installed.ok) return npmFailure(installed.error);
+  const { value } = installed;
+  try {
+    const library = describeLibrary(env, value.library, {
+      catalogVersion: value.version,
+      sourcePath: `node_modules/${parsed.value.package}`,
+    });
+    const response: NpmInstallResponse = {
+      ...library,
+      npm: { package: parsed.value.package, version: value.version },
+      install: { ok: true, lines: value.lines },
+      ignoredBuilds: value.ignoredBuilds,
+      peers: value.peers,
+      dependencies: value.dependencies,
+      upgrade: value.upgrade,
+      ...(value.previousVersion ? { previousVersion: value.previousVersion } : {}),
+    };
+    return ok200(response);
+  } catch (error) {
+    // Installed, but not something the wizard can read: leave the repository as it was
+    await cancelNpmInstall(env.root, name, env.npm);
+    return fail(422, 'not_a_library', errorText(error));
+  }
+}
+
+/**
+ * `POST /<name>/frame { text }`: starts `design-systems/<name>/frame.tsx` (ADR 34 decision 2) with the text the
+ * wizard's template gives, in the folder an npm install made (or a saved design system's). It never replaces
+ * a `frame.tsx` that is there: the file is the person's.
+ */
+function startFrame(env: DesignSystemsEnv, name: string, body: unknown): ApiResponse {
+  const parsed = parseBody(frameBody, body);
+  if (!parsed.ok) return parsed.response;
+  const refused = checkName(name);
+  if (refused) return refused;
+  const dir = designSystemDir(env, name);
+  if (!existsSync(path.join(dir, 'package.json'))) {
+    return fail(
+      404,
+      'not_found',
+      `design-systems/${name}/ does not exist yet. A folder or git source has none until the last step: create frame.tsx there after saving.`,
+    );
+  }
+  const file = path.join(dir, 'frame.tsx');
+  const created = !existsSync(file);
+  if (created) writeFileSync(file, parsed.value.text);
+  const response: StartFrameResponse = { file, created };
+  return ok200(response);
+}
+
+async function npmCancel(env: DesignSystemsEnv, body: unknown): Promise<ApiResponse> {
+  const parsed = parseBody(npmCancelBody, body);
+  if (!parsed.ok) return parsed.response;
+  const refused = checkName(parsed.value.name);
+  if (refused) return refused;
+  const cancelled = await cancelNpmInstall(env.root, parsed.value.name, env.npm);
+  if (!cancelled.ok) return npmFailure(cancelled.error);
+  const response: NpmCancelResponse = { cancelled: cancelled.value };
+  return ok200(response);
+}
+
+// ---------------------------------------------------------------------------------------------------------
 // draft and check
 
 /** Builds the draft in a temporary workspace, runs `use` on it, and always deletes the workspace. */
@@ -529,11 +682,7 @@ async function withDraft<T>(
 ): Promise<{ ok: true; value: T } | { ok: false; response: ApiResponse }> {
   const workspace = createDraftWorkspace(designSystemDir(env, name), name, file);
   if (!workspace.ok) {
-    const unsupported = file.source.kind === 'npm';
-    return {
-      ok: false,
-      response: fail(422, unsupported ? 'unsupported_source' : 'not_a_library', workspace.error),
-    };
+    return { ok: false, response: fail(422, 'not_a_library', workspace.error) };
   }
   try {
     return { ok: true, value: await use(workspace.value) };
@@ -644,18 +793,11 @@ async function save(env: DesignSystemsEnv, name: string, body: unknown): Promise
   if (!parsed.ok) return parsed.response;
   const file = parseFile(name, parsed.value.file);
   if (!file.ok) return file.response;
-  if (file.file.source.kind === 'npm') {
-    return fail(
-      422,
-      'unsupported_source',
-      'Only a folder or git source can be saved for now: the npm source arrives with milestone 7.',
-    );
-  }
 
   const dir = designSystemDir(env, name);
   const created = !hasFolder(env, name);
   if (created) {
-    const taken = takenReason(env, name);
+    const taken = takenReason(env, name, file.file.source.kind === 'npm');
     if (taken) return fail(409, 'name_taken', `${taken} Pick another name.`);
   }
   let library: string;
@@ -663,6 +805,16 @@ async function save(env: DesignSystemsEnv, name: string, body: unknown): Promise
   try {
     library = libraryFolder(dir, file.file);
     packageName = readPackageEntries(library).packageName;
+    if (file.file.source.kind === 'npm') {
+      const installed = libraryVersion(dir, file.file);
+      if (installed !== file.file.source.version) {
+        return fail(
+          422,
+          'invalid_file',
+          `design-system.json says ${file.file.source.package}@${file.file.source.version}, but ${installed} is installed: finish the upgrade to ${installed} (or cancel it) on the design system's page.`,
+        );
+      }
+    }
   } catch (error) {
     return fail(422, 'not_a_library', errorText(error));
   }
@@ -693,6 +845,8 @@ async function save(env: DesignSystemsEnv, name: string, body: unknown): Promise
   }
   // Without it the library isn't in the folder's node_modules yet, whatever pnpm reported
   linkModules(dir, packageName, library);
+  // Saved: an npm install that waited for this has been accepted
+  if (file.file.source.kind === 'npm') acceptNpmInstall(env.root, name);
 
   const extracted = await extractSaved(env, dir);
   if (!extracted.ok) return fail(422, 'extract_failed', extracted.error);
@@ -771,7 +925,13 @@ async function diff(env: DesignSystemsEnv, name: string, body: unknown): Promise
  * - `GET ""`: the list. `POST /link`, `/inspect`, `/draft`, `/check`: read, write nothing.
  * - `POST /git/tags { url }`: the repository's tags, or 422 with the classified reason as `code` (ADR 36).
  *   `POST /git/clone { name, url, tag }`: clones into `.screen-builder/sources/` and answers as `link` does.
- * - `GET /<name>`, `PUT /<name>` (writes the folder and the catalog), `POST /<name>/diff`.
+ * - `POST /npm/versions { package, prereleases? }`: the versions newest first, each with its publish time and
+ *   `tooNew` (younger than pnpm's minimum release age), from `pnpm view`. `POST /npm/install { name, package,
+ *   version }`: `pnpm add` into the draft `design-systems/<name>/` and answers as `link` does, plus
+ *   `ignoredBuilds`, `peers` and the scrubbed log; a failure removes the draft. `POST /npm/cancel { name }`
+ *   throws the unsaved install away (ADR 34 decision 8). Failures are 422 with an `npm_*` code.
+ * - `GET /<name>`, `PUT /<name>` (writes the folder and the catalog), `POST /<name>/diff`, and
+ *   `POST /<name>/frame { text }` (starts a `frame.tsx` in an existing folder, never over one).
  */
 export async function handleDesignSystems(
   env: DesignSystemsEnv,
@@ -793,6 +953,11 @@ export async function handleDesignSystems(
     if (second === 'tags') return gitTags(env, body);
     if (second === 'clone') return gitClone(env, body);
   }
+  if (segments.length === 2 && first === 'npm' && method === 'POST') {
+    if (second === 'versions') return npmVersions(env, body);
+    if (second === 'install') return npmInstall(env, body);
+    if (second === 'cancel') return npmCancel(env, body);
+  }
   if (segments.length === 1 && first !== undefined) {
     if (method === 'POST' && first === 'link') return link(env, body);
     if (method === 'POST' && first === 'inspect') return inspect(env, body);
@@ -804,6 +969,9 @@ export async function handleDesignSystems(
   }
   if (segments.length === 2 && first !== undefined && second === 'diff' && method === 'POST') {
     return diff(env, first, body);
+  }
+  if (segments.length === 2 && first !== undefined && second === 'frame' && method === 'POST') {
+    return startFrame(env, first, body);
   }
   return fail(404, 'not_found', `There is no route ${method} ${subpath}.`);
 }
