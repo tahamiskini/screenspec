@@ -4,6 +4,9 @@
 Builder lets product and design specify screens with your real components, and gives AI coding agents the exact spec to
 build from.**
 
+**Bring the design system you already have.** Point Screen Builder at a folder, an npm package or a git repository, public
+or private. Mantine, MUI and shadcn/ui are ready to use.
+
 ![The builder: components on the left, a "Team members" screen on the canvas, and the selected button's settings on the right](docs/images/builder.png)
 
 Giving an AI agent access to your design system solves half of this. It learns which components exist, but not which
@@ -11,14 +14,14 @@ screen your team wants. A prompt or a screenshot leaves decisions open: which co
 The agent fills those gaps itself, and not always the same way twice. Screen Builder settles them before any code is
 written:
 
-1. **Product or design specifies the screen** with the components your app already uses, from Mantine, MUI, shadcn/ui or your own library.
+1. **Product or design specifies the screen** with the components your app already uses.
 2. **It's saved as a spec:** a JSON file that lists every component, its props and the spacing. It's checked against what
    your library really accepts, and versioned in git.
 3. **The coding agent reads the spec** through an [MCP](https://modelcontextprotocol.io) server and writes the React
    page with those same components. Engineers connect the data and the behavior.
 
-[Why](#why) · [Does it work?](#does-it-work) · [How it compares](#how-it-compares) ·
-[System design](#system-design) · [Try it locally](#try-it-locally) · [Your design system](#use-your-own-design-system) · [Limits](#limits)
+[Why](#why) · [Your design system](#bring-your-own-design-system) · [Does it work?](#does-it-work) · [How it compares](#how-it-compares) ·
+[System design](#system-design) · [Try it locally](#try-it-locally) · [Limits](#limits)
 
 ## Why
 
@@ -34,6 +37,31 @@ A model with access to your design system knows what it _can_ use. A spec tells 
 
 **Who it's for:** teams with a React component library, where product or design decides what a screen looks like and
 coding agents build it.
+
+## Bring your own design system
+
+Screen Builder isn't tied to the libraries it ships with. It works with the way your team already shares its own:
+
+| Your library is in                      | How it's read                                                                          | To upgrade               |
+| --------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------ |
+| A **folder** on your computer           | Linked where it is. Nothing is installed or changed                                    | Rebuild it, then refresh |
+| An **npm registry**, public or private  | One exact version, installed with your own `.npmrc` sign-in. Install scripts don't run | Pick a newer version     |
+| A **git repository**, public or private | One tag, pinned to its commit, cloned with your own git sign-in                        | Pick a newer tag         |
+
+**No adapter to write.** A wizard reads your library, suggests components and settings, shows them live and runs checks
+before you save. The result is one `design-system.json` file.
+
+![The wizard's Props step, where you choose what designers can change on a Card](docs/images/add-design-system/4-props.png)
+
+**The rest works the same for every library.** All three sources give the same kind of catalog, so the builder, the
+checks and the agent's tools don't change. Before you accept an upgrade, you see what changed and which saved screens it
+would break.
+
+**We test this, not just claim it.** The browser tests add the same example company library three times: from a folder, a
+private npm registry and a private git repository. MUI was added through the wizard too.
+
+Your library needs to be a React library that is already built, with its TypeScript types. A few, such as MUI, also need
+a small wrapper for their styles. The [guide](docs/adding-a-design-system.md) covers each step.
 
 ## Does it work?
 
@@ -247,22 +275,6 @@ pnpm dev
 Then open http://localhost:5180. [Getting started](docs/getting-started.md) shows how to connect your coding agent,
 and lists the other commands.
 
-## Use your own design system
-
-Click **Add design system** in the builder. The wizard reads your library, suggests components and settings, shows
-them live, and runs checks before you save.
-
-![The wizard's Props step, where you choose what designers can change on a Card](docs/images/add-design-system/4-props.png)
-
-Your library can come from:
-
-- a **folder** on your computer
-- an **npm package**, from a private registry too
-- a **git repository**, private ones too
-
-Mantine, shadcn/ui and MUI are already set up, with a selection of their components. The
-[guide](docs/adding-a-design-system.md) covers each step.
-
 ## Limits
 
 - **It runs on your computer.** There is no hosted version and no accounts. Teams share screens through git.
@@ -270,7 +282,8 @@ Mantine, shadcn/ui and MUI are already set up, with a selection of their compone
 - **React only**, with three page layouts: single column, sidebar and two columns.
 - **You can't edit a saved design system in the builder yet**, only view and upgrade it. To change its components or
   settings, edit its `design-system.json`.
-- **Private npm registries** are tested against a local one, not yet against a hosted company registry.
+- **Private sources:** npm is tested against a local registry with a real login, not yet a hosted company one. Git is
+  tested with a private GitHub repository over SSH, not yet with an HTTPS token.
 - **No CI pipeline in this repository yet.** The checks run locally with `pnpm check` and `pnpm e2e`.
 
 ## For contributors
