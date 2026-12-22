@@ -8,8 +8,8 @@ Product managers and designers put screens together in the browser, from the sam
 Each screen is saved as a small file. A coding agent such as Claude Code reads that file and writes the code
 with the right components, settings and spacing.
 
-[Why](#why) · [Does it work?](#does-it-work) · [How it compares](#how-it-compares) · [Quick start](#quick-start) · [System design](#system-design) ·
-[Your design system](#use-your-own-design-system) · [Limits](#limits)
+[Why](#why) · [Does it work?](#does-it-work) · [How it compares](#how-it-compares) ·
+[System design](#system-design) · [Try it locally](#try-it-locally) · [Your design system](#use-your-own-design-system) · [Limits](#limits)
 
 ## Why
 
@@ -58,33 +58,6 @@ These tools solve neighbouring problems, and you can use them together.
 
 The price is freedom: you can't draw something your library doesn't have. Explore new ideas in Figma. Use Screen
 Builder for screens made of components that already exist.
-
-## Quick start
-
-You need Node 24 and pnpm 11.
-
-**1. Open the builder**
-
-```bash
-git clone https://github.com/tahamiskini/screenspec.git
-cd screenspec
-pnpm install
-pnpm dev
-```
-
-Go to http://localhost:5180 and open `team-members`, or start a new screen and save it. Screens are saved in `screens/`.
-
-**2. Connect your agent.** Run this in your app's folder, with the real path to your copy of this repository:
-
-```bash
-claude mcp add screen-builder -- node /path/to/screenspec/packages/mcp-server/src/main.ts --catalogs /path/to/screenspec/catalogs --screens /path/to/screenspec/screens
-```
-
-**3. Ask for the screen**
-
-> Implement the team-members screen from Screen Builder.
-
-Your app needs the design system the screen uses. For `team-members`, that's Mantine.
 
 ## System design
 
@@ -246,6 +219,20 @@ All 36 decisions are [written down](docs/adr/README.md), with the options we tur
 - **Generated output is compared with reviewed files,** and the exported TSX has to compile.
 - **About 1,900 unit and integration tests**, 18 browser tests of the full flow, and the accuracy measurement above.
 
+## Try it locally
+
+There is no hosted version or Docker image yet, so you run it from the source. You need Node 24 and pnpm 11.
+
+```bash
+git clone https://github.com/tahamiskini/screenspec.git
+cd screenspec
+pnpm install
+pnpm dev
+```
+
+Then open http://localhost:5180. [Getting started](docs/getting-started.md) shows how to connect your coding agent,
+and lists the other commands.
+
 ## Use your own design system
 
 Click **Add design system** in the builder. The wizard reads your library, suggests components and settings, shows
@@ -272,25 +259,6 @@ Mantine, shadcn/ui and MUI are already set up, with a selection of their compone
 - **Private npm registries** are tested against a local one, not yet against a hosted company registry.
 - **No CI pipeline in this repository yet.** The checks run locally with `pnpm check` and `pnpm e2e`.
 
-## More commands
-
-| I want to                                     | Do this                                                         |
-| --------------------------------------------- | --------------------------------------------------------------- |
-| Export a screen as code or a readable outline | `pnpm cli export login --format tsx` (or `markdown`, `json`)    |
-| Check a screen                                | `pnpm cli validate login`                                       |
-| See what a library upgrade breaks             | `pnpm cli diff <old catalog> <new catalog>`                     |
-| Compare a built page with its design          | `pnpm cli compare login --url <page URL>` (1, 2)                |
-| Write agent instructions into `AGENTS.md`     | `pnpm cli agent-docs`                                           |
-| Let agents change screens                     | Add `--allow-writes` to the MCP command                         |
-| Show screens inside a chat app                | Add `--preview <path to preview.html>` to the MCP command (1)   |
-| Let agents compare their work with the design | Add `--preview <path to preview.html> --browser` (1, 2)         |
-| Measure accuracy yourself                     | `pnpm harness run --yes`. It calls the model, so it costs money |
-
-1. First run `pnpm build:preview`. It writes `apps/builder/dist-preview/preview.html`.
-2. Needs Chromium: `pnpm --filter @screen-builder/screenshot exec playwright install chromium`.
-
-Run `pnpm cli --help` for every option.
-
 ## For contributors
 
 ```text
@@ -312,6 +280,7 @@ pnpm check   # lint, types and tests
 pnpm e2e     # browser tests
 ```
 
+- [Getting started](docs/getting-started.md): setup, connecting an agent and all commands
 - [Design document](docs/DESIGN.md): formats, packages and milestones in full
 - [Decision records](docs/adr/README.md)
 - [Contributing](CONTRIBUTING.md) and the [agent guide](AGENTS.md)
@@ -321,4 +290,7 @@ pnpm e2e     # browser tests
 
 ## License
 
-MIT. Mantine is MIT licensed, © 2021 Vitaly Rtishchev; see [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES/).
+[MIT](LICENSE) © 2026 Taha Meskini
+
+The example design systems (Mantine, shadcn/ui and MUI) are MIT licensed by their own authors. Their notices are in
+[THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES/).
