@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { cpSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import { gitTestEnv } from '@screen-builder/adapter-generic/git-server';
+import { npmUserEnv } from '@screen-builder/adapter-generic/npm-registry';
 
 /** 5181, or `E2E_PORT`. Never 5180, which is the developer's own server. */
 const PORT = Number(process.env.E2E_PORT ?? 5181);
@@ -44,6 +45,22 @@ function serverGitEnv(): Record<string, string> {
   return env;
 }
 
+/**
+ * The user configuration of the dev server's pnpm: a temporary folder whose `.npmrc` the npm test
+ * (acme-npm.spec.ts) fills with the `@acme` scope of its local registry and a token. Every other package
+ * still comes from the default registry, and the developer's own `.npmrc` is never read.
+ */
+function npmHome(): string {
+  const existing = process.env.E2E_NPM_HOME;
+  if (existing) return existing;
+  const dir = mkdtempSync(path.join(tmpdir(), 'screen-builder-e2e-npm-'));
+  writeFileSync(path.join(dir, '.npmrc'), '', { mode: 0o600 });
+  process.env.E2E_NPM_HOME = dir;
+  return dir;
+}
+
+const NPM_HOME = npmHome();
+
 /** End-to-end smoke test (`pnpm e2e`): its own dev server and screens folder, Chromium only. */
 export default defineConfig({
   testDir: 'e2e',
@@ -62,6 +79,6 @@ export default defineConfig({
     command: `pnpm exec vite --host 127.0.0.1 --port ${PORT} --strictPort --bypass-lock`,
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: false,
-    env: { SCREENS_DIR, ...serverGitEnv() },
+    env: { SCREENS_DIR, ...serverGitEnv(), ...npmUserEnv(NPM_HOME) },
   },
 });

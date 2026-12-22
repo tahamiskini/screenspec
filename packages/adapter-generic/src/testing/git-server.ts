@@ -18,6 +18,9 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { ACME_FIXTURE, releaseAcme110 } from './acme.ts';
+
+export { ACME_NEW_TONE } from './acme.ts';
 
 /** The folder holding `git-http-backend`, or undefined when git or the program is missing. */
 export function httpBackendPath(): string | undefined {
@@ -203,13 +206,8 @@ export function gitTestEnv(login: TestLogin | undefined, home: string): Record<s
   return env;
 }
 
-const FIXTURE = path.resolve(import.meta.dirname, '../../../../fixtures/acme-design-system');
-
 /** The tags of the acme repository {@link makeAcmeRepo} builds. */
 export const ACME_TAGS = ['v1.0.0', 'v1.1.0'] as const;
-
-/** What changes in 1.1.0: a new `brand` badge tone, built into the committed output. */
-export const ACME_NEW_TONE = 'brand';
 
 function git(cwd: string, args: readonly string[]): string {
   return execFileSync(
@@ -236,12 +234,6 @@ function git(cwd: string, args: readonly string[]): string {
   );
 }
 
-function replaceIn(file: string, from: string, to: string): void {
-  const text = readFileSync(file, 'utf8');
-  if (!text.includes(from)) throw new Error(`${file} does not contain ${from}`);
-  writeFileSync(file, text.replace(from, to));
-}
-
 /** The result of {@link makeAcmeRepo}. */
 export interface AcmeRepo {
   /** The folder to serve: it holds `acme.git`. */
@@ -263,9 +255,14 @@ export function makeAcmeRepo(name = 'acme', parent?: string): AcmeRepo {
   const work = path.join(root, 'work');
   const bare = path.join(root, `${name}.git`);
   mkdirSync(work, { recursive: true });
-  cpSync(FIXTURE, work, { recursive: true, filter: (source) => !source.includes('node_modules') });
+  cpSync(ACME_FIXTURE, work, {
+    recursive: true,
+    filter: (source) => !source.includes('node_modules'),
+  });
   // A team's repository stands alone: the fixture's tsconfig extends this monorepo's base, which a clone doesn't have
-  const base = JSON.parse(readFileSync(path.join(FIXTURE, '../../tsconfig.base.json'), 'utf8'));
+  const base = JSON.parse(
+    readFileSync(path.join(ACME_FIXTURE, '../../tsconfig.base.json'), 'utf8'),
+  );
   writeFileSync(
     path.join(work, 'tsconfig.json'),
     `${JSON.stringify({ compilerOptions: { ...base.compilerOptions, lib: ['ES2024', 'DOM'] }, include: ['src'] }, null, 2)}\n`,
@@ -276,17 +273,7 @@ export function makeAcmeRepo(name = 'acme', parent?: string): AcmeRepo {
   git(work, ['tag', 'v1.0.0']);
   const first = git(work, ['rev-parse', 'HEAD']).trim();
 
-  replaceIn(path.join(work, 'package.json'), '"version": "1.0.0"', '"version": "1.1.0"');
-  replaceIn(
-    path.join(work, 'dist/badge.d.ts'),
-    "'neutral' | 'info'",
-    `'neutral' | '${ACME_NEW_TONE}' | 'info'`,
-  );
-  const styles = path.join(work, 'dist/styles.css');
-  writeFileSync(
-    styles,
-    `${readFileSync(styles, 'utf8')}\n.acme-badge-${ACME_NEW_TONE} {\n  background: #5b3df5;\n  color: #fff;\n}\n`,
-  );
+  releaseAcme110(work);
   git(work, ['add', '--all', '--force']);
   git(work, ['commit', '--quiet', '-m', 'acme-design-system 1.1.0: a brand badge tone']);
   git(work, ['tag', '--annotate', '-m', 'Release 1.1.0', 'v1.1.0']);

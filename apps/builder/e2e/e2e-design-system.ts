@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 /** The design system the wizard test adds. Everything it writes is named after it. */
@@ -11,6 +11,9 @@ export const E2E_ACME_DESIGN_SYSTEM = 'e2e-acme';
 /** The design system the git test adds from a local git server (ADR 36 decision 4). */
 export const E2E_ACME_GIT_DESIGN_SYSTEM = 'e2e-acme-git';
 
+/** The design system the npm test installs from a private registry on this machine (ADR 36 decision 3). */
+export const E2E_ACME_NPM_DESIGN_SYSTEM = 'e2e-acme-npm';
+
 /** The design system the MUI test installs from npm (`MUI_E2E=1`, needs the network). */
 export const E2E_MUI_DESIGN_SYSTEM = 'e2e-mui';
 
@@ -18,17 +21,19 @@ const E2E_NAMES = [
   E2E_DESIGN_SYSTEM,
   E2E_ACME_DESIGN_SYSTEM,
   E2E_ACME_GIT_DESIGN_SYSTEM,
+  E2E_ACME_NPM_DESIGN_SYSTEM,
   E2E_MUI_DESIGN_SYSTEM,
 ];
 
 const ROOT = path.resolve(import.meta.dirname, '../../..');
 const CATALOGS = path.join(ROOT, 'catalogs');
 const SOURCES = path.join(ROOT, '.screen-builder/sources');
+const SNAPSHOTS = path.join(ROOT, '.screen-builder/snapshots');
 
 /** Whether the pnpm lockfile still has an importer for one of the tests' design system folders. */
-function lockfileHasIt(): boolean {
+function lockfileHasIt(names: readonly string[]): boolean {
   const lockfile = readFileSync(path.join(ROOT, 'pnpm-lock.yaml'), 'utf8');
-  return E2E_NAMES.some((name) => lockfile.includes(`design-systems/${name}:`));
+  return names.some((name) => lockfile.includes(`design-systems/${name}:`));
 }
 
 /**
@@ -49,6 +54,8 @@ export function removeE2eFiles(names: readonly string[] = E2E_NAMES): { removed:
       : [];
     removed ||= existsSync(folder) || catalogs.length > 0 || clones.length > 0;
     rmSync(folder, { recursive: true, force: true });
+    // An npm install that was neither saved nor cancelled: its copy of the lockfile
+    rmSync(path.join(SNAPSHOTS, name), { recursive: true, force: true });
     for (const entry of clones) rmSync(path.join(SOURCES, entry), { recursive: true, force: true });
     for (const entry of catalogs)
       rmSync(path.join(CATALOGS, entry), { recursive: true, force: true });
@@ -58,18 +65,42 @@ export function removeE2eFiles(names: readonly string[] = E2E_NAMES): { removed:
 
 /** Removes `.screen-builder/` when the tests were the only thing in it. */
 function removeEmptySources(): void {
-  if (existsSync(SOURCES) && readdirSync(SOURCES).length === 0) {
+  const empty = (folder: string) => !existsSync(folder) || readdirSync(folder).length === 0;
+  if (existsSync(path.join(ROOT, '.screen-builder')) && empty(SOURCES) && empty(SNAPSHOTS)) {
     rmSync(path.join(ROOT, '.screen-builder'), { recursive: true, force: true });
   }
 }
 
 /**
- * Removes the test's files, then runs `pnpm install` at the repository root when the lockfile still lists
- * the folder, so `pnpm-lock.yaml` goes back to what it was before the test saved the design system.
+ * The lockfile without the npm test's folder and without `@acme/design-system` from a registry (the
+ * repository itself only links its fixture, so such an entry is the test's). pnpm can't be left to prune
+ * them: it first checks every entry of the old lockfile against the registry, which is gone by then, so an
+ * interrupted run would fail here once pnpm has forgotten that it already checked that lockfile.
  */
-export function cleanUpE2eDesignSystem(): void {
-  removeE2eFiles();
+export function withoutTestRegistry(lockfile: string): string {
+  // pnpm separates the entries of `importers`, `packages` and `snapshots` with a blank line
+  return lockfile
+    .split('\n\n')
+    .filter(
+      (entry) =>
+        !entry.startsWith(`  design-systems/${E2E_ACME_NPM_DESIGN_SYSTEM}:`) &&
+        !entry.startsWith("  '@acme/design-system@"),
+    )
+    .join('\n\n');
+}
+
+/**
+ * Removes the test's files, then runs `pnpm install` at the repository root when the lockfile still lists
+ * the folder, so `pnpm-lock.yaml` goes back to what it was before the test saved the design system. All
+ * the test design systems by default.
+ */
+export function cleanUpE2eDesignSystem(names: readonly string[] = E2E_NAMES): void {
+  removeE2eFiles(names);
   removeEmptySources();
-  if (!lockfileHasIt()) return;
+  if (!lockfileHasIt(names)) return;
+  if (names.includes(E2E_ACME_NPM_DESIGN_SYSTEM)) {
+    const lockfile = path.join(ROOT, 'pnpm-lock.yaml');
+    writeFileSync(lockfile, withoutTestRegistry(readFileSync(lockfile, 'utf8')));
+  }
   execFileSync('pnpm', ['install', '--prefer-offline'], { cwd: ROOT, stdio: 'inherit' });
 }

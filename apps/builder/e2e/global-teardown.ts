@@ -5,5 +5,8 @@ import { cleanUpE2eDesignSystem } from './e2e-design-system.ts';
 export default function globalTeardown() {
   const dir = process.env.E2E_SCREENS_DIR;
   if (dir) rmSync(dir, { recursive: true, force: true });
+  // The user configuration with the test registry's token
+  const npmHome = process.env.E2E_NPM_HOME;
+  if (npmHome) rmSync(npmHome, { recursive: true, force: true });
   cleanUpE2eDesignSystem();
 }

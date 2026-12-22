@@ -13,6 +13,7 @@ your developers ship. The builder has a wizard for it. You need no adapter code 
 - [From the terminal](#from-the-terminal)
 - [Writing a full adapter](#writing-a-full-adapter)
 - [Problems and fixes](#problems-and-fixes)
+- [Private npm registries](#private-npm-registries)
 - [More about git sources](#more-about-git-sources)
 
 To try it first, follow the steps with the example library in this repository: the folder
@@ -302,10 +303,44 @@ A design system with its own adapter is read-only in the builder.
 | Components draw without styles                   | Tick the CSS file in step 2. If the library makes its styles at run time, it needs a `frame.tsx` that uses `frameDocument` |
 | "Install scripts did not run"                    | Usually fine. If the library needs one, approve that package under `allowBuilds` in `pnpm-workspace.yaml`                  |
 | A version is "too new to install"                | Pick an older one, or wait. It is your pnpm's minimum release age                                                          |
-| The registry refuses you                         | Sign in with the `npm login` command the message shows, then list the versions again                                       |
+| The registry refuses you                         | Sign in with the `npm login` command the message shows, then try again ([details](#private-npm-registries))                |
 | `extract` says a curation rule matched nothing   | The library no longer has that prop. Remove the rule from `design-system.json`                                             |
 | An agent can't see the design system             | Restart the MCP server                                                                                                     |
 | After a fresh checkout, a git source is missing  | Run `pnpm cli fetch`. An npm source needs only `pnpm install`                                                              |
+
+## Private npm registries
+
+pnpm reads your own `.npmrc`, so set up the registry once, as for your apps. First say where your scope's
+packages are, in `~/.npmrc`:
+
+```ini
+@your-team:registry=https://npm.your-company.example/
+```
+
+Then sign in:
+
+```bash
+npm login --registry https://npm.your-company.example/
+```
+
+`npm login` stores the token in `~/.npmrc`. Screen Builder never asks for it, reads it or stores it. It is
+not in `design-system.json`, the catalog or `pnpm-lock.yaml`. The lockfile holds only the package's
+checksum.
+
+| Message                             | What it means                                                                                                     |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| "The registry refused you"          | No token, a wrong or expired one, or your access was removed. Run the `npm login` command shown                   |
+| "Package not found"                 | The name is wrong, or the scope line is missing, so pnpm asked the public registry                                |
+| "The registry could not be reached" | The address, your network, a VPN or a proxy                                                                       |
+| "Too new to install"                | The version is younger than pnpm's minimum release age, one day by default. This also holds for your own releases |
+
+Your team decides about fresh releases: pnpm has settings for that (`minimumReleaseAge` and
+`minimumReleaseAgeExclude` in `pnpm-workspace.yaml`). Screen Builder never changes them. Its version list
+does not read the exclude list yet, so an excluded package's new release is still shown as too new.
+
+If you lose access, what you added keeps working. But pnpm sometimes checks the whole lockfile against the
+registries again. Then adding or removing any package can be refused until you sign in again. The same holds
+while the registry is down or your VPN is off: saving another design system can wait a long time and fail.
 
 ## More about git sources
 

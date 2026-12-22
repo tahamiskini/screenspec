@@ -19,7 +19,12 @@ export type Installer = (request: InstallRequest) => Promise<InstallOutput>;
 export type Exec = (
   file: string,
   args: readonly string[],
-  options: { readonly cwd: string; readonly timeoutMs: number },
+  options: {
+    readonly cwd: string;
+    readonly timeoutMs: number;
+    /** Variables added to the environment. */
+    readonly env?: Readonly<Record<string, string>>;
+  },
 ) => Promise<{ readonly code: number; readonly output: string }>;
 
 const INSTALL_TIMEOUT_MS = 5 * 60 * 1000;
@@ -32,12 +37,12 @@ export function sanitizeOutput(text: string): string[] {
   return scrubOutputLines(text);
 }
 
-const run: Exec = (file, args, { cwd, timeoutMs }) =>
+const run: Exec = (file, args, { cwd, timeoutMs, env }) =>
   new Promise((resolve) => {
     execFile(
       file,
       [...args],
-      { cwd, timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024, env: process.env },
+      { cwd, timeout: timeoutMs, maxBuffer: 16 * 1024 * 1024, env: { ...process.env, ...env } },
       (error, stdout, stderr) => {
         const code = error ? (typeof error.code === 'number' ? error.code : 1) : 0;
         resolve({
@@ -57,14 +62,17 @@ const run: Exec = (file, args, { cwd, timeoutMs }) =>
  * them into `pnpm-workspace.yaml`. Install scripts stay blocked (the wizard lists the packages that asked), so
  * the strict failure is turned off for this run and the policy file is put back as it was.
  */
-export function createPnpmInstaller(exec: Exec = run): Installer {
+export function createPnpmInstaller(
+  exec: Exec = run,
+  options: { readonly env?: Readonly<Record<string, string>> } = {},
+): Installer {
   return async ({ root, packageName }) => {
     const workspaceFile = path.join(root, 'pnpm-workspace.yaml');
     const before = existsSync(workspaceFile) ? readFileSync(workspaceFile, 'utf8') : undefined;
     const { code, output } = await exec(
       'pnpm',
       ['install', '--filter', packageName, '--config.strict-dep-builds=false'],
-      { cwd: root, timeoutMs: INSTALL_TIMEOUT_MS },
+      { cwd: root, timeoutMs: INSTALL_TIMEOUT_MS, ...options },
     );
     if (before === undefined) rmSync(workspaceFile, { force: true });
     else if (existsSync(workspaceFile) && readFileSync(workspaceFile, 'utf8') !== before) {

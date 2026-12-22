@@ -11,6 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { scrubOutputLines } from './git-url.ts';
 import {
   acceptNpmInstall,
   cancelNpmInstall,
@@ -109,6 +110,47 @@ dependencies:
 ╰──────────────────────────────────────────────────────────────────────────────╯
 Done in 216ms using pnpm v11.11.0`;
 
+// Captured on 2026-12-22 with pnpm 11.11.0 against the test registry (Verdaccio, testing/npm-registry.ts).
+// The token is replaced: pnpm itself masks all but its first four characters.
+const VERDACCIO_VIEW_401 = `{
+  "error": {
+    "code": "ERR_PNPM_FETCH_401",
+    "message": "GET http://127.0.0.1:42035/@acme%2Fdesign-system: Unauthorized - 401"
+  }
+}`;
+const VERDACCIO_ADD_NO_TOKEN = `[ERR_PNPM_FETCH_401] GET http://127.0.0.1:34521/@acme%2Fdesign-system: Unauthorized - 401
+
+This error happened while installing a direct dependency of /repo/design-systems/acme
+
+No authorization header was set for the request.
+
+These authorization settings were found:
+@jsr:registry=https://npm.jsr.io/
+@acme:registry=http://127.0.0.1:34521/`;
+/** A wrong token and a revoked one print the same. */
+const VERDACCIO_ADD_REFUSED = `[ERR_PNPM_FETCH_401] GET http://127.0.0.1:34521/@acme%2Fdesign-system: Unauthorized - 401
+
+This error happened while installing a direct dependency of /repo/design-systems/acme
+
+An authorization header was used: Bearer abcd[hidden]
+
+These authorization settings were found:
+@jsr:registry=https://npm.jsr.io/
+@acme:registry=http://127.0.0.1:34521/
+//127.0.0.1:34521/:_authToken=abcd[hidden]`;
+/** pnpm had the package's metadata cached, so only the download was refused. */
+const VERDACCIO_ADD_TARBALL_401 = `[ERR_PNPM_FETCH_401] GET http://127.0.0.1:42035/@acme/design-system/-/design-system-1.1.0.tgz: Unauthorized - 401
+
+This error happened while installing a direct dependency of /repo/design-systems/acme
+
+An authorization header was used: Bearer abcd[hidden]`;
+/** After losing access, adding any other package fails too: pnpm checks every entry of the lockfile again. */
+const VERDACCIO_LOCKFILE_401 = `? Verifying lockfile against supply-chain policies (3 entries)...
+✗ Lockfile failed supply-chain policy check (3 entries in 23ms)
+[ERR_PNPM_FETCH_401] GET http://127.0.0.1:34521/@acme%2Fdesign-system: Unauthorized - 401
+
+An authorization header was used: Bearer abcd[hidden]`;
+
 describe('classifyNpmError', () => {
   it.each<[string, string, NpmFailureReason]>([
     ['view of a missing package', VIEW_404, 'not-found'],
@@ -122,6 +164,11 @@ describe('classifyNpmError', () => {
     ['add answered 401', ADD_401, 'unauthorized'],
     ['add answered 401 with a token in .npmrc', ADD_401_WITH_TOKEN, 'unauthorized'],
     ['add of something too new', ADD_TOO_NEW, 'too-new'],
+    ['Verdaccio: view without access', VERDACCIO_VIEW_401, 'unauthorized'],
+    ['Verdaccio: add without a token', VERDACCIO_ADD_NO_TOKEN, 'unauthorized'],
+    ['Verdaccio: add with a wrong or revoked token', VERDACCIO_ADD_REFUSED, 'unauthorized'],
+    ['Verdaccio: a refused download', VERDACCIO_ADD_TARBALL_401, 'unauthorized'],
+    ['Verdaccio: a refused lockfile check', VERDACCIO_LOCKFILE_401, 'unauthorized'],
     ['a timeout', 'partial output\npnpm timed out', 'network'],
     ['an unknown failure', 'ERR_PNPM_SOMETHING_NEW: this is new\nmore', 'other'],
   ])('%s', (_label, output, reason) => {
@@ -146,6 +193,38 @@ describe('classifyNpmError', () => {
     );
     expect(other.reason).toBe('other');
     expect(other.message).not.toMatch(/s3cr3t|abcd/);
+  });
+
+  it.each([VERDACCIO_ADD_REFUSED, VERDACCIO_ADD_TARBALL_401, VERDACCIO_LOCKFILE_401])(
+    'masks the start of a token that pnpm printed in the lines it shows',
+    (output) => {
+      const lines = scrubOutputLines(output);
+      expect(lines.join('\n')).not.toContain('abcd');
+      expect(lines).toContain('An authorization header was used: Bearer [removed]');
+    },
+  );
+
+  it.each([
+    ['its own registry', '@acme:registry', 'https://pkg.example/api/npm/team'],
+    [
+      'the default registry, for a scope without one',
+      'registry',
+      'https://pkg.example/api/npm/all',
+    ],
+  ])('names the whole address of a registry with a path: %s', async (_label, key, address) => {
+    const runner: PnpmRunner = async (args) => {
+      if (args[0] === 'config') {
+        return { code: 0, stdout: args[2] === key ? `${address}/\n` : 'undefined\n', stderr: '' };
+      }
+      const message = `GET ${address}/@acme%2Fui: Unauthorized - 401`;
+      return {
+        code: 1,
+        stdout: JSON.stringify({ error: { code: 'ERR_PNPM_FETCH_401', message } }),
+        stderr: '',
+      };
+    };
+    const listed = await listNpmVersions('/repo', '@acme/ui', { runner });
+    expect(listed.ok ? '' : listed.error.message).toContain(`npm login --registry ${address}\``);
   });
 
   it('keeps the last line for a failure it does not know, with the exit code', () => {

@@ -16,9 +16,10 @@ components and props.
 > `save_screen` and `edit_screen` over MCP behind `--allow-writes` (ADR 32), and a screen preview as an MCP App
 > behind `--preview` (ADR 33). v3 is in progress. Done: a design system described by data
 > (M5, ADR 34), the wizard (M6), an npm source proven with MUI and the
-> [guide](docs/adding-a-design-system.md) (M7), a visual check of built screens (M8, ADR 35) and a realistic
-> fixture library (M9, ADR 36). A git source, private repositories included (M11), is built; its by-hand check
-> against a real private GitHub repository is still to do. See the
+> [guide](docs/adding-a-design-system.md) (M7), a visual check of built screens (M8, ADR 35), a realistic
+> fixture library (M9, ADR 36), and private npm registries that need a login, tested with the real pnpm (M10,
+> ADR 36). A git source, private repositories included (M11), is built; only its by-hand check against a
+> real private GitHub repository is still to do. See the
 > [milestones](docs/DESIGN.md#17-milestones).
 
 ## How it works

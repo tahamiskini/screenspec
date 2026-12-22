@@ -101,6 +101,8 @@ export function scrubSecrets(text: string): string {
     .replace(/\b([A-Za-z][A-Za-z0-9+.-]*:\/\/)[^/\s@]*@/g, '$1')
     .replace(/^(\s*(?:Proxy-)?Authorization\s*:).*$/gim, '$1 [removed]')
     .replace(/\b(Basic|Bearer)\s+[A-Za-z0-9._~+/=-]{8,}/g, '$1 [removed]')
+    // pnpm's own masking of a header it sent keeps the first four characters of the token: `Bearer abcd[hidden]`
+    .replace(/\b(Basic|Bearer)\s+[^\s[\]]*\[hidden\]/g, '$1 [removed]')
     .replace(/\b(password|passwd|token|secret|access_token)=[^\s&'"]+/gi, '$1=[removed]')
     .replace(/(_authToken|_auth|_password)(\s*=\s*)[^\s'"]*/gi, '$1$2[removed]')
     .replace(/"(_authToken|_auth|_password|token|password)"\s*:\s*"[^"]*"/gi, '"$1": "[removed]"');

@@ -112,3 +112,27 @@ acme) don't resolve. After cloning, the wizard and `screen-builder fetch` run `p
 those are the library's peer and dev dependencies. Install scripts stay off, so a library whose dependencies
 need a build step reports it in the check step. A clone's `tsconfig.json` must stand alone: one that extends
 a file outside the repository breaks Vite.
+
+## Revision (2026-12-22, M10)
+
+The registry tests run the real pnpm (11.11) against Verdaccio 6.11.4. What differed from the plan:
+
+- **The registry message needs the configured address.** pnpm prints the address of the failed request.
+  Many private registries have a path (`https://host/api/npm/team/`), and the host alone would be the wrong
+  command. The message now uses `@scope:registry` (or `registry`) as pnpm reports it.
+- **pnpm prints part of the token.** A refused install says `Bearer abcd[hidden]`, the first four
+  characters. They reached the "What pnpm printed" lines. They are removed now.
+- **A refusal is a 401.** No token, a wrong token and a revoked user print the same. pnpm can also be
+  refused at the download only, when it has the package's metadata cached.
+- **The lockfile holds no address** for a package of a private registry, only its checksum.
+- **Losing access has one wider effect.** The saved design system keeps working, and cancelling an upgrade
+  still works. But pnpm checks every lockfile entry against its registry again when it has no recorded
+  result for that lockfile. Until the person signs in again, adding or removing any package can then be
+  refused, with the message that names this registry. With a registry that is down, a save can wait for
+  pnpm's retries. Screen Builder does not change that policy.
+- **Where pnpm reads the user configuration.** A test sets `PNPM_CONFIG_NPMRC_AUTH_FILE` and
+  `XDG_CONFIG_HOME`. `HOME` and `npm_config_userconfig` work too, but a global pnpm setting wins over the
+  latter.
+
+Result: the registry tests pass. The hand-written acme app, built from the copy installed from the
+registry, differs from the two saved screens by 0.00% at 375, 768 and 1280 px.

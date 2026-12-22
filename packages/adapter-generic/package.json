@@ -16,6 +16,7 @@
     "./npm": "./src/npm.ts",
     "./npm-versions": "./src/npm-versions.ts",
     "./git-server": "./src/testing/git-server.ts",
+    "./npm-registry": "./src/testing/npm-registry.ts",
     "./css-inline": "./src/css-inline.d.ts"
   },
   "scripts": {
@@ -28,5 +29,8 @@
     "react": "19.3.1",
     "typescript": "6.0.3",
     "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "verdaccio": "6.11.4"
   }
 }

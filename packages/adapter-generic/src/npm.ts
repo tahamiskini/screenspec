@@ -62,16 +62,21 @@ export type PnpmResult =
 /** Runs `pnpm` with `args`. Injected in tests, so they don't need a network. */
 export type PnpmRunner = (
   args: readonly string[],
-  options: { readonly cwd: string; readonly timeoutMs: number },
+  options: {
+    readonly cwd: string;
+    readonly timeoutMs: number;
+    /** Variables added to the environment pnpm runs in. */
+    readonly env?: Readonly<Record<string, string>>;
+  },
 ) => Promise<PnpmResult>;
 
 /** The real runner: `pnpm` as a child process, in the user's environment. */
-export const runPnpm: PnpmRunner = (args, { cwd, timeoutMs }) =>
+export const runPnpm: PnpmRunner = (args, { cwd, timeoutMs, env }) =>
   new Promise((resolve) => {
     execFile(
       'pnpm',
       [...args],
-      { cwd, timeout: timeoutMs, maxBuffer: 32 * 1024 * 1024, env: process.env },
+      { cwd, timeout: timeoutMs, maxBuffer: 32 * 1024 * 1024, env: { ...process.env, ...env } },
       (error, stdout, stderr) => {
         if (error && 'code' in error && error.code === 'ENOENT') {
           resolve({ spawnError: 'pnpm is not installed, or is not on the PATH.' });
@@ -95,6 +100,22 @@ export interface NpmOptions {
   readonly now?: () => Date;
   /** How long a `pnpm view` may run. Default 60 s. An install gets 5 minutes. */
   readonly timeoutMs?: number;
+  /** Variables added to pnpm's environment, e.g. a test's own user configuration. */
+  readonly env?: Readonly<Record<string, string>>;
+}
+
+/** Runs pnpm the way `options` say: with its runner and its environment. */
+function pnpm(
+  options: NpmOptions,
+  args: readonly string[],
+  cwd: string,
+  timeoutMs: number,
+): Promise<PnpmResult> {
+  return (options.runner ?? runPnpm)(args, {
+    cwd,
+    timeoutMs,
+    ...(options.env ? { env: options.env } : {}),
+  });
 }
 
 const VIEW_TIMEOUT_MS = 60_000;
@@ -106,15 +127,50 @@ const combined = (result: Exclude<PnpmResult, { spawnError: string }>) =>
 // ---------------------------------------------------------------------------------------------------------
 // Errors
 
-/** The registry a failed request went to, `https://host[:port]`, from pnpm's `GET <url>: ...` line. Credentials removed. */
-function registryOf(text: string): string | undefined {
+/** The address a failed request went to, from pnpm's `GET <url>: ...` line. Credentials removed. */
+function failedUrl(text: string): URL | undefined {
   const url = /\bGET\s+(\S+?):\s/.exec(scrubSecrets(text))?.[1];
   if (!url) return undefined;
   try {
-    return new URL(url).origin;
+    return new URL(url);
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The registry, as it is configured, that a refused request went to: `npm login` needs the whole address, and
+ * many private registries have a path (`https://host/api/npm/team/`). The scope comes from the failing
+ * address, which during an install can be another package than the one asked for (pnpm checks every entry of
+ * the lockfile again). Undefined when the configuration doesn't explain the address.
+ */
+async function configuredRegistry(
+  root: string,
+  output: string,
+  options: NpmOptions,
+): Promise<string | undefined> {
+  const failed = failedUrl(output);
+  if (!failed) return undefined;
+  const scope = /\/(@[^/%]+)(?:\/|%2f)/i.exec(failed.pathname)?.[1];
+  for (const key of scope ? [`${scope}:registry`, 'registry'] : ['registry']) {
+    const result = await pnpm(options, ['config', 'get', key], root, 15_000);
+    if ('spawnError' in result || result.code !== 0) continue;
+    const value = scrubSecrets(result.stdout.trim()).replace(/\/+$/, '');
+    if (/^https?:\/\//.test(value) && `${failed.href}/`.startsWith(`${value}/`)) return value;
+  }
+  return undefined;
+}
+
+/** {@link classifyNpmError} with the registry's configured address. */
+async function classifyIn(
+  root: string,
+  output: string,
+  exitCode: number | null,
+  options: NpmOptions,
+): Promise<NpmFailure> {
+  const failure = classifyNpmError(output, exitCode);
+  if (failure.reason !== 'unauthorized') return failure;
+  return classifyNpmError(output, exitCode, await configuredRegistry(root, output, options));
 }
 
 /** The line that says what went wrong: pnpm's `ERR_PNPM_*` message (or the JSON error's), else the last line. */
@@ -135,9 +191,13 @@ function summaryLine(text: string): string {
  * on stdout and whose `add` prints `[ERR_PNPM_*] message` on stderr. The message never contains credentials,
  * even if pnpm printed some (it echoes the first characters of a token it found in `.npmrc`).
  */
-export function classifyNpmError(output: string, exitCode: number | null): NpmFailure {
+export function classifyNpmError(
+  output: string,
+  exitCode: number | null,
+  configured?: string,
+): NpmFailure {
   const is = (pattern: RegExp) => pattern.test(output);
-  const registry = registryOf(output);
+  const registry = configured ?? failedUrl(output)?.origin;
   if (
     is(/ERR_PNPM_FETCH_40[13]\b/) ||
     is(/\bUnauthorized - 401\b/i) ||
@@ -209,10 +269,7 @@ export async function readMinimumReleaseAge(
   root: string,
   options: NpmOptions = {},
 ): Promise<number> {
-  const result = await (options.runner ?? runPnpm)(['config', 'get', 'minimum-release-age'], {
-    cwd: root,
-    timeoutMs: 15_000,
-  });
+  const result = await pnpm(options, ['config', 'get', 'minimum-release-age'], root, 15_000);
   if ('spawnError' in result || result.code !== 0) return DEFAULT_MINIMUM_RELEASE_AGE_MINUTES;
   const text = result.stdout.trim();
   return /^\d+$/.test(text) ? Number(text) : DEFAULT_MINIMUM_RELEASE_AGE_MINUTES;
@@ -244,15 +301,16 @@ export async function listNpmVersions(
 ): Promise<Result<NpmVersions, NpmFailure>> {
   const checked = checkPackageName(packageName);
   if (!checked.ok) return err({ reason: 'invalid-input', message: checked.error });
-  const runner = options.runner ?? runPnpm;
   const minutes = await readMinimumReleaseAge(root, options);
-  const result = await runner(
+  const result = await pnpm(
+    options,
     ['view', checked.value, 'time', 'versions', 'dist-tags', '--json', '--config.fetch-retries=1'],
-    { cwd: root, timeoutMs: options.timeoutMs ?? VIEW_TIMEOUT_MS },
+    root,
+    options.timeoutMs ?? VIEW_TIMEOUT_MS,
   );
   if ('spawnError' in result) return err(PNPM_MISSING);
   const output = combined(result);
-  if (result.code !== 0) return err(classifyNpmError(output, result.code));
+  if (result.code !== 0) return err(await classifyIn(root, output, result.code, options));
   let json: unknown;
   try {
     json = JSON.parse(result.stdout);
@@ -387,7 +445,8 @@ export async function cancelNpmInstall(
     );
     const workspace = readWorkspaceFile(root);
     // Links the version that was saved again; its files are in the store, so no network is needed
-    await (options.runner ?? runPnpm)(
+    await pnpm(
+      options,
       [
         'install',
         '--filter',
@@ -396,7 +455,8 @@ export async function cancelNpmInstall(
         '--frozen-lockfile',
         '--config.strict-dep-builds=false',
       ],
-      { cwd: root, timeoutMs: INSTALL_TIMEOUT_MS },
+      root,
+      INSTALL_TIMEOUT_MS,
     );
     writeWorkspaceFile(root, workspace);
   }
@@ -521,12 +581,16 @@ async function viewJson(
   field: string,
   options: NpmOptions,
 ): Promise<Result<unknown, NpmFailure>> {
-  const result = await (options.runner ?? runPnpm)(
+  const result = await pnpm(
+    options,
     ['view', spec, field, '--json', '--config.fetch-retries=1'],
-    { cwd: root, timeoutMs: options.timeoutMs ?? VIEW_TIMEOUT_MS },
+    root,
+    options.timeoutMs ?? VIEW_TIMEOUT_MS,
   );
   if ('spawnError' in result) return err(PNPM_MISSING);
-  if (result.code !== 0) return err(classifyNpmError(combined(result), result.code));
+  if (result.code !== 0) {
+    return err(await classifyIn(root, combined(result), result.code, options));
+  }
   const text = result.stdout.trim();
   if (text === '') return ok(undefined);
   try {
@@ -603,7 +667,6 @@ export async function installNpmPackage(
   options: NpmOptions = {},
 ): Promise<Result<NpmInstalled, NpmFailure>> {
   const { root, name } = request;
-  const runner = options.runner ?? runPnpm;
   if (!DESIGN_SYSTEM_NAME.test(name)) {
     return err({ reason: 'invalid-input', message: `"${name}" is not a design system name.` });
   }
@@ -674,14 +737,16 @@ export async function installNpmPackage(
   };
 
   if (!upgrade) writeDraftManifest(dir, name);
-  const result = await runner(
+  const result = await pnpm(
+    options,
     [
       'add',
       `${pkg.value}@${version.value}`,
       ...extraPins.value,
       '--config.strict-dep-builds=false',
     ],
-    { cwd: dir, timeoutMs: options.timeoutMs ?? INSTALL_TIMEOUT_MS },
+    dir,
+    options.timeoutMs ?? INSTALL_TIMEOUT_MS,
   );
   if ('spawnError' in result) {
     await rollback();
@@ -691,8 +756,9 @@ export async function installNpmPackage(
   // pnpm writes placeholders for packages with build scripts into pnpm-workspace.yaml; the policy stays the team's
   writeWorkspaceFile(root, workspaceBefore);
   if (result.code !== 0) {
+    const failure = await classifyIn(root, output, result.code, options);
     await rollback();
-    return err({ ...classifyNpmError(output, result.code), lines: scrubOutputLines(output) });
+    return err({ ...failure, lines: scrubOutputLines(output) });
   }
 
   const link = path.join(dir, 'node_modules', pkg.value);
