@@ -12,6 +12,7 @@ const STATUS = {
   conflict: 409,
   invalid_json: 422,
   invalid_shape: 422,
+  busy: 503,
 };
 
 /** What a PUT requires of the file on disk, from the `If-Match` and `If-None-Match: *` headers. */

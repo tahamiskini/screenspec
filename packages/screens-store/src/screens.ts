@@ -15,7 +15,14 @@ export interface ScreenFiles {
   names(): Promise<string[]>;
   /** The file text, or undefined when there is no such screen. */
   read(name: string): Promise<string | undefined>;
-  write(name: string, text: string): Promise<void>;
+  /**
+   * Reads a file, lets `decide` choose its new text (undefined leaves it alone) and writes that, as one step no
+   * other writer of the same files can enter. `busy` when another writer held it too long: nothing is written.
+   */
+  update(
+    name: string,
+    decide: (current: string | undefined) => string | undefined,
+  ): Promise<'done' | 'busy'>;
 }
 
 /** Builds a store with the shared rules (names, shape check, validation, versions) on top of raw files. */
@@ -25,7 +32,7 @@ export function createStore(
   versionOf: (text: string) => string,
 ): ScreensStore {
   const check = validate ?? checkShape;
-  // Saves run one after another, so a version check and its write can't interleave with another save.
+  // Saves of this store run one after another. `files.update` keeps other processes out.
   let queue: Promise<unknown> = Promise.resolve();
 
   const load: ScreensStore['load'] = async (name) => {
@@ -86,29 +93,43 @@ export function createStore(
         issues: shapeIssues,
       });
     }
-    const current = await files.read(name);
-    const currentVersion = current === undefined ? undefined : versionOf(current);
-    if (createOnly && currentVersion !== undefined) {
-      return err({
-        code: 'conflict',
-        message: `Screen "${name}" already exists.`,
-        currentVersion,
-      });
-    }
-    if (expectedVersion !== undefined && expectedVersion !== currentVersion) {
-      return err({
-        code: 'conflict',
-        message:
-          currentVersion === undefined
-            ? `Screen "${name}" no longer exists.`
-            : `Screen "${name}" changed since version ${expectedVersion} was read.`,
-        ...(currentVersion !== undefined && { currentVersion }),
-      });
-    }
     const text = stableStringify(spec);
-    await files.write(name, text);
-    return ok({ issues: check(spec), version: versionOf(text) });
+    let conflict: StoreError | undefined;
+    const outcome = await files.update(name, (current) => {
+      const currentVersion = current === undefined ? undefined : versionOf(current);
+      conflict = conflictWith(name, currentVersion, { expectedVersion, createOnly });
+      return conflict ? undefined : text;
+    });
+    if (outcome === 'busy') {
+      return err({
+        code: 'busy',
+        message: `Screen "${name}" is being saved by another program, so nothing was written. Try again.`,
+      });
+    }
+    return conflict ? err(conflict) : ok({ issues: check(spec), version: versionOf(text) });
   }
+}
+
+/** Why a save's conditions don't hold for the version on disk, or undefined when they do. */
+function conflictWith(
+  name: string,
+  currentVersion: string | undefined,
+  { expectedVersion, createOnly }: SaveOptions,
+): StoreError | undefined {
+  if (createOnly && currentVersion !== undefined) {
+    return { code: 'conflict', message: `Screen "${name}" already exists.`, currentVersion };
+  }
+  if (expectedVersion !== undefined && expectedVersion !== currentVersion) {
+    return {
+      code: 'conflict',
+      message:
+        currentVersion === undefined
+          ? `Screen "${name}" no longer exists.`
+          : `Screen "${name}" changed since version ${expectedVersion} was read.`,
+      ...(currentVersion !== undefined && { currentVersion }),
+    };
+  }
+  return undefined;
 }
 
 /** Checks a screen name. */

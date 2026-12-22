@@ -38,6 +38,8 @@ export type StoreError =
       /** The version on disk now, when there is a file. */
       readonly currentVersion?: string;
     }
+  /** Another program held the screen too long. Nothing was written: try again. */
+  | { readonly code: 'busy'; readonly message: string }
   /** The file or body isn't a spec at all, so it can't be loaded or saved. */
   | {
       readonly code: 'invalid_shape';
@@ -48,9 +50,9 @@ export type StoreError =
 /** Conditions a save checks against the file on disk before it writes. */
 export interface SaveOptions {
   /** Write only when the stored file still has this version; otherwise (or when there is none) `conflict`. */
-  readonly expectedVersion?: string;
+  readonly expectedVersion?: string | undefined;
   /** Write only when there is no file yet; otherwise `conflict`. */
-  readonly createOnly?: boolean;
+  readonly createOnly?: boolean | undefined;
 }
 
 /** What a successful save returns. */

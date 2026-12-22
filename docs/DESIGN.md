@@ -591,7 +591,8 @@ Screens are files: `screens/<name>.screen.json`. The builder's Vite dev server g
 `GET` returns each screen's `version` (see §13) and `PUT` returns the new one. A `PUT` can carry `If-Match: <version>`
 (replace only if the file still has it) or `If-None-Match: *` (create only); when the check fails the answer is `409`
 with code `conflict`. The builder sends the version it loaded, or `If-None-Match: *` for a screen it has never saved,
-so a save never overwrites a change made elsewhere (ADR 32).
+so a save never overwrites a change made elsewhere (ADR 32). The answer is `503` with code `busy` when another
+program held the screen for too long.
 
 Design systems have their own routes, handled by `apps/builder/server/design-systems-api.ts` and typed in
 `apps/builder/src/design-systems-api.ts` (ADR 34 decision 5):
@@ -614,7 +615,8 @@ server's own host; otherwise the answer is `403` `{ code: 'forbidden', message }
 
 `screens-store` does the file work for both the middleware and the MCP server. Names must match
 `^[a-z0-9][a-z0-9-]{0,63}$`, so paths can't escape the folder. Files are written with stable key order and
-2-space indent, so git diffs stay readable, and atomically (a temporary file in the folder, then a rename). The builder never runs as a public server: there's no auth in v1.
+2-space indent, so git diffs stay readable, and atomically (a temporary file in the folder, then a rename). A lock file per screen
+keeps the builder and the MCP server from saving the same screen at once (ADR 32). The builder never runs as a public server: there's no auth in v1.
 
 The folder is `screens/` unless the `SCREENS_DIR` environment variable names another one (the Playwright
 smoke test uses a temporary folder, so it never writes to `screens/`).
@@ -705,8 +707,9 @@ issues it returns.
   SHA-256 of the file's bytes (the memory store hashes the text it would write, so tests see the same kind of stamp).
   `edit_screen` always needs the version it read. `save_screen` without a `version` only creates and is refused when
   the screen exists; with one it replaces the screen. If the file changed since, the write is refused with a `conflict`
-  error that carries the current version and tells the agent to call `get_screen` again. The check and the write run
-  one after the other inside the store, and the write is atomic.
+  error that carries the current version and tells the agent to call `get_screen` again. The check and the write are
+  one step, also when the builder saves at the same moment: a save holds `<name>.screen.json.lock` for both, and
+  answers `busy` when another process keeps the lock for more than 5 seconds.
 - **Edit commands.** `commands` is the `spec` package's `Command` list (`addNode`, `removeNode`, `shiftNode`,
   `moveNode`, `setProp`, `setSlotText`, `addSlotText`, `setSlotItemText`, `removeSlotItem`, `batch`, `setLayout`,
   `setName`), parsed with a Zod schema in `mcp-server` (`spec` has no Zod dependency) and applied in order as one

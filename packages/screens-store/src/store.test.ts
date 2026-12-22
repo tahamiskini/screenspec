@@ -1,3 +1,5 @@
+import { type ChildProcess, fork } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -6,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { createFileStore } from './file-store.ts';
 import { createMemoryStore } from './memory-store.ts';
 import type { ScreensStore, Validator } from './store.ts';
+import type { SaveRequest } from './testing/save-process.ts';
 import { versionOf } from './version.ts';
 
 const spec: Spec = {
@@ -227,6 +230,70 @@ describe('file store', () => {
     await writeFile(path.join(dir, 'login.screen.json'), JSON.stringify({ ...spec, name: 'Hand' }));
     const stale = await store.save('login', spec, { expectedVersion: version });
     expect(stale.ok || stale.error.code).toBe('conflict');
+  });
+
+  // The builder and the MCP server each have a store of their own on the same folder
+  it('lets only one of two stores with the same version win', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'screens-'));
+    const stores = [createFileStore({ dir }), createFileStore({ dir })];
+    for (let round = 0; round < 25; round++) {
+      const first = await createFileStore({ dir }).save('login', spec);
+      const expectedVersion = first.ok ? first.value.version : '';
+      const results = await Promise.all(
+        stores.map((store, i) =>
+          store.save('login', { ...spec, name: `${i}` }, { expectedVersion }),
+        ),
+      );
+      expect(results.map((result) => result.ok || result.error.code).sort()).toEqual([
+        'conflict',
+        true,
+      ]);
+    }
+  });
+
+  it('lets only one of two stores create a screen', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'screens-'));
+    const results = await Promise.all(
+      [1, 2, 3].map(() => createFileStore({ dir }).save('login', spec, { createOnly: true })),
+    );
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+  });
+
+  it('lets only one of two processes with the same version win', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'screens-'));
+    const store = createFileStore({ dir });
+    const start = () =>
+      fork(path.join(import.meta.dirname, 'testing/save-process.ts'), [dir], { execArgv: [] });
+    const processes = [start(), start()];
+    const answer = async (child: ChildProcess) => (await once(child, 'message'))[0];
+    try {
+      await Promise.all(processes.map(answer));
+      for (let round = 0; round < 25; round++) {
+        const first = await store.save('login', spec);
+        const expectedVersion = first.ok ? first.value.version : '';
+        const answers = Promise.all(processes.map(answer));
+        for (const [i, child] of processes.entries()) {
+          child.send({
+            name: 'login',
+            spec: { ...spec, name: `${i}` },
+            expectedVersion,
+          } satisfies SaveRequest);
+        }
+        expect((await answers).sort()).toEqual(['conflict', 'saved']);
+      }
+    } finally {
+      for (const child of processes) child.kill();
+    }
+  });
+
+  it('writes nothing while another program holds the screen, and says so', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'screens-'));
+    const store = createFileStore({ dir, lockTimes: { waitMs: 50 } });
+    await writeFile(path.join(dir, 'login.screen.json.lock'), '');
+    const saved = await store.save('login', spec);
+    expect(saved.ok || saved.error.code).toBe('busy');
+    expect(await readdir(dir)).toEqual(['login.screen.json.lock']);
+    expect((await store.save('other', spec)).ok).toBe(true);
   });
 
   it('ignores files that are not screens', async () => {

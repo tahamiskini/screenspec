@@ -19,3 +19,7 @@ harness-results/*/*
 
 # Git sources are cloned here by the wizard and `pnpm cli fetch` (ADR 36)
 .screen-builder/
+
+# Left behind only when a save is killed halfway (ADR 32)
+*.screen.json.lock
+*.screen.json.*.tmp

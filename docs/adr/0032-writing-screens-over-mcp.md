@@ -39,6 +39,15 @@ refused with a `conflict` error, and the agent reads the screen again. `save_scr
 creates: it is refused if the screen already exists. The builder's dev API uses the same check, so neither
 writer silently overwrites the other, and files are written atomically (a temporary file, then a rename).
 
+> **Amendment, 2026-12-23 (two processes).** The builder and the MCP server are separate processes, each with its own
+> store, and the version check and the write were one step only inside a store. Two saves at the same moment could both
+> pass the check, and the later one silently won. A save now holds a lock file, `<name>.screen.json.lock`, from the
+> check to the write. The lock names its owner: if that process has died, the next save takes the lock over at once,
+> and any lock older than 30 seconds counts as abandoned. A save that waits more than 5 seconds writes nothing and
+> returns `busy` (HTTP 503). Programs that don't use the store, such as an editor or `git pull`, don't take the lock:
+> their changes are still caught by the version check, except in the few milliseconds of a save.
+> A lock library was left out: it is about a hundred lines, and the store has no other dependencies.
+
 **3. Issues block a write unless it is a draft.** After the change, the spec is validated against the catalog
 it names. If there are issues, nothing is written and the issues are returned, unless the write says
 `draft: true`; then it is saved, and the issues come back with the result. Malformed input (not a spec at all)

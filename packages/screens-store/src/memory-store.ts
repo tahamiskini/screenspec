@@ -15,8 +15,10 @@ export function createMemoryStore(
     {
       names: async () => [...texts.keys()],
       read: async (name) => texts.get(name),
-      write: async (name, text) => {
-        texts.set(name, text);
+      update: async (name, decide) => {
+        const text = decide(texts.get(name));
+        if (text !== undefined) texts.set(name, text);
+        return 'done';
       },
     },
     validate,
