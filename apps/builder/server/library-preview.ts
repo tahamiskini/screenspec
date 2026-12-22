@@ -7,7 +7,7 @@
  * design system's `frame.tsx`, sharing one copy of every dependency (a theme provider in the frame and a
  * component from the library must share their React context), with React left for the builder's own copy.
  */
-import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { build, type Plugin } from 'vite';
 
@@ -68,16 +68,29 @@ function missingPeers(): Plugin {
 
 const cache = new Map<string, { readonly key: string; readonly code: Promise<string> }>();
 
-/** The newest change time of what a bundle is made from, so editing `frame.tsx` builds it again. */
+/**
+ * What a bundle is made from: when `frame.tsx` changed, and where each package really is (pnpm's folder names
+ * hold the version), so editing the frame or installing another version builds it again.
+ */
 function stamp(dir: string, request: BundleRequest): string {
   const frame = path.join(dir, 'frame.tsx');
-  return request.frame && existsSync(frame) ? String(statSync(frame).mtimeMs) : '';
+  const packages = new Set(
+    request.modules.map((id) => id.split('/', id.startsWith('@') ? 2 : 1).join('/')),
+  );
+  return [
+    request.frame && existsSync(frame) ? String(statSync(frame).mtimeMs) : '',
+    ...[...packages].map((name) => {
+      const link = path.join(dir, 'node_modules', name);
+      return existsSync(link) ? realpathSync(link) : '';
+    }),
+  ].join('|');
 }
 
 /**
  * The code of the bundle for `request`: an ES module exporting `modules` (the namespace of each package
  * specifier that loads), `failures` (why each of the others did not, such as a missing optional peer
- * dependency) and, when the folder has a `frame.tsx`, its `Frame`. Cached until `frame.tsx` changes.
+ * dependency) and, when the folder has a `frame.tsx`, its `Frame`. Cached until `frame.tsx` or an
+ * installed version changes.
  * Rejects with the bundler's message when something does not bundle.
  */
 export function libraryBundle(request: BundleRequest): Promise<string> {

@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { expect, type Page } from '@playwright/test';
 
 /** The design system the wizard test adds. Everything it writes is named after it. */
 export const E2E_DESIGN_SYSTEM = 'e2e-kite';
@@ -103,4 +104,29 @@ export function cleanUpE2eDesignSystem(names: readonly string[] = E2E_NAMES): vo
     writeFileSync(lockfile, withoutTestRegistry(readFileSync(lockfile, 'utf8')));
   }
   execFileSync('pnpm', ['install', '--prefer-offline'], { cwd: ROOT, stdio: 'inherit' });
+}
+
+/**
+ * Saves the account screen for `name`@`version` and opens it: its badges must be drawn by the code of
+ * acme `release`, not by what the running dev server loaded before an upgrade.
+ */
+export async function expectDrawnByAcme(
+  page: Page,
+  name: string,
+  version: string,
+  release: '1.0.0' | '1.1.0',
+): Promise<void> {
+  const spec = JSON.parse(
+    readFileSync(path.join(ROOT, 'fixtures/screens/acme-account.screen.json'), 'utf8'),
+  );
+  const screen = `${name}-release`;
+  writeFileSync(
+    path.join(process.env.E2E_SCREENS_DIR ?? '', `${screen}.screen.json`),
+    `${JSON.stringify({ ...spec, designSystem: { name, version } }, null, 2)}\n`,
+  );
+  await page.goto(`/view/${screen}`);
+  const badge = page.getByText('Team plan', { exact: true });
+  await expect(badge).toBeVisible({ timeout: 15_000 });
+  // 1.0.0 has no such attribute
+  expect(await badge.getAttribute('data-acme-release')).toBe(release === '1.1.0' ? release : null);
 }

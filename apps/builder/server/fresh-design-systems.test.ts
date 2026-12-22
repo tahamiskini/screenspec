@@ -1,9 +1,9 @@
 // @vitest-environment node
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createServer, type ViteDevServer } from 'vite';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { freshDesignSystems } from './fresh-design-systems.ts';
 
 let root: string;
@@ -24,6 +24,16 @@ async function reload(url: string): Promise<string> {
 const LIST = '/src/design-systems.ts';
 const components = () => `/@fs${root}/design-systems/kit/components.ts`;
 
+const start = (optimizeDeps: { noDiscovery: boolean }) =>
+  createServer({
+    configFile: false,
+    root: path.join(root, 'app'),
+    logLevel: 'silent',
+    plugins: [freshDesignSystems({ root, list: path.join(root, 'app', LIST) })],
+    optimizeDeps,
+    server: { middlewareMode: true, ws: false, fs: { allow: [root] } },
+  });
+
 beforeEach(async () => {
   root = realpathSync(mkdtempSync(path.join(tmpdir(), 'fresh-design-systems-')));
   write('app/index.html', '');
@@ -33,14 +43,7 @@ beforeEach(async () => {
 export const maps = import.meta.glob('../../design-systems/*/components.ts');`,
   );
   write('catalogs/old@1.0.0/catalog.json', '{}');
-  server = await createServer({
-    configFile: false,
-    root: path.join(root, 'app'),
-    logLevel: 'silent',
-    plugins: [freshDesignSystems({ root, list: path.join(root, 'app', LIST) })],
-    optimizeDeps: { noDiscovery: true },
-    server: { middlewareMode: true, ws: false, fs: { allow: [root] } },
-  });
+  server = await start({ noDiscovery: true });
 });
 
 afterEach(async () => {
@@ -77,5 +80,42 @@ describe('freshDesignSystems', () => {
     const installed = await reload(components());
     expect(installed).toContain('node_modules/kit-ui/index.js');
     expect(installed).not.toContain('Not installed');
+  });
+
+  it('serves the code of the version that is installed now, after an upgrade', async () => {
+    await server.close();
+    const install = (version: string) => {
+      const store = `node_modules/.pnpm/kit-ui@${version}/node_modules/kit-ui`;
+      write(`${store}/package.json`, '{"name":"kit-ui","main":"index.js"}');
+      write(`${store}/index.js`, `export const Button = 'release ${version}';`);
+      const link = path.join(root, 'design-systems/kit/node_modules/kit-ui');
+      mkdirSync(path.dirname(link), { recursive: true });
+      rmSync(link, { force: true });
+      symlinkSync(path.join(root, store), link);
+    };
+    /** The address of the bundle Vite made of kit-ui, and its code. */
+    const bundle = async () => {
+      const url = /"([^"]*kit-ui\.js\?v=[^"]*)"/.exec(await reload(components()))?.[1] ?? '';
+      expect(url).toContain('.vite/deps');
+      return { url, code: (await server.transformRequest(url))?.code };
+    };
+    addKit();
+    install('1.0.0');
+    server = await start({ noDiscovery: false });
+
+    const first = await bundle();
+    expect(first.code).toContain('release 1.0.0');
+    // Nothing changed: the same bundle, not a new one per page load
+    expect((await bundle()).url).toBe(first.url);
+
+    install('2.0.0');
+    // Vite bundles again, then reloads the page: the address it settles on is a new one, or the browser would
+    // answer it from its cache
+    await vi.waitFor(async () => {
+      const second = await bundle();
+      expect(second.code).toContain('release 2.0.0');
+      expect(second.url).not.toBe(first.url);
+      expect((await bundle()).url).toBe(second.url);
+    });
   });
 });

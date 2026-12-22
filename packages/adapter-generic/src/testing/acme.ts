@@ -22,7 +22,8 @@ function replaceIn(file: string, from: string, to: string): void {
 
 /**
  * Turns a copy of the fixture at 1.0.0 into 1.1.0: the version is bumped and the badge gets the
- * {@link ACME_NEW_TONE} tone, in `dist/badge.d.ts` and `dist/styles.css`.
+ * {@link ACME_NEW_TONE} tone, in `dist/badge.d.ts` and `dist/styles.css`. Every badge also gets a
+ * `data-acme-release` attribute, so a test can tell which version's code drew it.
  */
 export function releaseAcme110(folder: string): void {
   replaceIn(path.join(folder, 'package.json'), '"version": "1.0.0"', '"version": "1.1.0"');
@@ -30,6 +31,11 @@ export function releaseAcme110(folder: string): void {
     path.join(folder, 'dist/badge.d.ts'),
     "'neutral' | 'info'",
     `'neutral' | '${ACME_NEW_TONE}' | 'info'`,
+  );
+  replaceIn(
+    path.join(folder, 'dist/badge.js'),
+    '_jsx("span", {',
+    `_jsx("span", { 'data-acme-release': '1.1.0',`,
   );
   const styles = path.join(folder, 'dist/styles.css');
   writeFileSync(

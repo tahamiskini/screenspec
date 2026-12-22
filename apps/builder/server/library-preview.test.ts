@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -50,6 +50,23 @@ describe('libraryBundle', () => {
     expect(bundle.modules['kit-ui'].Button).toBe('button');
     expect(bundle.modules['kit-ui/pigment']).toBeUndefined();
     expect(bundle.failures['kit-ui/pigment']).toContain('kit-pigment/styled');
+  });
+
+  it('bundles again when another version was installed', async () => {
+    const link = path.join(root, 'design-systems/duo/node_modules/duo-ui');
+    mkdirSync(path.dirname(link), { recursive: true });
+    const install = (version: string) => {
+      write(`store/duo-ui@${version}/package.json`, '{"name":"duo-ui","main":"index.js"}');
+      write(`store/duo-ui@${version}/index.js`, `export const release = 'release ${version}';`);
+      rmSync(link, { force: true });
+      symlinkSync(path.join(root, `store/duo-ui@${version}`), link);
+    };
+    const bundle = () => libraryBundle({ root, name: 'duo', modules: ['duo-ui'], frame: false });
+
+    install('1.0.0');
+    expect(await bundle()).toContain('release 1.0.0');
+    install('2.0.0');
+    expect(await bundle()).toContain('release 2.0.0');
   });
 
   it('refuses a path as a specifier', () => {

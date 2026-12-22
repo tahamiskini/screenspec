@@ -69,8 +69,12 @@ interface Bundle {
 const bundles = new Map<string, Promise<Bundle>>();
 
 /** The dev server's one bundle of an installed package's modules and the frame (`server/library-preview.ts`). */
-function loadBundle({ name, modules, frame }: LibraryContext): Promise<Bundle> {
-  const url = `/@library-preview/${name}/bundle.mjs?m=${encodeURIComponent([...modules].sort().join(','))}&f=${frame ? 1 : 0}&t=${frame?.version ?? 0}`;
+function loadBundle(
+  { npm }: LinkResponse,
+  { name, modules, frame }: LibraryContext,
+): Promise<Bundle> {
+  // The version is in the address because the browser keeps a module for as long as the page is open
+  const url = `/@library-preview/${name}/bundle.mjs?m=${encodeURIComponent([...modules].sort().join(','))}&f=${frame ? 1 : 0}&t=${frame?.version ?? 0}&v=${npm?.version ?? ''}`;
   const cached = bundles.get(url);
   if (cached) return cached;
   const loading = import(/* @vite-ignore */ url) as Promise<Bundle>;
@@ -87,7 +91,7 @@ function loadBundle({ name, modules, frame }: LibraryContext): Promise<Bundle> {
 export const fsLoader: LibraryLoader = {
   module: async (link, specifier, context) => {
     if (link.npm) {
-      const { modules, failures } = await loadBundle(context);
+      const { modules, failures } = await loadBundle(link, context);
       const found = modules[specifier];
       if (!found)
         throw new Error(failures[specifier] ?? `${specifier} is not in the preview bundle.`);
@@ -98,8 +102,8 @@ export const fsLoader: LibraryLoader = {
       unknown
     >;
   },
-  frame: async (_link, context) => {
-    const { Frame } = await loadBundle(context);
+  frame: async (link, context) => {
+    const { Frame } = await loadBundle(link, context);
     if (!Frame) throw new Error('frame.tsx does not export a Frame component.');
     return Frame;
   },

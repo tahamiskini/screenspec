@@ -28,7 +28,11 @@ import {
   WIDTHS,
 } from '@screen-builder/screenshot';
 import { build, preview } from 'vite';
-import { cleanUpE2eDesignSystem, E2E_ACME_NPM_DESIGN_SYSTEM } from './e2e-design-system.ts';
+import {
+  cleanUpE2eDesignSystem,
+  E2E_ACME_NPM_DESIGN_SYSTEM,
+  expectDrawnByAcme,
+} from './e2e-design-system.ts';
 
 /**
  * M10 (ADR 36 decisions 3 and 5): the acme library added through the wizard from a private registry that
@@ -259,6 +263,7 @@ test('upgrades to 1.1.0 on the edit page: the diff first, the catalog only when 
   page,
 }) => {
   test.setTimeout(300_000);
+  await expectDrawnByAcme(page, NAME, '1.0.0', '1.0.0');
   await page.goto(`/design-systems/${NAME}`);
   await page.getByRole('button', { name: 'Check for newer versions' }).click();
   const version = page.getByLabel('Version', { exact: true });
@@ -284,6 +289,7 @@ test('upgrades to 1.1.0 on the edit page: the diff first, the catalog only when 
   expect(readJson(`design-systems/${NAME}/design-system.json`).source.version).toBe('1.1.0');
   expect(catalogs()).toEqual([`${NAME}@1.0.0`, `${NAME}@1.1.0`]);
   expectNoToken();
+  await expectDrawnByAcme(page, NAME, '1.1.0', '1.1.0');
 });
 
 test('says how to sign in when the user is revoked, and changes nothing', async ({ page }) => {

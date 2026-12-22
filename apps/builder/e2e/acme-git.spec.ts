@@ -8,7 +8,7 @@ import {
   makeAcmeRepo,
   startGitServer,
 } from '@screen-builder/adapter-generic/git-server';
-import { E2E_ACME_GIT_DESIGN_SYSTEM } from './e2e-design-system.ts';
+import { E2E_ACME_GIT_DESIGN_SYSTEM, expectDrawnByAcme } from './e2e-design-system.ts';
 
 /**
  * M11 (ADR 36 decision 4): the acme library added through the wizard from a git repository, then upgraded
@@ -127,6 +127,8 @@ test('upgrades to v1.1.0 on the edit page: the diff first, the catalog only when
   page,
 }) => {
   test.setTimeout(300_000);
+  const first = `1.0.0-${repo.commits['v1.0.0'].slice(0, 8)}`;
+  await expectDrawnByAcme(page, NAME, first, '1.0.0');
   await page.goto(`/design-systems/${NAME}`);
   const about = page.getByLabel('About this design system');
   await expect(about.getByText(server.repo('acme'))).toBeVisible();
@@ -173,6 +175,7 @@ test('upgrades to v1.1.0 on the edit page: the diff first, the catalog only when
   await expect(
     page.getByLabel('About this design system').getByText('Library changed'),
   ).toHaveCount(0);
+  await expectDrawnByAcme(page, NAME, newCatalog.slice(NAME.length + 1), '1.1.0');
 });
 
 test('shows why access failed when the user is revoked, and changes nothing', async ({ page }) => {
