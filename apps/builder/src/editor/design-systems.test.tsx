@@ -110,7 +110,7 @@ describe('a screen whose catalog is missing', () => {
     expect(within(section).getByText('catalogs/acme@2.0.0').tagName).toBe('CODE');
     expect(section.textContent).toBe(
       'This screen can’t be shown' +
-        'This screen uses acme 2.0.0. There is no catalogs/acme@2.0.0 here.',
+        'This screen uses acme 2.0.0. There is no catalogs/acme@2.0.0 here. If it was just added, reload this page.',
     );
     expect(document.querySelector('iframe.canvas-frame')).toBeNull();
     expect(screen.queryByRole('complementary', { name: 'Components' })).toBeNull();

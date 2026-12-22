@@ -69,10 +69,17 @@ export function createDesignSystemSource(options: {
   readonly unlisted?: readonly string[];
   /**
    * Design systems whose library is cloned from git (ADR 36). The clone is gitignored, so on a fresh
-   * checkout it is missing, and loading the component map fails: the error then says how to fix it.
+   * checkout it is missing, and loading the component map fails: the error then says to fetch it. For every
+   * other design system it says to run `pnpm install`.
    */
   readonly gitSources?: readonly string[];
+  /**
+   * What to do when a catalog or design system was added after this list was made, as the end of a sentence.
+   * Default: reload the page. The MCP App preview is a built file, so it has to be built again.
+   */
+  readonly refresh?: string;
 }): DesignSystemSource {
+  const ifJustAdded = `If it was just added, ${options.refresh ?? 'reload this page'}.`;
   const loaders = new Map<string, () => Promise<unknown>>();
   for (const [file, load] of Object.entries(options.catalogs)) {
     const id = /([^/]+@[^/]+)\/catalog\.json$/.exec(file)?.[1];
@@ -100,21 +107,24 @@ export function createDesignSystemSource(options: {
       const loadCatalog = loaders.get(id);
       if (!loadCatalog) {
         throw new Error(
-          `This screen uses ${name} ${version}. There is no \`catalogs/${id}\` here.`,
+          `This screen uses ${name} ${version}. There is no \`catalogs/${id}\` here. ${ifJustAdded}`,
         );
       }
       const loadMap = options.maps[name];
       if (!loadMap) {
         throw new Error(
-          `This screen uses ${name} ${version}. No component map is registered for ${name}.`,
+          `This screen uses ${name} ${version}. No component map is registered for ${name}. ${ifJustAdded}`,
         );
       }
       const [catalog, map] = await Promise.all([
         loadCatalog(),
         loadMap().catch((cause: unknown) => {
-          if (!options.gitSources?.includes(name)) throw cause;
+          const fix = options.gitSources?.includes(name)
+            ? `It comes from a git repository: if its clone is missing on this machine, run \`pnpm cli fetch --ds ${name}\`, then \`pnpm install\`, and reload.`
+            : 'If it is not installed on this machine, run `pnpm install` in the repository and reload.';
           throw new Error(
-            `The library of ${name} could not be loaded. It comes from a git repository: if its clone is missing on this machine, run \`pnpm cli fetch --ds ${name}\` and reload. (${cause instanceof Error ? cause.message : String(cause)})`,
+            `The library of ${name} could not be loaded. ${fix} (${cause instanceof Error ? cause.message : String(cause)})`,
+            { cause },
           );
         }),
       ]);

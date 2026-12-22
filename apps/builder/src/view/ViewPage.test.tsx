@@ -113,7 +113,7 @@ describe('ViewPage', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toBe(
-      'This screen uses acme 2.0.0. There is no catalogs/acme@2.0.0 here.',
+      'This screen uses acme 2.0.0. There is no catalogs/acme@2.0.0 here. If it was just added, reload this page.',
     );
     expect(screen.getByRole('heading', { name: 'Can’t show “gone”' })).toBeTruthy();
   });

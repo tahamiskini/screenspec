@@ -47,6 +47,8 @@ export const designSystems = createDesignSystemSource({
   catalogs: import.meta.glob('../../../catalogs/*/catalog.json', { import: 'default' }),
   unlisted,
   gitSources,
+  // The built MCP App preview holds the catalogs it was built with; a reload doesn't change them
+  ...(!import.meta.env.DEV && { refresh: 'run `pnpm build:preview` and restart the MCP server' }),
   maps: {
     mantine: async () => {
       const [{ mantineMap }, styles] = await Promise.all([

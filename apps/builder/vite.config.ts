@@ -7,6 +7,7 @@ import { folderSourcePaths } from './design-system-folders.ts';
 import { createApiMiddleware } from './server/api-middleware.ts';
 import { createCapture, handleCompare } from './server/compare-api.ts';
 import { type DesignSystemsEnv, handleDesignSystems } from './server/design-systems-api.ts';
+import { freshDesignSystems } from './server/fresh-design-systems.ts';
 import { createPnpmInstaller } from './server/install.ts';
 import { isPackageSpecifier, libraryBundle } from './server/library-preview.ts';
 import { handleScreens } from './src/dev-api.ts';
@@ -160,6 +161,10 @@ export default defineConfig({
     designSystemsApi(),
     libraryPreview(),
     keepPageOnDesignSystemSave(),
+    freshDesignSystems({
+      root: ROOT,
+      list: path.resolve(import.meta.dirname, 'src/design-systems.ts'),
+    }),
     compareApi(),
   ],
   // A library linked from a folder must use the builder's React, not its own copy (ADR 34)

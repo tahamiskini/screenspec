@@ -86,12 +86,12 @@ describe('load', () => {
     [
       'a catalog that is not there',
       'acme@2.0.0',
-      /uses acme 2\.0\.0\. There is no `catalogs\/acme@2\.0\.0` here/,
+      /uses acme 2\.0\.0\. There is no `catalogs\/acme@2\.0\.0` here\. If it was just added, reload this page\./,
     ],
     [
       'a catalog without a component map',
       'orphan@2.0.0',
-      /No component map is registered for orphan/,
+      /No component map is registered for orphan\. If it was just added, reload this page\./,
     ],
     ['a catalog in an old format', 'stale@1.0.0', /uses catalog format 1/],
   ])('rejects with a message for %s', async (_label, id, message) => {
@@ -99,7 +99,12 @@ describe('load', () => {
   });
 });
 
-describe('a design system cloned from git', () => {
+it('says what `refresh` says when a reload would not help', async () => {
+  const built = createDesignSystemSource({ catalogs: {}, maps: {}, refresh: 'build it again' });
+  await expect(built.load('acme@1.0.0')).rejects.toThrow(/If it was just added, build it again\.$/);
+});
+
+describe('a design system whose library cannot be loaded', () => {
   const missing = async (): Promise<MapModule> => {
     throw new Error('Failed to resolve import "@lib/ui"');
   };
@@ -113,13 +118,15 @@ describe('a design system cloned from git', () => {
     maps: { hub: missing },
   });
 
-  it('says to run `pnpm cli fetch` when its library cannot be loaded, keeping the cause', async () => {
+  it('says to run `pnpm cli fetch` when it is cloned from git, keeping the cause', async () => {
     await expect(cloned.load('hub@1.0.0-aaaaaaaa')).rejects.toThrow(
       /run `pnpm cli fetch --ds hub`.*Failed to resolve import "@lib\/ui"/,
     );
   });
 
-  it('leaves the error of any other design system as it is', async () => {
-    await expect(folder.load('hub@1.0.0')).rejects.toThrow('Failed to resolve import "@lib/ui"');
+  it('says to run `pnpm install` for any other design system, keeping the cause', async () => {
+    await expect(folder.load('hub@1.0.0')).rejects.toThrow(
+      /run `pnpm install`.*reload.*Failed to resolve import "@lib\/ui"/,
+    );
   });
 });
