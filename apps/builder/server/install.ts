@@ -71,7 +71,14 @@ export function createPnpmInstaller(
     const before = existsSync(workspaceFile) ? readFileSync(workspaceFile, 'utf8') : undefined;
     const { code, output } = await exec(
       'pnpm',
-      ['install', '--filter', packageName, '--config.strict-dep-builds=false'],
+      [
+        'install',
+        '--filter',
+        packageName,
+        // The new folder has to be added to the lockfile, which pnpm refuses by default when CI is set
+        '--no-frozen-lockfile',
+        '--config.strict-dep-builds=false',
+      ],
       { cwd: root, timeoutMs: INSTALL_TIMEOUT_MS, ...options },
     );
     if (before === undefined) rmSync(workspaceFile, { force: true });

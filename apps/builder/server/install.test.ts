@@ -47,6 +47,7 @@ describe('createPnpmInstaller', () => {
           'install',
           '--filter',
           '@screen-builder/design-system-acme',
+          '--no-frozen-lockfile',
           '--config.strict-dep-builds=false',
         ],
         '/repo',

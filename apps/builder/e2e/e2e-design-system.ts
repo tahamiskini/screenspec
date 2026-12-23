@@ -103,7 +103,10 @@ export function cleanUpE2eDesignSystem(names: readonly string[] = E2E_NAMES): vo
     const lockfile = path.join(ROOT, 'pnpm-lock.yaml');
     writeFileSync(lockfile, withoutTestRegistry(readFileSync(lockfile, 'utf8')));
   }
-  execFileSync('pnpm', ['install', '--prefer-offline'], { cwd: ROOT, stdio: 'inherit' });
+  execFileSync('pnpm', ['install', '--no-frozen-lockfile', '--prefer-offline'], {
+    cwd: ROOT,
+    stdio: 'inherit',
+  });
 }
 
 /**

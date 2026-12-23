@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { stableStringify, summarize } from '@screen-builder/catalog';
 import type { StorybookResult } from '@screen-builder/storybook-source';
@@ -14,6 +14,8 @@ const STALE = 'Committed catalog is out of date. Run `pnpm extract` and review t
 /** Writes a fresh `index.json` for a Storybook project, so the test never reads a stale one. */
 function indexStorybook(dir: string): void {
   const bin = path.join(dir, 'node_modules/.bin/storybook');
+  // Not there in a fresh clone, and Storybook doesn't make it
+  mkdirSync(path.join(dir, path.dirname(INDEX_FILE)), { recursive: true });
   execFileSync(bin, ['index', '-o', INDEX_FILE], { cwd: dir, stdio: 'ignore' });
 }
 
