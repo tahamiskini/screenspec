@@ -4,6 +4,7 @@
       "category": "Data display",
       "description": "A small label for status or a count.",
       "examples": [],
+      "inline": true,
       "module": "@/components/ui/badge",
       "name": "Badge",
       "origin": {
@@ -47,6 +48,7 @@
       "category": "Buttons",
       "description": "Triggers an action. Six variants and a range of sizes.",
       "examples": [],
+      "inline": true,
       "module": "@/components/ui/button",
       "name": "Button",
       "origin": {

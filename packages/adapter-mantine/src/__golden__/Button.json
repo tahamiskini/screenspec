@@ -1,5 +1,8 @@
 {
   "examples": [],
+  "inline": {
+    "unless": "fullWidth"
+  },
   "name": "Button",
   "origin": {
     "file": "@mantine/core/lib/components/Button/Button.d.ts",

@@ -13,6 +13,7 @@ import {
 import type { ComponentMap, ComponentMapEntry, StarterItem } from '@screen-builder/catalog';
 import type { ElementType } from 'react';
 import { MantineFrameProvider } from './frame-provider.tsx';
+import { INLINE } from './inline.ts';
 import { mantineStack } from './stack.ts';
 
 const core = (name: string, member?: string) => ({
@@ -104,13 +105,13 @@ export const mantineMap: ComponentMap<ElementType> = {
       render: Button,
       import: core('Button'),
       preview: { props: { size: 'xs' }, text: 'Button' },
-      inline: (props) => props.fullWidth !== true,
+      inline: INLINE.Button,
     },
     Badge: {
       render: Badge,
       import: core('Badge'),
       preview: { props: { size: 'sm' }, text: 'Badge' },
-      inline: true,
+      inline: INLINE.Badge,
     },
     TextInput: {
       render: TextInput,

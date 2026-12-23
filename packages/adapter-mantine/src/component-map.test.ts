@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { Catalog } from '@screen-builder/catalog';
+import { type Catalog, isInline } from '@screen-builder/catalog';
 import { checkCatalog, checkMap, checkTsx, failures } from '@screen-builder/check-kit';
 import { describe, expect, it } from 'vitest';
 import { identify } from './adapter.ts';
@@ -29,7 +29,7 @@ describe('mantineMap', () => {
 
   it('lets a Button take the row when it is full width', () => {
     const { inline } = mantineMap.components.Button ?? {};
-    expect(typeof inline === 'function' && inline({})).toBe(true);
-    expect(typeof inline === 'function' && inline({ fullWidth: true })).toBe(false);
+    expect(isInline(inline, {})).toBe(true);
+    expect(isInline(inline, { fullWidth: true })).toBe(false);
   });
 });

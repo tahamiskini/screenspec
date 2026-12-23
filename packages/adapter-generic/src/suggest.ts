@@ -11,7 +11,13 @@ import type {
   TypeNode,
 } from '@screen-builder/catalog';
 import { globToRegExp } from './glob.ts';
-import type { ExportKind, InspectedExport, ProviderCandidate } from './inspect-types.ts';
+import type {
+  ExportKind,
+  InspectedExport,
+  LocatedProviderCandidate,
+  ProviderCandidate,
+  ProviderNeed,
+} from './inspect-types.ts';
 
 export type {
   ExportKind,
@@ -19,6 +25,7 @@ export type {
   LibraryInspection,
   LocatedProviderCandidate,
   ProviderCandidate,
+  ProviderNeed,
 } from './inspect-types.ts';
 
 // ---------------------------------------------------------------------------------------------------------
@@ -238,6 +245,11 @@ export function suggestProviders(
       if (/^use[A-Z]/.test(name)) return [];
       const pattern = PROVIDER_PATTERNS.find(({ test }) => test.test(name));
       if (!pattern) return [];
+      // `<Theme theme={…}>`: a component named like a theme is a provider, not a function that returns one
+      if (pattern.kind === 'function' && valueKinds[name] === 'component') {
+        const rank = name === 'Theme' ? 0 : 1;
+        return [{ name, kind: 'component', rank, reason: 'a theme component' }];
+      }
       // `defaultTheme` is a plain object, not a function that returns one
       if (pattern.kind === 'function' && valueKinds[name] === 'value') {
         return [{ name, kind: 'value', rank: pattern.rank, reason: 'a theme object' }];
@@ -245,6 +257,36 @@ export function suggestProviders(
       return [{ name, kind: pattern.kind, rank: pattern.rank, reason: pattern.reason }];
     })
     .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
+}
+
+const PLAIN_KINDS: readonly TypeNode['kind'][] = [
+  'string',
+  'number',
+  'boolean',
+  'enum',
+  'literal',
+  'null',
+];
+
+function isPlain(type: TypeNode): boolean {
+  return type.kind === 'union' ? type.members.some(isPlain) : PLAIN_KINDS.includes(type.kind);
+}
+
+/** The props a provider can't do without, `children` aside. */
+export function providerNeeds(def: ComponentDef | undefined): ProviderNeed[] {
+  return Object.entries(def?.props ?? {})
+    .filter(([name, prop]) => prop.required && name !== 'children')
+    .map(([name, prop]) => ({ name, plain: isPlain(prop.type) }));
+}
+
+/**
+ * The provider to start with: the likeliest component that works without any props, since the wizard can't
+ * know their values. A provider that is missing one breaks every component inside it, which is worse than none.
+ */
+export function suggestedProvider<Candidate extends LocatedProviderCandidate>(
+  providers: readonly Candidate[],
+): Candidate | undefined {
+  return providers.find(({ kind, needs }) => kind === 'component' && !needs?.length);
 }
 
 // ---------------------------------------------------------------------------------------------------------

@@ -1,6 +1,11 @@
 import path from 'node:path';
 import type { ComponentDef, ComponentDocs, Literal } from '@screen-builder/catalog';
-import { extractComponent, loadProgram, type PropsEntry } from '@screen-builder/extract-ts';
+import {
+  extractComponent,
+  loadProgram,
+  type PropsEntry,
+  PropsTypesError,
+} from '@screen-builder/extract-ts';
 import ts from 'typescript';
 import type {
   ExportKind,
@@ -10,7 +15,7 @@ import type {
 } from './inspect-types.ts';
 import { folderVersion } from './library.ts';
 import { type PackageEntry, readPackageEntries } from './package-entries.ts';
-import { suggestProviders } from './suggest.ts';
+import { providerNeeds, suggestProviders } from './suggest.ts';
 
 export type { PackageEntries, PackageEntry } from './package-entries.ts';
 export { readPackageEntries } from './package-entries.ts';
@@ -163,27 +168,46 @@ function loadDefs(dir: string, components: readonly Found[]): ComponentDef[] {
   return entries.map((entry) => extractComponent(loaded, entry));
 }
 
-/** Reads the props of each component in one program, or one program each when one of them breaks it. */
+/** The first problem of each component that has one, by index: {@link propsModule} gives each two lines. */
+function brokenComponents(error: unknown): Map<number, string> {
+  const broken = new Map<number, string>();
+  if (!(error instanceof PropsTypesError)) return broken;
+  for (const { file, line, message } of error.problems) {
+    const index = Math.floor((line - 1) / 2);
+    if (file === PROPS_FILE && index >= 0 && !broken.has(index)) {
+      broken.set(index, message.split('\n')[0] ?? message);
+    }
+  }
+  return broken;
+}
+
+/**
+ * Reads the props of the components in one program. When the types of some can't be resolved, those get the
+ * reason and the rest are read together again: a program per component takes a minute for a large library.
+ * That is still the last resort, for a failure that names no component.
+ */
 function readProps(
   dir: string,
   components: readonly Found[],
 ): Map<Found, { def?: ComponentDef; reason?: string }> {
-  const result = new Map<Found, { def?: ComponentDef; reason?: string }>();
   try {
     const defs = loadDefs(dir, components);
-    for (const [index, component] of components.entries()) {
-      result.set(component, { def: defs[index] as ComponentDef });
+    return new Map(components.map((component, index) => [component, { def: defs[index] }]));
+  } catch (error) {
+    if (components.length === 1) {
+      return new Map(components.map((component) => [component, { reason: firstLine(error) }]));
     }
-  } catch {
-    for (const component of components) {
-      try {
-        result.set(component, { def: loadDefs(dir, [component])[0] as ComponentDef });
-      } catch (error) {
-        result.set(component, { reason: firstLine(error) });
-      }
+    const broken = brokenComponents(error);
+    const rest = components.filter((_, index) => !broken.has(index));
+    const groups = broken.size > 0 ? [rest] : components.map((component) => [component]);
+    const result = new Map<Found, { def?: ComponentDef; reason?: string }>();
+    for (const [index, reason] of broken) result.set(components[index] as Found, { reason });
+    for (const group of groups) {
+      if (group.length === 0) continue;
+      for (const [component, read] of readProps(dir, group)) result.set(component, read);
     }
+    return result;
   }
-  return result;
 }
 
 function firstLine(error: unknown): string {
@@ -268,7 +292,16 @@ export function inspectLibrary(dir: string, options: InspectOptions = {}): Libra
     Object.fromEntries(exports.map((item) => [item.name, item.valueKind])),
   ).flatMap((candidate) => {
     const item = exports.find((export_) => export_.name === candidate.name);
-    return item ? [{ ...candidate, module: item.module, importKind: item.kind }] : [];
+    if (!item) return [];
+    const needs = candidate.kind === 'component' ? providerNeeds(item.def) : [];
+    return [
+      {
+        ...candidate,
+        module: item.module,
+        importKind: item.kind,
+        ...(needs.length > 0 ? { needs } : {}),
+      },
+    ];
   });
 
   return {

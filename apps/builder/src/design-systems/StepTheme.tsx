@@ -1,3 +1,4 @@
+import { type ProviderNeed, suggestedProvider } from '@screen-builder/adapter-generic/suggest';
 import { IconCheck, IconPlus, IconTrash } from '@tabler/icons-react';
 import { type Dispatch, useState } from 'react';
 import { useStartFrame } from '../design-systems-queries.ts';
@@ -133,6 +134,15 @@ function PreviewSide({
   );
 }
 
+/** What a provider asks of the person who picks it. */
+function providerNote(needs: readonly ProviderNeed[]): string {
+  if (needs.length === 0) return 'Component, wraps children';
+  const names = needs.map((need) => need.name).join(', ');
+  return needs.every((need) => need.plain)
+    ? `Component, needs a value for: ${names}`
+    : `Component, needs a frame.tsx to pass it: ${names}`;
+}
+
 /** Step 2: the provider and CSS the components need before they can draw. */
 export function StepTheme({
   state,
@@ -148,6 +158,7 @@ export function StepTheme({
   const inspection = state.found?.inspection;
   if (!inspection) return null;
   const { theme } = state;
+  const suggested = suggestedProvider(inspection.providers);
 
   return (
     <>
@@ -160,8 +171,9 @@ export function StepTheme({
           <fieldset>
             <legend className="mb-2 text-[13px] font-semibold">Theme provider</legend>
             <Card className="py-1.5">
-              {inspection.providers.map((candidate, index) => {
-                const usable = candidate.kind === 'component';
+              {inspection.providers.map((candidate) => {
+                const inCode = candidate.needs?.filter((need) => !need.plain) ?? [];
+                const usable = candidate.kind === 'component' && inCode.length === 0;
                 return (
                   <label
                     key={candidate.name}
@@ -175,14 +187,14 @@ export function StepTheme({
                     />
                     <span className="flex-1">
                       <span className="font-mono text-xs">{candidate.name}</span>
-                      {index === 0 && usable && (
+                      {candidate === suggested && (
                         <Badge variant="outline" className="ml-1.5">
                           Suggested
                         </Badge>
                       )}
                       <span className="block text-xs text-muted-foreground">
-                        {usable
-                          ? 'Component, wraps children'
+                        {candidate.kind === 'component'
+                          ? providerNote(candidate.needs ?? [])
                           : candidate.kind === 'value'
                             ? 'A theme object: a frame.tsx passes it to a provider'
                             : 'Returns a theme object: needs a frame.tsx'}

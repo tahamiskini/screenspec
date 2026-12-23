@@ -210,6 +210,13 @@ interface Catalog {
   components: Record<string, ComponentDef>;
   /** Named types shared by several props (e.g. a spacing scale), so outputs don't repeat them. */
   types: Record<string, TypeNode>;
+  /** The library's own spacing component, for writing a `@stack` in TSX. */
+  stack?: {
+    import: ImportRef;
+    gap: string;
+    gapUnit?: number;
+    direction?: { prop: string; row: string; column: string };
+  };
 }
 
 interface ComponentDef {
@@ -217,6 +224,7 @@ interface ComponentDef {
   category?: string; // "Inputs", from the Storybook title "Inputs/Button"
   description?: string;
   module?: string; // where to import it from, when not the design system's `source` (one module per component)
+  inline?: true | { unless: string }; // keeps its own width (a button), unless this boolean prop is on
   props: Record<string, PropDef>; // plain data only
   slots: Record<string, SlotDef>; // anything renderable
   containment?: { parents?: string[]; children?: string[] };
@@ -639,10 +647,10 @@ the two give the same file.
 
 In TSX, the layout is a CSS grid with the layout's gap and each region is a flex column with the layout's gap and
 padding, as on the canvas. Components that flow inline (buttons) directly in a region are written with
-`alignSelf: 'flex-start'`, like the canvas shows them; this needs the component map's `inline`, so the CLI and MCP
-(which have only the catalog) leave it out. A `@stack` is written by the design system's `stack` emitter
-(Mantine `Stack` or `Group`, shadcn/ui a Tailwind `div`) or, without one, as a `div` with an inline flex style. The CLI
-uses the Mantine and shadcn/ui emitters; the MCP server may not depend on an adapter, so it writes the `div`. Markdown
+`alignSelf: 'flex-start'`, like the canvas shows them, from the component map's `inline` or the catalog's. A `@stack`
+is written by the design system's `stack` emitter (Mantine `Stack` or `Group`, shadcn/ui a Tailwind `div`), as the
+component the catalog's `stack` describes, or, without either, as a `div` with an inline flex style. The CLI uses the
+Mantine and shadcn/ui emitters; the MCP server may not depend on an adapter, so for those two it writes the `div`. Markdown
 says once that regions stack their items with the layout's gap and padding, and describes each stack in words
 ("a vertical stack, 16px gap", "a horizontal stack, 16px gap, children share the space, spread to the edges").
 

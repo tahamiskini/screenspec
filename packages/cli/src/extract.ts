@@ -39,7 +39,7 @@ export function runExtract(
   const built = buildCatalog(source.identify(), raw, curation, storybook?.components);
   return ok({
     raw,
-    catalog: built.catalog,
+    catalog: source.stack ? { ...built.catalog, stack: source.stack } : built.catalog,
     report: { ...built.report, unused: [...unused, ...built.report.unused] },
     skipped: storybook?.skipped ?? [],
     exampleIssues: checkExamples(built.catalog),

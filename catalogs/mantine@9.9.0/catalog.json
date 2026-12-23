@@ -40,6 +40,7 @@
           }
         }
       ],
+      "inline": true,
       "name": "Badge",
       "origin": {
         "file": "@mantine/core/lib/components/Badge/Badge.d.ts",
@@ -294,6 +295,9 @@
           }
         }
       ],
+      "inline": {
+        "unless": "fullWidth"
+      },
       "name": "Button",
       "origin": {
         "file": "@mantine/core/lib/components/Button/Button.d.ts",

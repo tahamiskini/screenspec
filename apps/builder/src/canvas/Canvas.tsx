@@ -1,4 +1,4 @@
-import type { ComponentMapEntry, SlotDef } from '@screen-builder/catalog';
+import { type ComponentDef, isInline, type SlotDef } from '@screen-builder/catalog';
 import {
   componentLabel,
   findNode,
@@ -160,7 +160,7 @@ const CanvasNode = memo(function CanvasNode({ node }: { node: SpecNode }) {
       <div
         ref={takeMinWidth}
         className="node-static"
-        data-inline={isInline(entry, node.props) || undefined}
+        data-inline={isInline(entry?.inline, node.props) || undefined}
       >
         {content}
       </div>
@@ -214,14 +214,6 @@ function BareNode({ node, id }: { node: SpecNode; id: string }) {
       editing.onSelectNode(id);
     },
   });
-}
-
-function isInline(
-  entry: ComponentMapEntry<unknown> | undefined,
-  props: SpecNode['props'],
-): boolean {
-  const inline = entry?.inline;
-  return typeof inline === 'function' ? inline(props ?? {}) : (inline ?? false);
 }
 
 /** A selected or flagged bare node, with its box relative to the canvas. */
@@ -369,7 +361,7 @@ function EditableNode({ node, id, content }: { node: SpecNode; id: string; conte
       data-dnd-node={id}
       data-dragging={drag.dragging || undefined}
       data-selected={selected || undefined}
-      data-inline={isInline(entry, node.props) || undefined}
+      data-inline={isInline(entry?.inline, node.props) || undefined}
       data-unknown={entry ? undefined : true}
       onClick={(event) => {
         event.stopPropagation();
@@ -419,8 +411,9 @@ function renderComponent(
     return <div className="node-error">Unknown component “{node.component}”</div>;
   }
   const props: Record<string, unknown> = { ...node.props, ...extra };
-  // A hint paragraph can't go inside a table or its parts
-  const hint = editing && !entry.bare && !def.containment?.children;
+  // A hint paragraph can't go inside a table or its parts. It is content like any other, so a component
+  // that already shows something is left alone: a banner with a title would offer to expand
+  const hint = editing && !entry.bare && !def.containment?.children && !showsSomething(node, def);
   let children: ReactNode;
   for (const [name, slot] of Object.entries(def.slots)) {
     const rendered = renderSlot(node, name, slot, hint);
@@ -434,6 +427,16 @@ function renderComponent(
     <NodeErrorBoundary name={node.component} resetKey={node}>
       {createElement(entry.render, props, children)}
     </NodeErrorBoundary>
+  );
+}
+
+/** Whether a node has content of its own: a filled slot, or text in a prop (a button's `label`). */
+function showsSomething(node: SpecNode, def: ComponentDef): boolean {
+  return (
+    Object.values(node.slots ?? {}).some((items) => items.length > 0) ||
+    Object.entries(node.props ?? {}).some(
+      ([name, value]) => value !== '' && def.props[name]?.type.kind === 'string',
+    )
   );
 }
 

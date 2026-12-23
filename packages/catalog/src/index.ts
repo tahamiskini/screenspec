@@ -36,6 +36,8 @@ export type { CatalogDiff, ComponentChange, ComponentDiff } from './diff.ts';
 export { describeChange, diffCatalogs, formatCatalogDiff, isEmptyDiff } from './diff.ts';
 export type { ComponentDocs, DocsExample, ResolvedComponents } from './enrich.ts';
 export { addExamples, enrich, resolveComponents } from './enrich.ts';
+export type { InlineSetting } from './inline.ts';
+export { isInline } from './inline.ts';
 export type {
   Catalog,
   ComponentDef,
@@ -43,6 +45,7 @@ export type {
   Containment,
   DesignSystemId,
   Example,
+  InlineRule,
   Literal,
   ObjectField,
   OpaqueReason,
@@ -51,6 +54,7 @@ export type {
   PropOrigin,
   SlotAccepts,
   SlotDef,
+  StackTemplate,
   TypeKind,
   TypeNode,
   TypeNodeOf,
@@ -62,4 +66,5 @@ export { normalize } from './normalize.ts';
 export type { Result } from './result.ts';
 export { err, ok } from './result.ts';
 export type { DesignSystemSource } from './source.ts';
+export { templateStack } from './stack-template.ts';
 export { summarize, typeText } from './summarize.ts';

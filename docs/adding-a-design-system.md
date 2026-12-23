@@ -59,7 +59,8 @@ For an npm package:
 
 ![Step 2: the theme provider, its props, the CSS files and a live sample](images/add-design-system/2-theme.png)
 
-Choose the provider your apps wrap around everything, its props, and the CSS files to load. The sample on
+Choose the provider your apps wrap around everything, its props, and the CSS files to load. A provider that needs
+a value, such as a language, says so: add it under **Provider props**. The sample on
 the right is your real component: go on when it looks right.
 
 If the theme is made in code (`createTheme()`), or you need several providers or fonts, use **Start a
@@ -170,14 +171,14 @@ are kept.
 
 The fields of `design-system.json`:
 
-| Field        | What it holds                                                                                                                                                                                                                         |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `source`     | `{ kind: 'folder', path }`, `{ kind: 'npm', package, version }` or `{ kind: 'git', url, ref, commit }`                                                                                                                                |
-| `components` | One entry per component, in display order: `name`, `import`, `category`, `inline` (sits in a line, like a button), `preview` (sample props and text), `parts`, `starter` (what a new one contains), `bare` (no wrapper on the canvas) |
-| `curation`   | `props`: rules for every component (`dropInheritedFrom`, `keepInherited`, and `dropMatching` with globs such as `on*`). `overrides`: per component (`dropProps`, `closeEnums`, `slots`, `addSlots`, `containment`, `description`)     |
-| `theme`      | `provider` (its `import` and `props`) and `css` (files to load)                                                                                                                                                                       |
-| `spacing`    | `{ kind: 'flex' }`, or `{ kind: 'component' }` with `import`, `gap`, `gapUnit` and `direction`                                                                                                                                        |
-| `listed`     | `false` hides it from new screens. Saved screens still open                                                                                                                                                                           |
+| Field        | What it holds                                                                                                                                                                                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `source`     | `{ kind: 'folder', path }`, `{ kind: 'npm', package, version }` or `{ kind: 'git', url, ref, commit }`                                                                                                                                                                                                       |
+| `components` | One entry per component, in display order: `name`, `import`, `category`, `inline` (sits in a line, like a button; `{ "unless": "fullWidth" }` when a boolean prop makes it take the row), `preview` (sample props and text), `parts`, `starter` (what a new one contains), `bare` (no wrapper on the canvas) |
+| `curation`   | `props`: rules for every component (`dropInheritedFrom`, `keepInherited`, and `dropMatching` with globs such as `on*`). `overrides`: per component (`dropProps`, `closeEnums`, `slots`, `addSlots`, `containment`, `description`)                                                                            |
+| `theme`      | `provider` (its `import` and `props`) and `css` (files to load)                                                                                                                                                                                                                                              |
+| `spacing`    | `{ kind: 'flex' }`, or `{ kind: 'component' }` with `import`, `gap`, `gapUnit` and `direction`                                                                                                                                                                                                               |
+| `listed`     | `false` hides it from new screens. Saved screens still open                                                                                                                                                                                                                                                  |
 
 In `import`, `from` defaults to the package name, `member` is `Header` for `Card.Header`, and `kind` is
 `default` for a default export. The types, with comments, are in
@@ -218,11 +219,14 @@ export function Frame({
   return <ThemeProvider>{children}</ThemeProvider>;
 }
 
-/** A full-width button takes the row; data can only say always or never. */
+/** A button takes the row when its width is 100%. Data can only name a boolean prop. */
 export const entries = {
-  Button: { inline: (props: Readonly<Record<string, unknown>>) => props.fullWidth !== true },
+  Button: { inline: (props: Readonly<Record<string, unknown>>) => props.width !== '100%' },
 };
 ```
+
+Put what data can say in `design-system.json` instead: the terminal and the MCP server never load `frame.tsx`,
+so an `inline` function here doesn't reach the code your agents get.
 
 The canvas is an iframe. `frameDocument` is its document: a library that adds styles or pop-ups to the page
 at run time must be pointed at it, or they land in the builder instead. `design-systems/mui/frame.tsx` does

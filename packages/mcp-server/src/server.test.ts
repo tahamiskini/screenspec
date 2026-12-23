@@ -414,7 +414,7 @@ describe('MCP server', () => {
     );
   });
 
-  it('describes a stack in Markdown and writes it as a div in TSX (the server has no component map)', async () => {
+  it('describes a stack in Markdown and writes it as a div in TSX, when the catalog has no stack of its own', async () => {
     const { call, callText } = await connect({
       files: { login: JSON.stringify(login), spaced: JSON.stringify(spaced) },
     });
@@ -425,6 +425,35 @@ describe('MCP server', () => {
     expect(await callText('get_screen', { name: 'spaced', format: 'tsx' })).toContain(
       "<div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>",
     );
+  });
+
+  it("writes TSX like the canvas shows it: a region's button keeps its width, a stack is the library's own", async () => {
+    const mui = readCatalog(path.join(import.meta.dirname, '../../../catalogs'), 'mui@9.6.0');
+    if (!mui.ok) throw new Error(mui.error);
+    const screen: Spec = {
+      ...login,
+      designSystem: { name: 'mui', version: '9.6.0' },
+      regions: {
+        main: [
+          { id: 'n1', component: 'Button', slots: { children: ['Send'] } },
+          {
+            id: 'n2',
+            component: 'Button',
+            props: { fullWidth: true },
+            slots: { children: ['Go'] },
+          },
+          { id: 'n3', component: '@stack', props: { gap: 'md' }, slots: { children: ['Hi'] } },
+        ],
+      },
+    };
+    const { callText } = await connect({
+      catalogs: [mui.value],
+      files: { login: JSON.stringify(screen) },
+    });
+    const tsx = await callText('get_screen', { name: 'login', format: 'tsx' });
+    expect(tsx).toContain("<Button style={{ alignSelf: 'flex-start' }}>Send</Button>");
+    expect(tsx).toContain('<Button fullWidth>Go</Button>');
+    expect(tsx).toContain('<Stack spacing={2} direction="column">');
   });
 
   it('returns a screen as TSX with the real imports', async () => {

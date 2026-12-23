@@ -12,9 +12,10 @@ export { formatJson } from './format-json.ts';
 
 const ADAPTER_PACKAGE = path.resolve(import.meta.dirname, '../package.json');
 
+/** Imports resolve as a bundler does it, like extraction and the checks: many libraries' types need it. */
 const TSCONFIG = {
   extends: '../../tsconfig.base.json',
-  compilerOptions: { lib: ['ES2024', 'DOM'] },
+  compilerOptions: { lib: ['ES2024', 'DOM'], module: 'ESNext', moduleResolution: 'Bundler' },
   include: ['*.ts', '*.tsx'],
 };
 

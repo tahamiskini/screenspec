@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { ComponentDef, DesignSystemId } from '@screen-builder/catalog';
 import { extractComponent, loadProgram, type PropsEntry } from '@screen-builder/extract-ts';
 import { CATEGORIES } from './curation.ts';
+import { INLINE } from './inline.ts';
 import { MODULE_PREFIX, moduleFor } from './module.ts';
 
 const PACKAGE_ROOT = path.join(import.meta.dirname, '..');
@@ -56,6 +57,14 @@ export function extract(components: readonly string[]): ComponentDef[] {
     const def = byName.get(name);
     if (!def) return [];
     const category = CATEGORIES[name];
-    return [{ ...def, module: moduleFor(name), ...(category ? { category } : {}) }];
+    const inline = INLINE[name];
+    return [
+      {
+        ...def,
+        module: moduleFor(name),
+        ...(category ? { category } : {}),
+        ...(inline ? { inline } : {}),
+      },
+    ];
   });
 }

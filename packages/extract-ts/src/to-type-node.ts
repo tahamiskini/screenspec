@@ -238,11 +238,22 @@ function convertObject(type: ts.Type, ctx: WalkContext): TypeNode {
   return { kind: 'object', props, closed: true };
 }
 
+/**
+ * The text of each opaque type. Many props share a few very large types (every StyleX prop in a library),
+ * and TypeScript writes one out in full, often megabytes, before it is cut: without this a library of 190
+ * components took a minute to read.
+ */
+const TYPE_TEXTS = new WeakMap<ts.Type, string>();
+
+function typeText(type: ts.Type, checker: ts.TypeChecker): string {
+  const known = TYPE_TEXTS.get(type);
+  if (known !== undefined) return known;
+  const full = checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation);
+  const text = full.length > MAX_TS_TEXT ? `${full.slice(0, MAX_TS_TEXT)}…` : full;
+  TYPE_TEXTS.set(type, text);
+  return text;
+}
+
 function opaque(type: ts.Type, ctx: WalkContext, reason: OpaqueReason): TypeNode {
-  const text = ctx.checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation);
-  return {
-    kind: 'opaque',
-    reason,
-    tsType: text.length > MAX_TS_TEXT ? `${text.slice(0, MAX_TS_TEXT)}…` : text,
-  };
+  return { kind: 'opaque', reason, tsType: typeText(type, ctx.checker) };
 }

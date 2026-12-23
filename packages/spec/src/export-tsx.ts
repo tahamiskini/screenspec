@@ -1,4 +1,11 @@
-import type { ImportRef, StackElement, StackEmitter, StackSettings } from '@screen-builder/catalog';
+import {
+  type ImportRef,
+  type InlineSetting,
+  isInline,
+  type StackElement,
+  type StackEmitter,
+  type StackSettings,
+} from '@screen-builder/catalog';
 import { STACK, stackSettings } from './builtins.ts';
 import { LAYOUTS, regionSpacing } from './layouts.ts';
 import { isNode, type PropValue, type SlotItem, type Spec, type SpecNode } from './types.ts';
@@ -14,7 +21,7 @@ export type ImportTable = Readonly<
        * map. Inline items directly in a region are written with `alignSelf: 'flex-start'`, like the canvas
        * shows them. Absent means not inline.
        */
-      readonly inline?: boolean | ((props: Readonly<Record<string, unknown>>) => boolean);
+      readonly inline?: InlineSetting;
     }
   >
 >;
@@ -139,7 +146,7 @@ function nodeLines(printer: Printer, node: SpecNode, indent: number, inRegion = 
   }
   const { tag } = element;
   // The canvas keeps inline components (buttons) at their own width in a region, and stretches the rest.
-  const inline = inRegion && isInline(printer.imports[node.component], node);
+  const inline = inRegion && isInline(printer.imports[node.component]?.inline, node.props);
   const attributes = [...element.attributes, ...(inline ? [FLEX_START] : [])];
   const children = node.slots?.children ?? [];
   const head = [tag, ...attributes].join(' ');
@@ -172,11 +179,6 @@ function nodeLines(printer: Printer, node: SpecNode, indent: number, inRegion = 
 }
 
 const FLEX_START = "style={{ alignSelf: 'flex-start' }}";
-
-function isInline(entry: ImportTable[string] | undefined, node: SpecNode): boolean {
-  const inline = entry?.inline;
-  return typeof inline === 'function' ? inline(node.props ?? {}) : (inline ?? false);
-}
 
 /** The tag and attributes a node is written with, or undefined when the component map doesn't have it. */
 function elementFor(

@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import canvasStyles from '../canvas/canvas.css?inline';
 import { useDesignSystem } from '../design-system-context.tsx';
 import { DesignSystemRoot } from '../design-system-root.tsx';
+import { frameContentHeight } from '../frame-height.ts';
 import { deviceById, frameLayout } from './device-width.ts';
 import { useDevice, useFrame, useSetFrame } from './frame-context.tsx';
 import { useWellSize } from './use-well-size.ts';
@@ -85,7 +86,9 @@ export function CanvasFrame({ children }: { children: ReactNode }) {
     const page = frame?.document;
     const Observer = page?.defaultView?.ResizeObserver;
     if (!page || !Observer) return;
-    const observer = new Observer(() => setContentHeight(page.body.offsetHeight));
+    const observer = new Observer(() =>
+      setContentHeight(frameContentHeight(frame.element, () => page.body.offsetHeight)),
+    );
     observer.observe(page.body);
     return () => observer.disconnect();
   }, [frame]);

@@ -1,3 +1,4 @@
+import type { InlineSetting } from './inline.ts';
 import type { Literal } from './ir.ts';
 
 /**
@@ -65,10 +66,11 @@ export interface ComponentMapEntry<Render> {
     | { readonly props?: Readonly<Record<string, unknown>>; readonly text?: string }
     | false;
   /**
-   * Whether the component flows inline (like a button) rather than taking a full row. A function decides
-   * from the node's props, e.g. a button that is `fullWidth` takes the row.
+   * Whether the component flows inline (like a button) rather than taking a full row: always, or unless a
+   * boolean prop is on (a `fullWidth` button takes the row). A function can decide from all of the node's
+   * props, but the catalog can't hold one, so the CLI and the MCP server don't see it.
    */
-  readonly inline?: boolean | ((props: Readonly<Record<string, unknown>>) => boolean);
+  readonly inline?: InlineSetting;
   /**
    * The header counterpart of a body cell (`TableTh` for `TableTd`). Adding this component to a row that
    * then has more cells than the header row also adds a header cell, in the same undo step. Removing a

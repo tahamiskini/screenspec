@@ -17,7 +17,7 @@ export {
   stackSettings,
   withBuiltins,
 } from './builtins.ts';
-export { catalogImports, componentImport } from './catalog-imports.ts';
+export { catalogImports, catalogStack, componentImport } from './catalog-imports.ts';
 export { checkShape, isSpecShape } from './check-shape.ts';
 export { acceptsValue, allowedValues } from './check-value.ts';
 export type { Command } from './commands.ts';

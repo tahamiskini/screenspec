@@ -21,7 +21,7 @@
         "name": "Button"
       },
       "category": "Inputs",
-      "inline": true,
+      "inline": { "unless": "fullWidth" },
       "preview": {
         "text": "Button"
       }

@@ -6,6 +6,7 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '../ui/card
 import { Input } from '../ui/input.tsx';
 import { Label } from '../ui/label.tsx';
 import { ShadcnFrameProvider } from './frame-provider.tsx';
+import { INLINE } from './inline.ts';
 import { moduleFor } from './module.ts';
 import { shadcnStack } from './stack.ts';
 
@@ -24,13 +25,13 @@ export const shadcnMap: ComponentMap<ElementType> = {
       render: Button,
       import: ui('Button'),
       preview: { props: { size: 'sm' }, text: 'Button' },
-      inline: true,
+      inline: INLINE.Button,
     },
     Badge: {
       render: Badge,
       import: ui('Badge'),
       preview: { text: 'Badge' },
-      inline: true,
+      inline: INLINE.Badge,
     },
     Input: {
       render: Input,

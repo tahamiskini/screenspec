@@ -56,7 +56,32 @@ function aliasOf(entry: PropsEntry): string {
   return `${entry.component}__Props`;
 }
 
-/** Loads the entry modules and resolves each entry's props type. Throws on a misconfigured entry. */
+/** One reason a props type could not be resolved, and where. */
+export interface PropsTypesProblem {
+  /** The name of the in-memory file it was found in. */
+  readonly file: string;
+  /** Zero-based. */
+  readonly line: number;
+  readonly message: string;
+}
+
+/** Thrown by {@link loadProgram} when TypeScript can't resolve one or more props types. */
+export class PropsTypesError extends Error {
+  readonly problems: readonly PropsTypesProblem[];
+
+  constructor(problems: readonly PropsTypesProblem[]) {
+    super(
+      `Props types could not be resolved:\n${problems.map(({ message }) => message).join('\n')}`,
+    );
+    this.name = 'PropsTypesError';
+    this.problems = problems;
+  }
+}
+
+/**
+ * Loads the entry modules and resolves each entry's props type. Throws on a misconfigured entry, with a
+ * {@link PropsTypesError} when it is the types that don't resolve.
+ */
 export function loadProgram(options: LoadOptions): LoadedProgram {
   const virtualPath = path.join(options.cwd, VIRTUAL_FILE);
   const files = new Map<string, string>([[virtualPath, virtualModule(options.entries)]]);
@@ -86,10 +111,13 @@ export function loadProgram(options: LoadOptions): LoadedProgram {
     .filter((file): file is ts.SourceFile => file !== undefined)
     .flatMap((file) => program.getSemanticDiagnostics(file));
   if (problems.length > 0) {
-    const text = problems
-      .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'))
-      .join('\n');
-    throw new Error(`Props types could not be resolved:\n${text}`);
+    throw new PropsTypesError(
+      problems.map(({ file, start, messageText }) => ({
+        file: file ? path.basename(file.fileName) : '',
+        line: file && start !== undefined ? file.getLineAndCharacterOfPosition(start).line : 0,
+        message: ts.flattenDiagnosticMessageText(messageText, '\n'),
+      })),
+    );
   }
 
   const checker = program.getTypeChecker();

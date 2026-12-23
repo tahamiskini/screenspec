@@ -1,9 +1,10 @@
-import type { ComponentDef } from '@screen-builder/catalog';
+import type { Catalog, ComponentDef } from '@screen-builder/catalog';
 import { describe, expect, it } from 'vitest';
-import { catalogImports, componentImport } from './catalog-imports.ts';
+import { catalogImports, catalogStack, componentImport } from './catalog-imports.ts';
 import { toTsx } from './export-tsx.ts';
 import { acmeCatalog, acmeSpec } from './testing/acme-catalog.ts';
-import { fixtureCatalog } from './testing/fixture-catalog.ts';
+import { fixtureCatalog, loginSpec } from './testing/fixture-catalog.ts';
+import type { SpecNode } from './types.ts';
 import { validate } from './validate.ts';
 
 const catalog = {
@@ -69,5 +70,44 @@ describe('componentImport with a default export', () => {
       name: 'Avatar',
       kind: 'default',
     });
+  });
+});
+
+describe('what the catalog says about layout', () => {
+  const withLayout = {
+    ...fixtureCatalog,
+    components: {
+      ...fixtureCatalog.components,
+      Button: { ...fixtureCatalog.components.Button, inline: { unless: 'fullWidth' } },
+    },
+    stack: {
+      import: { from: 'test', name: 'Stack' },
+      gap: 'gap',
+      gapUnit: 4,
+      direction: { prop: 'direction', row: 'horizontal', column: 'vertical' },
+    },
+  } as Catalog;
+  const main = (children: SpecNode[]) =>
+    toTsx(loginSpec(children), catalogImports(withLayout), catalogStack(withLayout));
+
+  it('keeps a button in a region at its own width, unless it is full width', () => {
+    expect(main([{ id: 'a', component: 'Button' }])).toContain(
+      "<Button style={{ alignSelf: 'flex-start' }} />",
+    );
+    expect(main([{ id: 'a', component: 'Button', props: { fullWidth: true } }])).not.toContain(
+      'alignSelf',
+    );
+  });
+
+  it("writes a stack as the design system's own component", () => {
+    const code = main([
+      { id: 's', component: '@stack', props: { direction: 'row', gap: 'sm' }, slots: {} },
+    ]);
+    expect(code).toContain('<Stack gap={2} direction="horizontal"');
+    expect(code).toContain("import { Stack, Title } from 'test';");
+  });
+
+  it('has no stack when the catalog says nothing', () => {
+    expect(catalogStack(fixtureCatalog)).toBeUndefined();
   });
 });

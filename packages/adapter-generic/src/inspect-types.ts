@@ -39,6 +39,15 @@ export interface ProviderCandidate {
 export interface LocatedProviderCandidate extends ProviderCandidate {
   readonly module: string;
   readonly importKind: 'named' | 'default';
+  /** Props the provider can't do without, `children` aside. Absent when there are none. */
+  readonly needs?: readonly ProviderNeed[];
+}
+
+/** A required prop of a provider. */
+export interface ProviderNeed {
+  readonly name: string;
+  /** Whether a plain value (text, number, on or off) will do. Otherwise it takes code, in a `frame.tsx`. */
+  readonly plain: boolean;
 }
 
 /** What `inspectLibrary` found in a library folder. */

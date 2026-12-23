@@ -14,11 +14,13 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { InspectedExport, LinkResponse } from '../design-systems-api.ts';
 import { ErrorBoundary } from '../errors/ErrorBoundary.tsx';
+import { frameContentHeight } from '../frame-height.ts';
 import { parseRowValue, type ThemeChoice } from './draft-file.ts';
 import type { RenderReport } from './use-wizard.ts';
 
@@ -191,25 +193,42 @@ export function PreviewFrame({
   children: ReactNode | ((page: Document) => ReactNode);
 }) {
   const [page, setPage] = useState<Document | null>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(48);
   // useCallback for identity: React detaches and re-attaches a ref whose function changes.
   const frameRef = useCallback((element: HTMLIFrameElement | null) => {
     if (!element) return;
+    frame.current = element;
     setPage(preparePage(element));
-    return () => setPage(null);
+    return () => {
+      frame.current = null;
+      setPage(null);
+    };
   }, []);
 
   // Effect: the height comes from the frame's own layout, observed with the frame's window.
   useEffect(() => {
     const Observer = page?.defaultView?.ResizeObserver;
     if (!page || !Observer) return;
-    const observer = new Observer(() => setHeight(Math.max(page.body.scrollHeight, 24)));
+    const observer = new Observer(() => {
+      if (frame.current)
+        setHeight(
+          Math.max(
+            frameContentHeight(frame.current, () => page.body.scrollHeight),
+            24,
+          ),
+        );
+    });
     observer.observe(page.body);
     return () => observer.disconnect();
   }, [page]);
 
   return (
-    <div className="overflow-hidden rounded-sm border border-ink/35 bg-white">
+    // A fixed height, so that measuring the frame moves nothing around it
+    <div
+      className="box-content overflow-hidden rounded-sm border border-ink/35 bg-white"
+      style={{ height }}
+    >
       <iframe
         ref={frameRef}
         title={title}

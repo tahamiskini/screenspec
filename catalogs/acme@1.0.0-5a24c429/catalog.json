@@ -52,6 +52,7 @@
     "Badge": {
       "category": "Data display",
       "examples": [],
+      "inline": true,
       "module": "@acme/design-system",
       "name": "Badge",
       "origin": {
@@ -91,6 +92,7 @@
     "Button": {
       "category": "Inputs",
       "examples": [],
+      "inline": true,
       "module": "@acme/design-system",
       "name": "Button",
       "origin": {

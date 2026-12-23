@@ -8,7 +8,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { Catalog, Result } from '@screen-builder/catalog';
 import type { ScreensStore } from '@screen-builder/screens-store';
 import { compareImages, WIDTHS } from '@screen-builder/screenshot';
-import { catalogImports, toMarkdown, toTsx } from '@screen-builder/spec';
+import { catalogImports, catalogStack, toMarkdown, toTsx } from '@screen-builder/spec';
 import { z } from 'zod';
 import type { BrowserTools } from './browser.ts';
 import { chooseCatalog, describeCatalogs, findCatalog } from './catalog-set.ts';
@@ -147,7 +147,7 @@ export function createServer({
         // Without its catalog the imports are unknown: say so, as the issue in the other formats does.
         return text(
           own.ok
-            ? toTsx(screen.value.spec, catalogImports(own.value))
+            ? toTsx(screen.value.spec, catalogImports(own.value), catalogStack(own.value))
             : `/* Imports are missing: ${own.error} */\n${toTsx(screen.value.spec, {})}`,
         );
       }

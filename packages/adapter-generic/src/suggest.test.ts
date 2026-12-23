@@ -9,7 +9,9 @@ import {
   failingState,
   openDecisionCounts,
   openDecisions,
+  providerNeeds,
   suggestAllowedValues,
+  suggestedProvider,
   suggestParts,
   suggestPresentation,
   suggestProviders,
@@ -177,6 +179,22 @@ describe('suggestProviders', () => {
     ]);
   });
 
+  it('calls a component named like a theme a provider, a plain `Theme` first', () => {
+    expect(
+      suggestProviders(['LinkProvider', 'MediaTheme', 'Theme', 'defineTheme'], {
+        LinkProvider: 'component',
+        MediaTheme: 'component',
+        Theme: 'component',
+        defineTheme: 'function',
+      }).map(({ name, kind }) => [name, kind]),
+    ).toEqual([
+      ['Theme', 'component'],
+      ['LinkProvider', 'component'],
+      ['MediaTheme', 'component'],
+      ['defineTheme', 'function'],
+    ]);
+  });
+
   it('finds none in a library without providers', () => {
     expect(suggestProviders(['Button', 'Card'])).toEqual([]);
   });
@@ -188,6 +206,44 @@ const component = (props: Record<string, PropDef>): ComponentDef => ({
   slots: {},
   examples: [],
   origin: { file: 'x', symbol: 'Button' },
+});
+
+describe('suggestedProvider', () => {
+  const required = (type: TypeNode): PropDef => ({ ...prop(type), required: true });
+
+  it('lists the props a provider needs, and which take a plain value', () => {
+    expect(
+      providerNeeds(
+        component({
+          children: required({ kind: 'node' }),
+          locale: required({
+            kind: 'union',
+            members: [{ kind: 'enum', values: ['en'], open: false }, { kind: 'string' }],
+          }),
+          theme: required({ kind: 'opaque', reason: 'too-large', tsType: 'DefinedTheme' }),
+          mode: prop({ kind: 'string' }),
+        }),
+      ),
+    ).toEqual([
+      { name: 'locale', plain: true },
+      { name: 'theme', plain: false },
+    ]);
+  });
+
+  it('passes over a provider that would break without a prop, and over functions', () => {
+    const at = (name: string, extra: object = {}) => ({
+      name,
+      kind: 'component' as const,
+      rank: 1,
+      reason: '',
+      module: 'kit',
+      importKind: 'named' as const,
+      ...extra,
+    });
+    const locale = at('InternationalizationProvider', { needs: [{ name: 'locale', plain: true }] });
+    expect(suggestedProvider([locale, at('LayerProvider')])?.name).toBe('LayerProvider');
+    expect(suggestedProvider([locale, at('createTheme', { kind: 'function' })])).toBeUndefined();
+  });
 });
 
 const file = (overrides: Partial<DesignSystemFile['curation']> = {}): DesignSystemFile => ({

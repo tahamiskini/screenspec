@@ -161,6 +161,9 @@
     "Button": {
       "category": "Inputs",
       "examples": [],
+      "inline": {
+        "unless": "fullWidth"
+      },
       "module": "@mui/material",
       "name": "Button",
       "origin": {
@@ -726,6 +729,7 @@
     "Chip": {
       "category": "Data display",
       "examples": [],
+      "inline": true,
       "module": "@mui/material",
       "name": "Chip",
       "origin": {
@@ -1414,5 +1418,18 @@
     "version": "9.6.0"
   },
   "irVersion": 3,
+  "stack": {
+    "direction": {
+      "column": "column",
+      "prop": "direction",
+      "row": "row"
+    },
+    "gap": "spacing",
+    "gapUnit": 8,
+    "import": {
+      "from": "@mui/material",
+      "name": "Stack"
+    }
+  },
   "types": {}
 }

@@ -188,6 +188,23 @@ describe('inspectLibrary', () => {
     });
   });
 
+  it('gives each broken component its own reason, wherever it stands among the others', () => {
+    const dir = library({
+      'package.json': JSON.stringify({ name: 'odd-ui', version: '1.0.0', types: 'index.d.ts' }),
+      'index.d.ts': `
+        export declare function Alpha(first: { a: 1 }, second: { first: 1 }): JSX.Element;
+        export declare function Beta(props: { b?: string }): JSX.Element;
+        export declare function Gamma(first: { c: 1 }, second: { third: 3 }): JSX.Element;
+        export declare function Delta(props: { d?: number }): JSX.Element;
+      `,
+    });
+    const read = Object.fromEntries(inspectLibrary(dir).exports.map((item) => [item.name, item]));
+    expect(read.Alpha?.propsReason).toContain('first: 1');
+    expect(read.Gamma?.propsReason).toContain('third: 3');
+    expect(Object.keys(read.Beta?.def?.props ?? {})).toEqual(['b']);
+    expect(Object.keys(read.Delta?.def?.props ?? {})).toEqual(['d']);
+  });
+
   it('reports a problem when React is not installed next to the library', () => {
     const dir = library(ACME_LIBRARY);
     rmSync(path.join(dir, 'node_modules'));

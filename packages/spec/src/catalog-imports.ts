@@ -1,4 +1,10 @@
-import type { Catalog, ComponentDef, ImportRef } from '@screen-builder/catalog';
+import {
+  type Catalog,
+  type ComponentDef,
+  type ImportRef,
+  type StackEmitter,
+  templateStack,
+} from '@screen-builder/catalog';
 import type { ImportTable } from './export-tsx.ts';
 
 /**
@@ -19,13 +25,22 @@ export function componentImport(catalog: Catalog, component: ComponentDef): Impo
 
 /**
  * Imports for the TSX export, built from the catalog alone, for callers without a component map (the CLI
- * and the MCP server). For npm design systems this gives the same imports as the component map.
+ * and the MCP server). It gives the same imports, and the same components at their own width, as the component
+ * map.
  */
 export function catalogImports(catalog: Catalog): ImportTable {
   return Object.fromEntries(
     Object.values(catalog.components).map((component) => [
       component.name,
-      { import: componentImport(catalog, component) },
+      {
+        import: componentImport(catalog, component),
+        ...(component.inline ? { inline: component.inline } : {}),
+      },
     ]),
   );
+}
+
+/** How the catalog says to write a `@stack`, or undefined when it doesn't. */
+export function catalogStack(catalog: Catalog): StackEmitter | undefined {
+  return catalog.stack && templateStack(catalog.stack);
 }

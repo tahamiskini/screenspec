@@ -13,6 +13,7 @@ import {
 import { createFileStore, readCatalog, readCatalogFolder } from '@screen-builder/screens-store';
 import {
   catalogImports,
+  catalogStack,
   type Spec,
   type SpecIssue,
   toJsonSchema,
@@ -29,9 +30,13 @@ const STACK_EMITTERS: Readonly<Record<string, StackEmitter>> = {
   shadcn: shadcnStack,
 };
 
-/** The emitter of a hand-written adapter, else the one a found design system's spacing describes. */
-function stackEmitterFor(name: string): StackEmitter | undefined {
-  return STACK_EMITTERS[name] ?? foundStackEmitter(REPO_ROOT, name);
+/**
+ * The emitter of a hand-written adapter, else the one the catalog describes, else, for a catalog written
+ * before catalogs had it, the one in the design system's folder.
+ */
+function stackEmitterFor(catalog: Catalog): StackEmitter | undefined {
+  const { name } = catalog.designSystem;
+  return STACK_EMITTERS[name] ?? catalogStack(catalog) ?? foundStackEmitter(REPO_ROOT, name);
 }
 
 /** The formats `export` writes. */
@@ -114,7 +119,7 @@ export async function exportScreen(
     case 'markdown':
       return ok(toMarkdown(spec, issues));
     case 'tsx':
-      return ok(toTsx(spec, catalogImports(catalog), stackEmitterFor(spec.designSystem.name)));
+      return ok(toTsx(spec, catalogImports(catalog), stackEmitterFor(catalog)));
     case 'json':
       return ok(`${JSON.stringify(spec, null, 2)}\n`);
   }

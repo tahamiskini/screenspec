@@ -62,7 +62,7 @@ const componentEntry = z.strictObject({
   name: identifier,
   import: importSpec,
   category: z.string().optional(),
-  inline: z.boolean().optional(),
+  inline: z.union([z.boolean(), z.strictObject({ unless: z.string().min(1) })]).optional(),
   preview: z
     .union([
       z.literal(false),

@@ -8,6 +8,7 @@ import type {
 import { extractComponent, loadProgram, type PropsEntry } from '@screen-builder/extract-ts';
 import { toImportRef } from './import-ref.ts';
 import { catalogSource, libraryPackage, libraryVersion, readDesignSystem } from './library.ts';
+import { stackTemplate } from './stack.ts';
 import { toCuration } from './to-curation.ts';
 
 /** Options for {@link createGenericSource}. */
@@ -78,6 +79,7 @@ export function createGenericSource(
             module: ref.from,
             ...(ref.kind === 'default' ? { importKind: 'default' as const } : {}),
             ...(entry.category ? { category: entry.category } : {}),
+            ...(entry.inline ? { inline: entry.inline } : {}),
           },
         ];
       });
@@ -85,6 +87,11 @@ export function createGenericSource(
 
     get curation() {
       return toCuration(load());
+    },
+
+    get stack() {
+      const file = load();
+      return stackTemplate(file.spacing, libraryPackage(dir, file));
     },
   };
 }

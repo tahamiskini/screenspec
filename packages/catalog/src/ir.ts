@@ -1,7 +1,10 @@
+import type { ImportRef } from './component-map.ts';
+
 /**
  * Version of the catalog IR format. Bumped on any change to these types that readers must know about.
  * 2: `ComponentDef.module`, an optional per-component import module.
  * 3: `ComponentDef.importKind`, so a component can be a default import.
+ * `Catalog.stack` and `ComponentDef.inline` came without a bump: a reader without them still writes valid code.
  */
 export const IR_VERSION = 3;
 
@@ -23,8 +26,28 @@ export interface Catalog {
   readonly irVersion: typeof IR_VERSION;
   readonly designSystem: DesignSystemId;
   readonly components: Readonly<Record<string, ComponentDef>>;
+  /**
+   * How the TSX export writes the built-in `@stack` as this design system's own component. Absent means as a
+   * `div` with an inline style, or in a way only the design system's adapter knows.
+   */
+  readonly stack?: StackTemplate;
   /** Named types used by several props (e.g. a size scale), referenced with `{ kind: 'ref' }`. */
   readonly types: Readonly<Record<string, TypeNode>>;
+}
+
+/**
+ * When a component keeps its own width, like a button: always, or unless the named boolean prop is on
+ * (`fullWidth`).
+ */
+export type InlineRule = true | { readonly unless: string };
+
+/** A spacing component as data: its import, its gap prop and, when it has one, its direction prop. */
+export interface StackTemplate {
+  readonly import: ImportRef;
+  readonly gap: string;
+  /** Pixels in one unit of the gap prop. Absent means the prop takes pixels. */
+  readonly gapUnit?: number;
+  readonly direction?: { readonly prop: string; readonly row: string; readonly column: string };
 }
 
 /** One component, or one part of a compound component (e.g. "TableThead"). */
@@ -40,6 +63,8 @@ export interface ComponentDef {
   readonly module?: string;
   /** `'default'` when the component is the module's default export. Absent means a named import. */
   readonly importKind?: 'default';
+  /** When it keeps its own width rather than taking the row. Absent means it takes the row. */
+  readonly inline?: InlineRule;
   /** Plain data settings. Anything renderable is a slot instead. */
   readonly props: Readonly<Record<string, PropDef>>;
   /** Places that hold text or other components, e.g. "children", "leftSection". */

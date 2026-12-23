@@ -44,6 +44,26 @@ describe('adding and editing', () => {
   });
 });
 
+describe('the hint in an empty component', () => {
+  it('is drawn in an empty Card, not in a component that already shows something', async () => {
+    const spec = {
+      ...emptySpec('Hints'),
+      regions: {
+        main: [
+          { id: 'n1', component: 'Card' },
+          { id: 'n2', component: 'Button', slots: { leftSection: ['+'] } },
+          { id: 'n3', component: 'Card', props: { withBorder: true } },
+        ],
+      },
+    };
+    const { user } = renderBuilder({ files: { hints: JSON.stringify(spec) } });
+    await user.click(screen.getByRole('combobox', { name: 'Open a saved screen' }));
+    await user.click(await screen.findByRole('option', { name: /^hints/ }));
+    await waitFor(() => expect(canvas().getAllByText(/^Empty Card/)).toHaveLength(2));
+    expect(canvas().queryByText(/^Empty Button/)).toBeNull();
+  });
+});
+
 describe('generated controls', () => {
   it('shows a control per editable prop and lists callbacks as set in code', async () => {
     const builder = renderBuilder();

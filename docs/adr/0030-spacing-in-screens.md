@@ -82,7 +82,7 @@ The gap scale is fixed and neutral: `xs` 4px, `sm` 8px, `md` 16px, `lg` 24px, `x
 - The MCP server may not depend on an adapter (DESIGN.md §4), so `get_screen` with `tsx` writes stacks as a
   `div` with an inline flex style. The CLI, the builder's export and the golden files use each design system's
   own emitter. Without adapter data the CLI and MCP also omit `alignSelf` on inline components placed directly
-  in a region.
+  in a region. _Changed by the amendment of 2026-12-23._
 
 ## Amendment (2026-12-13): `justify` and `grow`
 
@@ -91,6 +91,24 @@ A full dashboard showed that rows need two more props: `justify` places children
 space (stat cards, name and email side by side). Both are additive and keep `specVersion` 1. Mantine writes
 them as its own props (`justify`, and `grow` on `Group`); shadcn/ui as `justify-*` classes and `*:flex-1
 *:min-w-0` on the stack; the inline-style fallback wraps each child in a `div` with `flex: 1`.
+
+## Amendment (2026-12-23): the catalog says how to export
+
+Adding a real library from outside (Astryx) showed that the last point of "As built" was the wrong trade-off.
+The code an agent got over MCP stretched every button placed directly in a region to the full width, so a page
+built from it failed the visual check (ADR 35) in every design system, while the builder's own export was right.
+
+The two facts the exports need are plain data, so extraction now writes them into the catalog, which the CLI
+and the MCP server already read:
+
+- `ComponentDef.inline`: `true`, or `{ "unless": "fullWidth" }` for a component that takes the row when that
+  boolean prop is on. The canvas, the builder's export, the CLI and the MCP server share one function (`isInline`).
+- `Catalog.stack`: the spacing component from `design-system.json` (its import, gap prop, pixels per unit and
+  direction prop).
+
+Both are optional and there is no `irVersion` bump: a catalog without them still gives valid code, as before.
+Mantine and shadcn/ui write a stack in ways this data can't express, so over MCP theirs stays a `div` with the
+same spacing. A function in a component map (`entries` of a `frame.tsx`) isn't in the catalog either.
 
 ## Resolved questions
 

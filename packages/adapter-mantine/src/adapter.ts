@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { ComponentDef, DesignSystemId } from '@screen-builder/catalog';
 import { extractComponent, loadProgram, type PropsEntry } from '@screen-builder/extract-ts';
+import { INLINE } from './inline.ts';
 
 const MODULE = '@mantine/core';
 const PACKAGE_ROOT = path.join(import.meta.dirname, '..');
@@ -55,5 +56,9 @@ export function extract(components: readonly string[]): ComponentDef[] {
   const byName = new Map(
     entries.map((entry) => [entry.component, extractComponent(loaded, entry)]),
   );
-  return components.flatMap((name) => byName.get(name) ?? []);
+  return components.flatMap((name) => {
+    const def = byName.get(name);
+    const inline = INLINE[name];
+    return def ? [{ ...def, ...(inline ? { inline } : {}) }] : [];
+  });
 }

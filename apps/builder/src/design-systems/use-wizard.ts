@@ -1,6 +1,7 @@
 import {
   type DesignSystemDraft,
   openDecisionCounts,
+  suggestedProvider,
 } from '@screen-builder/adapter-generic/suggest';
 import { useReducer } from 'react';
 import type { LibraryInspection, LinkResponse, NpmInstallResponse } from '../design-systems-api.ts';
@@ -187,7 +188,7 @@ export function wizardReducer(state: WizardState, action: WizardAction): WizardS
       return { ...state, npmVersion: action.version };
     case 'found': {
       const { inspection } = action.found;
-      const provider = inspection.providers.find((candidate) => candidate.kind === 'component');
+      const provider = suggestedProvider(inspection.providers);
       return {
         ...state,
         found: action.found,

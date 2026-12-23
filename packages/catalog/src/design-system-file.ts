@@ -1,6 +1,6 @@
 import type { StarterContent } from './component-map.ts';
 import type { ComponentOverride } from './curation.ts';
-import type { Literal } from './ir.ts';
+import type { InlineRule, Literal } from './ir.ts';
 
 /**
  * The contents of `design-systems/<name>/design-system.json`: everything a person decides when adding a
@@ -71,8 +71,8 @@ export interface ComponentEntry {
   readonly import: ImportSpec;
   /** Group shown in the builder. */
   readonly category?: string;
-  /** Whether the component flows inline (a button) rather than taking a full row. */
-  readonly inline?: boolean;
+  /** Whether the component flows inline (a button) rather than taking a full row, or unless which boolean prop is on. */
+  readonly inline?: boolean | InlineRule;
   /**
    * Sample props and text for the component list. `false` for a component that only makes sense inside
    * another one. These only decide how the list looks; which props are editable is the curation's job.
