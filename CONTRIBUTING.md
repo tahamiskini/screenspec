@@ -7,6 +7,9 @@ pnpm check        # lint + typecheck + test
 pnpm format       # apply Biome fixes
 ```
 
+GitHub runs the same checks and the end-to-end test on every pull request and every push to `master`
+([checks.yml](.github/workflows/checks.yml)).
+
 ## End-to-end test
 
 ```bash

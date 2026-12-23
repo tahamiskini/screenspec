@@ -1,5 +1,7 @@
 # Screen Builder
 
+[![Checks](https://github.com/tahamiskini/screenspec/actions/workflows/checks.yml/badge.svg?branch=master)](https://github.com/tahamiskini/screenspec/actions/workflows/checks.yml)
+
 **Your design system is documented, but turning it into a screen still takes an engineer and a manual handoff. Screen
 Builder lets product and design specify screens with your real components, and gives AI coding agents the exact spec to
 build from.**
