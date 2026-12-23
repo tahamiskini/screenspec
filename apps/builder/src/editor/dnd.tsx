@@ -49,6 +49,15 @@ const SCROLL_ZONE = 64;
 /** The most the well scrolls in one animation frame. */
 const SCROLL_STEP = 18;
 
+/**
+ * dnd-kit scrolls the dragged item's scroll parents near their edges. In the page that is the component
+ * list, which a drag only ever leaves, so only scrollers inside the canvas frame may scroll. Defined here
+ * because dnd-kit restarts its scrolling when the function changes.
+ */
+const AUTO_SCROLL = {
+  canScroll: (element: Element) => element.ownerDocument !== document,
+};
+
 /** What is being dragged and where a drop would land right now. */
 interface Hover {
   readonly dragged: Dragged;
@@ -196,6 +205,7 @@ export function DragAndDrop({ children }: { children: ReactNode }) {
   return (
     <DndContext
       sensors={sensors}
+      autoScroll={AUTO_SCROLL}
       onDragStart={follow}
       onDragMove={follow}
       onDragEnd={drop}
@@ -316,7 +326,8 @@ function pointerOf(event: DragEvent, frame: FrameHandle | null): Point | undefin
   let point: Point | undefined;
   if (start && 'clientX' in start && 'clientY' in start) {
     const { clientX, clientY } = start as MouseEvent;
-    point = { x: clientX + (event.delta?.x ?? 0), y: clientY + (event.delta?.y ?? 0) };
+    const moved = pointerMovement(event);
+    point = { x: clientX + moved.x, y: clientY + moved.y };
   } else {
     const box = event.active.rect.current.translated;
     point = box ? { x: box.left + 8, y: box.top + 8 } : undefined;
@@ -324,6 +335,17 @@ function pointerOf(event: DragEvent, frame: FrameHandle | null): Point | undefin
   return point && frame && startedInFrame(start, frame)
     ? pointToPage(point, measureFrame(frame))
     : point;
+}
+
+/**
+ * How far the pointer moved since the press. dnd-kit's `delta` also counts how far the source's scroll
+ * parents scrolled, which the pointer did not do. The dragged box moves by the pointer's part alone; it is
+ * not measured yet at the very start, when nothing has scrolled either.
+ */
+function pointerMovement({ active, delta }: DragEvent): Point {
+  const { initial, translated } = active.rect.current;
+  if (!initial || !translated) return { x: delta?.x ?? 0, y: delta?.y ?? 0 };
+  return { x: translated.left - initial.left, y: translated.top - initial.top };
 }
 
 /** Whether a drag began inside the canvas frame, so its measurements are in the frame's pixels. */

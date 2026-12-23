@@ -241,3 +241,52 @@ test('drags a Stack into a card part and a component into the Stack', async ({ p
   await expect(stack.getByRole('button', { name: 'Sign in' })).toBeHidden();
   await expect(footer.getByRole('button', { name: 'Sign in' })).toBeVisible();
 });
+
+test.describe('a drag from the component list on a long screen', () => {
+  test.use({ viewport: { width: 1536, height: 768 } });
+
+  /** Opens the screen and picks the Button up. Its checkbox is near the bottom of the window. */
+  async function pickUpButton(page: Page) {
+    await page.goto('/');
+    await page.getByRole('combobox', { name: 'Open a saved screen' }).click();
+    await page.getByRole('option', { name: /team-members/ }).click();
+    const box = await boxOf(canvas(page).getByRole('checkbox', { name: 'Send a welcome email' }));
+    const row = listItem(page, 'Button');
+    const from = await centerOf(row);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 10, from.y + 10, { steps: 5 });
+    return { row, underCheckbox: { x: box.x + box.width / 2, y: box.y + box.height + 4 } };
+  }
+
+  /** Scrolls the list around a row by `by` pixels and returns how far it is scrolled then. */
+  const scrollList = (row: Locator, by = 0) =>
+    row.evaluate((element, distance) => {
+      let list = element.parentElement;
+      while (list && getComputedStyle(list).overflowY !== 'auto') list = list.parentElement;
+      if (!list) throw new Error('The row is not in a scrolling list.');
+      list.scrollTop += distance;
+      return list.scrollTop;
+    }, by);
+
+  test('lands under a pointer that rests near the bottom of the window', async ({ page }) => {
+    const { row, underCheckbox } = await pickUpButton(page);
+    const scrolled = await scrollList(row);
+    await page.mouse.move(underCheckbox.x, underCheckbox.y, { steps: 20 });
+    // Long enough for dnd-kit to scroll the list, if it were allowed to.
+    await page.waitForTimeout(400);
+    expect(await scrollList(row)).toBe(scrolled);
+    await page.mouse.up();
+    await expect(page.getByRole('status')).toContainText('Added Button into');
+    await expect(canvas(page).getByRole('button', { name: BUTTON })).toBeVisible();
+  });
+
+  test('lands under the pointer when the list scrolled during the drag', async ({ page }) => {
+    const { row, underCheckbox } = await pickUpButton(page);
+    expect(await scrollList(row, 200)).toBeGreaterThanOrEqual(200);
+    await page.mouse.move(underCheckbox.x, underCheckbox.y, { steps: 20 });
+    await page.mouse.up();
+    await expect(page.getByRole('status')).toContainText('Added Button into');
+    await expect(canvas(page).getByRole('button', { name: BUTTON })).toBeVisible();
+  });
+});

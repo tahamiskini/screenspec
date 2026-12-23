@@ -29,7 +29,8 @@ table parts that can't have a wrapper element. Keyboard and screen reader users 
 - **Since ADR 28 the canvas is in an iframe.** Boxes measured in the frame and the start point of drags that
   begin there are converted to page coordinates (offset by the frame's position, divided by its scale)
   before `dropTarget` sees them. The well's autoscroll is our own, since the well is not a scroll parent of
-  anything dnd-kit drags.
+  anything dnd-kit drags. dnd-kit's auto-scroll is limited to scrollers inside the frame: in the page it
+  would only scroll the component list, which a drag leaves.
 
 ## Alternatives considered
 
