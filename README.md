@@ -1,23 +1,23 @@
-# Screen Builder
+# Screenspec
 
 [![Checks](https://github.com/tahamiskini/screenspec/actions/workflows/checks.yml/badge.svg?branch=master)](https://github.com/tahamiskini/screenspec/actions/workflows/checks.yml)
 
-**Your design system is documented, but turning it into a screen still takes an engineer and a manual handoff. Screen
-Builder lets product and design specify screens with your real components, and gives AI coding agents the exact spec to
+**Your design system is documented, but turning it into a screen still takes an engineer and a manual handoff. Screenspec
+lets product and design specify screens with your real components, and gives AI coding agents the exact spec to
 build from.**
 
-**Bring the design system you already have.** Point Screen Builder at a folder, an npm package or a git repository, public
+**Bring the design system you already have.** Point Screenspec at a folder, an npm package or a git repository, public
 or private. Mantine, MUI and shadcn/ui are ready to use.
 
 ![A button is added to the "Team members" screen in the builder, a coding agent reads the spec and writes the page, and the comparison shows that the page matches the design](docs/demo.gif)
 
 https://github.com/user-attachments/assets/10217714-82ff-4757-8396-87b80ee6d52a
 
-_Recorded from a real agent run, shown at 1.5x speed. The agent starts from the code Screen Builder generates._
+_Recorded from a real agent run, shown at 1.5x speed. The agent starts from the code Screenspec generates._
 
 Giving an AI agent access to your design system solves half of this. It learns which components exist, but not which
 screen your team wants. A prompt or a screenshot leaves decisions open: which component, which variant, how much space.
-The agent fills those gaps itself, and not always the same way twice. Screen Builder settles them before any code is
+The agent fills those gaps itself, and not always the same way twice. Screenspec settles them before any code is
 written:
 
 1. **Product or design specifies the screen** with the components your app already uses.
@@ -46,7 +46,7 @@ coding agents build it.
 
 ## Bring your own design system
 
-Screen Builder isn't tied to the libraries it ships with. It works with the way your team already shares its own:
+Screenspec isn't tied to the libraries it ships with. It works with the way your team already shares its own:
 
 | Your library is in                      | How it's read                                                                          | To upgrade               |
 | --------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------ |
@@ -90,7 +90,7 @@ The code always built. Without the spec, it often wasn't the screen that was des
 matched the design in 6 of 6 runs, against 2 of 6 with a screenshot
 ([report](harness-results/2026-12-22-mui/report.md)).
 
-**How to read this:** Screen Builder can hand the agent starting code, and in the main test the agents kept it
+**How to read this:** Screenspec can hand the agent starting code, and in the main test the agents kept it
 almost unchanged. So the numbers show that a design reaches the code intact. They don't show that an agent could
 rebuild it from a description. The screenshot agents could read the library's code, but had no written docs or MCP server
 for it, and we tested one model. A stronger setup may guess better.
@@ -104,8 +104,8 @@ These tools solve neighbouring problems, and you can use them together.
 | [Figma's MCP server](https://developers.figma.com/docs/figma-mcp-server/) | A free-form design. Code Connect can link its components to your code | The design is made of your components from the start, and checked against them |
 | [Storybook's MCP server](https://storybook.js.org/docs/ai/mcp/overview)   | Your components' docs, props and examples                             | It also has the screens: which components to use, where, and how               |
 
-The price is freedom: you can't draw something your library doesn't have. Explore new ideas in Figma. Use Screen
-Builder for screens made of components that already exist.
+The price is freedom: you can't draw something your library doesn't have. Explore new ideas in Figma. Use Screenspec
+for screens made of components that already exist.
 
 ## System design
 
@@ -233,7 +233,7 @@ signup: 1 issue
   agent talks to a model.
 - **Agents can only read by default.** The write tools aren't even listed until you start the server with
   `--allow-writes`.
-- **Credentials stay yours.** Private libraries are fetched with your own npm and git sign-in. Screen Builder never
+- **Credentials stay yours.** Private libraries are fetched with your own npm and git sign-in. Screenspec never
   asks for them or stores them.
 - **Install scripts are blocked** when a library is added. The library's own code does run in the builder, as it does
   in your app, so add only libraries you trust.
@@ -244,7 +244,7 @@ signup: 1 issue
 - **To start:** one `design-system.json` per library, written by the wizard. MUI's is 186 lines for 9 components,
   plus a 30-line wrapper because of how MUI injects its CSS.
 - **To keep:** re-run the extraction when you upgrade the library, and review the diff.
-- **To leave:** the exported code imports your library and nothing from Screen Builder. Your app never depends on it.
+- **To leave:** the exported code imports your library and nothing from Screenspec. Your app never depends on it.
 
 ### Decisions and trade-offs
 

@@ -52,7 +52,7 @@ export const SCENES: readonly Scene[] = [
     caption: 'Your real components, checked as you design.',
     note: 'Error planted for the demo',
     voice:
-      'In Screen Builder, you design with your own components. Every choice is checked. If a value does not exist in your design system, you see it, and you fix it before anyone builds it.',
+      'In Screenspec, you design with your own components. Every choice is checked. If a value does not exist in your design system, you see it, and you fix it before anyone builds it.',
   },
   {
     id: '4-agent',
@@ -78,6 +78,6 @@ export const SCENES: readonly Scene[] = [
   {
     id: '7-end',
     caption: 'Open source. Runs locally.',
-    voice: 'Screen Builder. Open source, and it runs on your own computer.',
+    voice: 'Screenspec. Open source, and it runs on your own computer.',
   },
 ];

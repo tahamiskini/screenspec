@@ -1,6 +1,6 @@
 # Getting started
 
-Run Screen Builder on your computer, design a screen, and have your coding agent build it. For what it is and how
+Run Screenspec on your computer, design a screen, and have your coding agent build it. For what it is and how
 it works, see the [README](../README.md).
 
 You need Node 24, pnpm 11 and a coding agent that supports [MCP](https://modelcontextprotocol.io). The examples use
@@ -34,7 +34,7 @@ The agent can only read screens. To let it do more, see the options below.
 
 ## 3. Ask for the screen
 
-> Implement the team-members screen from Screen Builder.
+> Implement the team-members screen from Screenspec.
 
 Your app needs the design system the screen uses. For `team-members`, that's Mantine.
 

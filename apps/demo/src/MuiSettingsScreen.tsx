@@ -1,7 +1,7 @@
 import { Alert, Button, Chip, Stack, Typography } from '@mui/material';
 
 /**
- * The "MUI settings" screen from Screen Builder (mui 9.6.0).
+ * The "MUI settings" screen from Screenspec (mui 9.6.0).
  * Layout single-column: header, main. Events, data and routing are left to connect.
  */
 export function MUISettingsScreen() {

@@ -1,7 +1,7 @@
 /**
  * The npm source (ADR 34 decisions 8 and 11, ADR 36). Node only. Everything runs `pnpm` as a child process
  * with the user's own `.npmrc` and environment, so private registries and scoped registries work as they do in
- * the team's apps; Screen Builder never reads, passes, stores or returns a registry credential, and every
+ * the team's apps; Screenspec never reads, passes, stores or returns a registry credential, and every
  * line it hands back has been through {@link scrubOutputLines}.
  *
  * What lives here: listing the versions of a package, filtered by pnpm's minimum release age; installing one
@@ -658,7 +658,7 @@ async function resolveExtraPins(
  * `ignoredBuilds`); and with the user's own `.npmrc`.
  *
  * pnpm changes the root `pnpm-lock.yaml`, and writes `allowBuilds` placeholders into `pnpm-workspace.yaml`.
- * The placeholders are removed again, so the team's policy file is never changed by Screen Builder; the
+ * The placeholders are removed again, so the team's policy file is never changed by Screenspec; the
  * lockfile and the folder are kept as pnpm left them until {@link acceptNpmInstall} (saved) or
  * {@link cancelNpmInstall}. A failed install restores everything itself.
  */

@@ -735,7 +735,7 @@ describe('the wizard with an npm package', () => {
     expect(calls[2]?.body).toEqual({ name: 'acme', path: INSTALLED.folder });
 
     // Blocked install scripts and peers are shown, with what to do
-    const notice = screen.getByText(/Screen Builder doesn't run install scripts/).parentElement;
+    const notice = screen.getByText(/Screenspec doesn't run install scripts/).parentElement;
     expect(notice?.textContent).toContain('approve it in pnpm-workspace.yaml');
     expect(notice?.textContent).toContain('core-js');
     expect(screen.getByText(/react-dom \^19.0.0 \(not installed\)/)).toBeTruthy();

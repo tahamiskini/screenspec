@@ -1,6 +1,6 @@
 /**
  * Git operations for the `git` source (ADR 36 decision 4). Node only. Everything runs `git` as a child
- * process with the user's own credential helper or SSH agent; Screen Builder never reads, passes or stores a
+ * process with the user's own credential helper or SSH agent; Screenspec never reads, passes or stores a
  * credential, and git is set up to fail rather than ask for one.
  */
 import { execFile } from 'node:child_process';
@@ -41,7 +41,7 @@ export interface GitOptions {
 
 const DEFAULT_TIMEOUT_MS = 120_000;
 
-/** The environment git runs in: no prompts, English messages, only the transports Screen Builder supports. */
+/** The environment git runs in: no prompts, English messages, only the transports Screenspec supports. */
 function gitEnv(extra: Readonly<Record<string, string>> | undefined): NodeJS.ProcessEnv {
   return {
     ...process.env,

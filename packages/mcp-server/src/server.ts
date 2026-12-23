@@ -98,8 +98,8 @@ export function createServer({
     { name: 'screen-builder', version },
     {
       instructions: several
-        ? `Screens designed in Screen Builder with components of several design systems: ${ds}. Each screen names its design system (list_screens, get_screen); pass it as designSystem to list_components and get_component. ${STACKS} ${FLOW}${writeFlow}${previewFlow}${browserFlow}`
-        : `Screens designed in Screen Builder with ${ds} components, ready to implement. ${STACKS} ${FLOW}${writeFlow}${previewFlow}${browserFlow}`,
+        ? `Screens designed in Screenspec with components of several design systems: ${ds}. Each screen names its design system (list_screens, get_screen); pass it as designSystem to list_components and get_component. ${STACKS} ${FLOW}${writeFlow}${previewFlow}${browserFlow}`
+        : `Screens designed in Screenspec with ${ds} components, ready to implement. ${STACKS} ${FLOW}${writeFlow}${previewFlow}${browserFlow}`,
     },
   );
   const readOnly = { readOnlyHint: true, openWorldHint: false } as const;
@@ -114,7 +114,7 @@ export function createServer({
     'list_screens',
     {
       title: 'List saved screens',
-      description: `Lists the screens designed in Screen Builder: file name, title, layout, design system and issue count (checked against the screen's own catalog)${allowWrites ? ' and version' : ''}. Start here. ${FLOW}`,
+      description: `Lists the screens designed in Screenspec: file name, title, layout, design system and issue count (checked against the screen's own catalog)${allowWrites ? ' and version' : ''}. Start here. ${FLOW}`,
       annotations: readOnly,
     },
     async () => json(await listScreens(store)),

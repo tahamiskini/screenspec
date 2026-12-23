@@ -1,6 +1,6 @@
 # Adding a design system
 
-Add your team's React component library to Screen Builder, so designers build screens from the components
+Add your team's React component library to Screenspec, so designers build screens from the components
 your developers ship. The builder has a wizard for it. You need no adapter code for most libraries.
 
 - [Before you start](#before-you-start)
@@ -24,7 +24,7 @@ To try it first, follow the steps with the example library in this repository: t
 - The library is made of **React components with TypeScript types**.
 - It is **built**: `dist/` with `.d.ts` files, and an `exports` map in `package.json`. A folder of TypeScript
   source can work too, when Vite can compile it as it is.
-- You run Screen Builder from your own clone (`pnpm install`, then `pnpm dev`). Add only libraries you trust:
+- You run Screenspec from your own clone (`pnpm install`, then `pnpm dev`). Add only libraries you trust:
   the builder runs their code, and the canvas is not a sandbox.
 
 | Your library is in            | Choose             | What happens                                                                                       |
@@ -33,7 +33,7 @@ To try it first, follow the steps with the example library in this repository: t
 | A git repository, private too | **Git repository** | One tag is cloned with your own git sign-in ([details](#more-about-git-sources))                   |
 | npm or a private registry     | **npm package**    | One exact version is installed by pnpm, which reads your own `.npmrc`. Install scripts are not run |
 
-Screen Builder never asks for, reads or stores a token.
+Screenspec never asks for, reads or stores a token.
 
 ## The wizard, step by step
 
@@ -327,7 +327,7 @@ Then sign in:
 npm login --registry https://npm.your-company.example/
 ```
 
-`npm login` stores the token in `~/.npmrc`. Screen Builder never asks for it, reads it or stores it. It is
+`npm login` stores the token in `~/.npmrc`. Screenspec never asks for it, reads it or stores it. It is
 not in `design-system.json`, the catalog or `pnpm-lock.yaml`. The lockfile holds only the package's
 checksum.
 
@@ -339,7 +339,7 @@ checksum.
 | "Too new to install"                | The version is younger than pnpm's minimum release age, one day by default. This also holds for your own releases |
 
 Your team decides about fresh releases: pnpm has settings for that (`minimumReleaseAge` and
-`minimumReleaseAgeExclude` in `pnpm-workspace.yaml`). Screen Builder never changes them. Its version list
+`minimumReleaseAgeExclude` in `pnpm-workspace.yaml`). Screenspec never changes them. Its version list
 does not read the exclude list yet, so an excluded package's new release is still shown as too new.
 
 If you lose access, what you added keeps working. But pnpm sometimes checks the whole lockfile against the
@@ -349,14 +349,14 @@ while the registry is down or your VPN is off: saving another design system can 
 ## More about git sources
 
 A design system can come from a tag of a git repository, a private one included (ADR 36 decision 4). Git
-signs in with your own credential helper or SSH agent. Screen Builder never asks for, reads or stores a
+signs in with your own credential helper or SSH agent. Screenspec never asks for, reads or stores a
 token, and refuses a URL with a user name or token in it. The tag is cloned (shallow) into
 `.screen-builder/sources/<name>/`, which git ignores, and from there it works like a folder source. The
-library must ship built output (`dist/` with `.d.ts` files and an `exports` map): Screen Builder doesn't run
+library must ship built output (`dist/` with `.d.ts` files and an `exports` map): Screenspec doesn't run
 its build scripts. Only its runtime dependencies are installed (`pnpm install --prod --ignore-scripts`
 inside the clone).
 
-After a fresh checkout of Screen Builder the clone is missing. Run `pnpm cli fetch` (or `--ds <name>`): it
+After a fresh checkout of Screenspec the clone is missing. Run `pnpm cli fetch` (or `--ds <name>`): it
 clones every git source at the commit `design-system.json` records, and refuses a tag that moved.
 
 ### Checking it against a real private GitHub repository (by hand, once)
@@ -371,7 +371,7 @@ anything that surprised you in the milestone's gaps notes.
 2. Make `v1.1.0`: add a `'brand'` tone to the `tone` union in `dist/badge.d.ts` and a `.acme-badge-brand`
    rule to `dist/styles.css`, bump `version` in `package.json`, push and tag `v1.1.0`.
 3. Create a **fine-grained personal access token** limited to that one repository, with only
-   **Contents: Read-only**. Don't put it anywhere in Screen Builder.
+   **Contents: Read-only**. Don't put it anywhere in Screenspec.
 4. Sign in through git's credential helper, not the URL. For example `gh auth login` (choose HTTPS and
    paste the token), or enter the token once in Git Credential Manager when git asks. Check with
    `git ls-remote https://github.com/your-user/acme-design-system-test.git`.

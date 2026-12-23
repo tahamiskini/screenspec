@@ -44,7 +44,7 @@ small labels (category headings, ids, region names), self-hosted. Corners about 
 STORY: The user sees what they can add, where it goes, what is selected and what is wrong, and acts on each in
 seconds; yellow always points at the one thing to look at.
 
-FIRST VIEWPORT: 56px paper top bar with a bottom ink hairline: green square logo + "Screen Builder", a
+FIRST VIEWPORT: 56px paper top bar with a bottom ink hairline: green square logo + "Screenspec", a
 divider, "screens / name" on one line with an amber unsaved dot; right side: Open search field, layout
 segmented control, undo/redo icon buttons, Export, Live view (outlined ink), yellow Save with a hard shadow.
 Left 280-300px paper panel: "Components" heading with "mantine 9.9.0 · N", a search field, then a list

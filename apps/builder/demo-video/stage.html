@@ -41,7 +41,7 @@ iframe { border: 0; background: #fff; transform-origin: 0 0; display: block; }
 </style>
 <body>
 <section class="scene" id="s1">
-  <div class="window" id="s1a" style="left:40px;top:90px;width:900px;height:780px"><div class="bar">The design <small class="end">Screen Builder</small></div><img alt="The design" src="shots/canvas.png" width="896" /></div>
+  <div class="window" id="s1a" style="left:40px;top:90px;width:900px;height:780px"><div class="bar">The design <small class="end">Screenspec</small></div><img alt="The design" src="shots/canvas.png" width="896" /></div>
   <div class="window" id="s1b" style="left:980px;top:90px;width:900px;height:780px"><div class="bar">The finished page <small class="end">built by the agent</small></div><img alt="The finished page" src="shots/page.png" width="896" /></div>
 </section>
 <section class="scene" id="s2">
@@ -63,7 +63,7 @@ iframe { border: 0; background: #fff; transform-origin: 0 0; display: block; }
 <style>.side{position:absolute;bottom:20px;padding:8px 20px;background:var(--ink);color:#fff;font-size:32px;border-radius:4px}#l1{left:20px}#l2{right:20px;background:var(--green)}</style>
 <section class="scene" id="s7"><div class="end-card">
   <div class="mark" id="m"><svg aria-hidden="true" width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg></div>
-  <h1>Screen Builder</h1><h2>Exact screen specs, from your real components, for AI coding agents</h2><div class="url">github.com/tahamiskini/screenspec</div></div></section>
+  <h1>Screenspec</h1><h2>Exact screen specs, from your real components, for AI coding agents</h2><div class="url">github.com/tahamiskini/screenspec</div></div></section>
 <script type="module">
 const $ = (id) => document.getElementById(id);
 const clamp = (v) => Math.max(0, Math.min(1, v));
@@ -109,7 +109,7 @@ const scenes = {
     const wrote = real >= run.writeAt;
     const got = real >= run.specAt;
     $('s4b').style.opacity = got ? 1 : 0;
-    $('codebar').innerHTML = wrote ? 'src/Screen.tsx <small class="end">written by the agent</small>' : 'team-members <small class="end">from Screen Builder, over MCP</small>';
+    $('codebar').innerHTML = wrote ? 'src/Screen.tsx <small class="end">written by the agent</small>' : 'team-members <small class="end">from Screenspec, over MCP</small>';
     const text = wrote ? run.written : run.spec;
     if ($('code').dataset.which !== String(wrote)) { $('code').innerHTML = paint(text); $('code').dataset.which = String(wrote); }
     const since = wrote ? real - run.writeAt : real - run.specAt;

@@ -6,6 +6,9 @@ Revision 2 (2026-12-10) aligned v1 with the project brief: the builder, Storyboo
 MCP are in v1; shadcn/ui and the accuracy harness move to v2. Revised records say so under their status line
 and describe what revision 1 decided under "Alternatives considered".
 
+The project was called Screen Builder until 2026-12-23, when it became Screenspec. Records from before keep the old
+name, and so do the package names (`@screen-builder/...`), the CLI and the MCP server (`screen-builder`).
+
 | #   | Decision                                                                                                                  |         |
 | --- | ------------------------------------------------------------------------------------------------------------------------- | ------- |
 | 1   | [Rewrite the v0 spike](0001-rewrite-the-v0-spike.md)                                                                      |         |

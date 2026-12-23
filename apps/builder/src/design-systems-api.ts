@@ -223,7 +223,7 @@ export interface NpmInstallResponse extends LinkResponse {
   readonly npm: { readonly package: string; readonly version: string };
   /** What pnpm printed, with anything that could hold credentials removed. */
   readonly install: InstallOutput;
-  /** Packages that asked to run an install script. Screen Builder doesn't run them; approve one in `pnpm-workspace.yaml`. */
+  /** Packages that asked to run an install script. Screenspec doesn't run them; approve one in `pnpm-workspace.yaml`. */
   readonly ignoredBuilds: readonly string[];
   readonly peers: readonly NpmPeerInfo[];
   /** The packages `design-systems/<name>/package.json` depends on, which its `frame.tsx` can import. */

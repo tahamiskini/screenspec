@@ -1,4 +1,4 @@
-# Screen Builder: design (v1)
+# Screenspec: design (v1)
 
 Status: **approved** on 2026-12-10. Changes after this go through a new or revised ADR.
 Decisions are recorded one per file in [`docs/adr/`](adr/). This document describes how they fit together.

@@ -1,7 +1,7 @@
 import { Alert, Button, Card, TextField } from '@acme/design-system';
 
 /**
- * The "Acme sign up" screen from Screen Builder (acme 1.0.0-5a24c429).
+ * The "Acme sign up" screen from Screenspec (acme 1.0.0-5a24c429).
  * Layout single-column: header, main. Events, data and routing are left to connect.
  */
 export function AcmeSignUpScreen() {

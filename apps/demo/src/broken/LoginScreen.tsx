@@ -1,7 +1,7 @@
 import { Button, Card, Group, Title } from '@mantine/core';
 
 /**
- * The "Login" screen from Screen Builder (mantine 9.9.0).
+ * The "Login" screen from Screenspec (mantine 9.9.0).
  * Layout single-column: header, main. Events, data and routing are left to connect.
  */
 export function LoginScreen() {

@@ -1,7 +1,7 @@
 import { Button, Card, Table, Title } from '@mantine/core';
 
 /**
- * The "Mixed" screen from Screen Builder (mantine 9.9.0).
+ * The "Mixed" screen from Screenspec (mantine 9.9.0).
  * Layout sidebar: header, sidebar, main. Events, data and routing are left to connect.
  */
 export function MixedScreen() {

@@ -243,11 +243,11 @@ function agentDocsCommand(args: string[]): number {
   const upToDate = existsSync(file) && updated.value === current;
   if (parsed.values.check) {
     if (upToDate) {
-      console.log(`${shown}: Screen Builder block is up to date`);
+      console.log(`${shown}: Screenspec block is up to date`);
       return 0;
     }
     return fail(
-      `${shown}: Screen Builder block is ${existsSync(file) && current.includes('screen-builder:start') ? 'out of date' : 'missing'}. Run \`pnpm cli agent-docs\`.`,
+      `${shown}: Screenspec block is ${existsSync(file) && current.includes('screen-builder:start') ? 'out of date' : 'missing'}. Run \`pnpm cli agent-docs\`.`,
     );
   }
   if (upToDate) {
@@ -256,7 +256,7 @@ function agentDocsCommand(args: string[]): number {
   }
   mkdirSync(from, { recursive: true });
   writeFileSync(file, updated.value);
-  console.log(`${shown}: ${current === '' ? 'wrote' : 'updated'} the Screen Builder block`);
+  console.log(`${shown}: ${current === '' ? 'wrote' : 'updated'} the Screenspec block`);
   return 0;
 }
 

@@ -71,7 +71,7 @@ export function toTsx(spec: Spec, imports: ImportTable, stack?: StackEmitter): s
     ...importLines(used),
     '',
     '/**',
-    ` * The ${comment(JSON.stringify(spec.name))} screen from Screen Builder (${comment(`${spec.designSystem.name} ${spec.designSystem.version}`)}).`,
+    ` * The ${comment(JSON.stringify(spec.name))} screen from Screenspec (${comment(`${spec.designSystem.name} ${spec.designSystem.version}`)}).`,
     ` * Layout ${comment(spec.layout)}: ${regions.map(comment).join(', ')}. Events, data and routing are left to connect.`,
     ' */',
     `export function ${name}() {`,

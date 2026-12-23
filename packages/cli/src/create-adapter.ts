@@ -312,7 +312,7 @@ export function formatCreated(
   for (const problem of created.problems) lines.push(`  warning: ${problem}`);
   if ('ignoredBuilds' in created && created.ignoredBuilds.length > 0) {
     lines.push(
-      `  warning: install scripts did not run for ${created.ignoredBuilds.join(', ')}. Screen Builder never approves one: if this library needs it, set it in pnpm-workspace.yaml (allowBuilds).`,
+      `  warning: install scripts did not run for ${created.ignoredBuilds.join(', ')}. Screenspec never approves one: if this library needs it, set it in pnpm-workspace.yaml (allowBuilds).`,
     );
   }
   if ('peers' in created) {

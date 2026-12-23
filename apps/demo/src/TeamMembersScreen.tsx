@@ -12,7 +12,7 @@ import {
 } from '@mantine/core';
 
 /**
- * The "Team members" screen from Screen Builder (mantine 9.9.0).
+ * The "Team members" screen from Screenspec (mantine 9.9.0).
  * Layout sidebar: header, sidebar, main. Events, data and routing are left to connect.
  */
 export function TeamMembersScreen() {

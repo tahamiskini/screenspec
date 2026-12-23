@@ -23,7 +23,7 @@ function shellPath(value: string): string {
   return /^[\w@%+=:,./-]+$/.test(value) ? value : `'${value.replaceAll("'", `'\\''`)}'`;
 }
 
-/** The marked Markdown block (LF line endings, no trailing newline) that tells an agent how to use Screen Builder. */
+/** The marked Markdown block (LF line endings, no trailing newline) that tells an agent how to use Screenspec. */
 export function agentDocsBlock(options: AgentDocsOptions): string {
   const { designSystems } = options;
   const several = designSystems.length > 1;
@@ -36,9 +36,9 @@ export function agentDocsBlock(options: AgentDocsOptions): string {
   ].join(' ');
   return [
     BLOCK_START,
-    '## Screen Builder',
+    '## Screenspec',
     '',
-    `Screens for this project are designed in Screen Builder as JSON specs of real ${list} components, and served to coding agents over MCP.`,
+    `Screens for this project are designed in Screenspec as JSON specs of real ${list} components, and served to coding agents over MCP.`,
     '',
     'Add the MCP server once (from this folder):',
     '',

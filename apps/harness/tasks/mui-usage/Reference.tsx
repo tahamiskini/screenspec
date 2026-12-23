@@ -11,7 +11,7 @@ const DAYS = [
   { day: 'Sun', height: 59 },
 ];
 
-/** The saved screen plus its bar chart, which Screen Builder can't draw. The Figma frame is drawn from this. */
+/** The saved screen plus its bar chart, which Screenspec can't draw. The Figma frame is drawn from this. */
 export function Screen() {
   return (
     <div

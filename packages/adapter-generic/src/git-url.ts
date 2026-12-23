@@ -91,7 +91,7 @@ const TOKEN_PATTERNS: readonly RegExp[] = [
 
 /**
  * Removes what must never be shown or stored from text that git, pnpm or a server printed (defence in depth,
- * since Screen Builder never passes a credential itself): the user name and password in any URL,
+ * since Screenspec never passes a credential itself): the user name and password in any URL,
  * `Authorization` headers, `password=`, `token=` and `secret=` values, `.npmrc` settings (`_authToken=`,
  * `_auth=`, `_password=`, also as `//registry.example.com/:_authToken=...` and as JSON), and strings shaped
  * like GitHub, GitLab, npm and Slack tokens.

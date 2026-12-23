@@ -572,8 +572,7 @@ function NpmUpgrade({ detail }: { detail: DesignSystemDetail }) {
       {install.data && install.data.ignoredBuilds.length > 0 && (
         <p role="status" className="mt-3 text-xs text-muted-foreground">
           Install scripts did not run for <Mono>{install.data.ignoredBuilds.join(', ')}</Mono>.
-          Screen Builder doesn't run them: approve one in pnpm-workspace.yaml if the library needs
-          it.
+          Screenspec doesn't run them: approve one in pnpm-workspace.yaml if the library needs it.
         </p>
       )}
       {waiting && !diff.data && !save.data && (

@@ -18,7 +18,7 @@ export function checkCatalog(catalog: Catalog): CheckResult[] {
       : {
           stage: 'catalog',
           status: 'fail',
-          message: `The catalog uses format ${version}, but this version of Screen Builder reads format ${SUPPORTED_IR_VERSION}.`,
+          message: `The catalog uses format ${version}, but this version of Screenspec reads format ${SUPPORTED_IR_VERSION}.`,
           fix: 'Run the extract command again.',
         },
   );

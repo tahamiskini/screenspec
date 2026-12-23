@@ -25,7 +25,7 @@ export function DesignSystemsShell({
       <header className="flex h-14 flex-none items-center gap-4 border-b border-ink bg-background px-4">
         <Link
           href="/"
-          aria-label="Screen Builder: back to the editor"
+          aria-label="Screenspec: back to the editor"
           className="outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <Brand />

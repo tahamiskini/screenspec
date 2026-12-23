@@ -28,7 +28,7 @@ export function readCatalogFolder(folder: string): Result<Catalog, string> {
     const catalog = JSON.parse(readFileSync(file, 'utf8')) as Catalog;
     if (catalog.irVersion !== SUPPORTED_IR_VERSION) {
       return err(
-        `${file} uses catalog format ${String(catalog.irVersion)}, but this version of Screen Builder reads format ${SUPPORTED_IR_VERSION}. Re-run the extract command.`,
+        `${file} uses catalog format ${String(catalog.irVersion)}, but this version of Screenspec reads format ${SUPPORTED_IR_VERSION}. Re-run the extract command.`,
       );
     }
     cache.set(file, { mtimeMs, catalog });

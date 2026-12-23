@@ -1,5 +1,5 @@
 ---
-name: Screen Builder
+name: Screenspec
 description: A drafting table with a little neo-brutalism; the screen on the sheet is the only thing in full colour.
 colors:
   ink: "#1d1c19"
@@ -162,7 +162,7 @@ components:
     padding: "20px"
 ---
 
-# Design System: Screen Builder
+# Design System: Screenspec
 
 ## Overview
 

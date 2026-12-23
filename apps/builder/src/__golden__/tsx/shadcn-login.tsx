@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 /**
- * The "Shadcn login" screen from Screen Builder (shadcn new-york-v4-023e3242).
+ * The "Shadcn login" screen from Screenspec (shadcn new-york-v4-023e3242).
  * Layout single-column: header, main. Events, data and routing are left to connect.
  */
 export function ShadcnLoginScreen() {

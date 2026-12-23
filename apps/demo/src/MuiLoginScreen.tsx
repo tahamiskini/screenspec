@@ -9,7 +9,7 @@ import {
 } from '@mui/material';
 
 /**
- * The "MUI login" screen from Screen Builder (mui 9.6.0).
+ * The "MUI login" screen from Screenspec (mui 9.6.0).
  * Layout single-column: header, main. Events, data and routing are left to connect.
  */
 export function MUILoginScreen() {

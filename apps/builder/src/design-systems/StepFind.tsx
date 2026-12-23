@@ -93,8 +93,8 @@ function GitFields({
         <FieldLabel htmlFor="ds-git-url">Repository URL</FieldLabel>
         <FieldDescription>
           https://…, ssh://… or git@host:owner/repo.git. Git signs in with your own credential
-          helper or SSH agent: Screen Builder never asks for or stores a token, and refuses a URL
-          with one in it.
+          helper or SSH agent: Screenspec never asks for or stores a token, and refuses a URL with
+          one in it.
         </FieldDescription>
         <div className="flex gap-2">
           <Input
@@ -192,7 +192,7 @@ function NpmFields({
         <FieldLabel htmlFor="ds-npm-package">Package name</FieldLabel>
         <FieldDescription>
           For example @your-team/ui. pnpm reads your own .npmrc, so scoped and private registries
-          work as they do in your apps: Screen Builder never reads, stores or shows a token.
+          work as they do in your apps: Screenspec never reads, stores or shows a token.
         </FieldDescription>
         <div className="flex gap-2">
           <Input
@@ -369,7 +369,7 @@ function InstallNotices({ link, status }: { link: Found['link']; status: ReadSta
         <div role="status" className="mt-3 rounded-sm border border-ink bg-panel p-3 text-[13px]">
           <p className="font-semibold">Install scripts did not run</p>
           <p className="mt-1 text-muted-foreground">
-            Screen Builder doesn't run install scripts. If this library needs one, approve it in
+            Screenspec doesn't run install scripts. If this library needs one, approve it in
             pnpm-workspace.yaml (allowBuilds). Packages that asked:{' '}
             <span className="font-mono text-xs text-foreground">
               {link.ignoredBuilds.join(', ')}
@@ -417,8 +417,8 @@ export function StepFind({
   return (
     <>
       <StepHeading title="Find your library">
-        Point at the component library designers should build with. Screen Builder reads its package
-        and types; it doesn't change your library.
+        Point at the component library designers should build with. Screenspec reads its package and
+        types; it doesn't change your library.
       </StepHeading>
 
       <fieldset className="grid grid-cols-3 gap-3">

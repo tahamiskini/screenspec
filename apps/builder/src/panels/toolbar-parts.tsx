@@ -25,7 +25,7 @@ export function Brand() {
       >
         <IconLayoutDashboard size={14} stroke={2} />
       </span>
-      <span className="max-[1180px]:hidden">Screen Builder</span>
+      <span className="max-[1180px]:hidden">Screenspec</span>
     </div>
   );
 }
