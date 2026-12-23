@@ -120,7 +120,7 @@ function lastLine(stderr: string): string {
 
 /**
  * Classifies a failed git command from its stderr and exit code (`null` when it was killed). Tuned to the
- * wording of git 2.43 against plain HTTP servers, GitHub, GitLab and SSH. The message never contains
+ * wording of git 2.43 to 2.56 against plain HTTP servers, GitHub, GitLab and SSH. The message never contains
  * credentials, even if git printed some.
  */
 export function classifyGitError(stderr: string, exitCode: number | null): GitFailure {
@@ -132,6 +132,8 @@ export function classifyGitError(stderr: string, exitCode: number | null): GitFa
   if (
     is(/terminal prompts disabled/i) ||
     is(/could not read (?:Username|Password) for/i) ||
+    // git 2.47 and later, when it skips the prompt instead of failing at it
+    is(/unable to get password from user/i) ||
     is(/no credentials/i)
   ) {
     return { reason: 'no-credentials', message: MESSAGES['no-credentials'] };

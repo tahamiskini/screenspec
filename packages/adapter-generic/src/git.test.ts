@@ -35,6 +35,12 @@ const SAMPLES: readonly [string, GitFailureReason, string, number][] = [
     128,
   ],
   [
+    'no credentials (git 2.56 on a GitHub runner, prompt skipped)',
+    'no-credentials',
+    'fatal: unable to get password from user\n',
+    128,
+  ],
+  [
     'no SSH key accepted',
     'no-credentials',
     'git@github.com: Permission denied (publickey).\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.\n',
