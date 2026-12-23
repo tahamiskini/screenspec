@@ -1,0 +1,53 @@
+{
+  "behaviour": [
+    {
+      "name": "can't send before there is an email address",
+      "steps": [
+        { "expectDisabled": "Send invitation" },
+        { "fill": "Full name", "with": "Sam Lee" },
+        { "expectDisabled": "Send invitation" },
+        { "fill": "Email", "with": "sam@example.com" },
+        { "expectEnabled": "Send invitation" }
+      ]
+    },
+    {
+      "name": "says who was invited",
+      "steps": [
+        { "fill": "Email", "with": "sam@example.com" },
+        { "click": "Send invitation" },
+        { "expectText": "Invitation sent to sam@example.com" }
+      ]
+    },
+    {
+      "name": "counts the seats down",
+      "steps": [
+        { "expectText": "3 seats left" },
+        { "fill": "Email", "with": "sam@example.com" },
+        { "click": "Send invitation" },
+        { "expectText": "2 seats left" }
+      ]
+    },
+    {
+      "name": "empties the form after sending",
+      "steps": [
+        { "fill": "Full name", "with": "Sam Lee" },
+        { "fill": "Email", "with": "sam@example.com" },
+        { "click": "Send invitation" },
+        { "expectValue": "Full name", "is": "" },
+        { "expectValue": "Email", "is": "" }
+      ]
+    },
+    {
+      "name": "Clear empties every field",
+      "steps": [
+        { "fill": "Full name", "with": "Sam Lee" },
+        { "fill": "Email", "with": "sam@example.com" },
+        { "fill": "Message", "with": "Welcome" },
+        { "click": "Clear" },
+        { "expectValue": "Full name", "is": "" },
+        { "expectValue": "Email", "is": "" },
+        { "expectValue": "Message", "is": "" }
+      ]
+    }
+  ]
+}

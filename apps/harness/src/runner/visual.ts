@@ -1,7 +1,14 @@
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { captureDesign, captureUrl, compareImages, openBrowser } from '@screen-builder/screenshot';
+import { ok, type Result } from '@screen-builder/catalog';
+import {
+  captureDesign,
+  captureUrl,
+  compareImages,
+  openBrowser,
+  type ScreenBrowser,
+} from '@screen-builder/screenshot';
 import type { Visual } from '../run-record.ts';
 import { toVisual, visualFiles } from '../visual-score.ts';
 import { PREVIEW_FILE } from './paths.ts';
@@ -15,6 +22,20 @@ export const VISUAL_WIDTH = 1280;
 export type VisualOutcome =
   | { readonly visual: Visual; readonly note?: undefined }
   | { readonly visual?: undefined; readonly note: string };
+
+/** The picture a built app is compared with: the task's own target, else the saved screen. */
+export async function designPicture(
+  browser: ScreenBrowser,
+  { name, spec, target }: LoadedScreen,
+  preview = PREVIEW_FILE,
+): Promise<Result<Uint8Array, string>> {
+  if (target) return ok(target);
+  return captureDesign(browser, {
+    preview,
+    screen: { name, spec, version: 'harness' },
+    width: VISUAL_WIDTH,
+  });
+}
 
 /**
  * Takes the visual score of a built app: serves `dist`, photographs it and the saved screen (drawn by the
@@ -38,11 +59,7 @@ export async function scoreVisual(
   let server: Awaited<ReturnType<typeof serveDirectory>> | undefined;
   try {
     server = await serveDirectory(dist);
-    const design = await captureDesign(browser.value, {
-      preview,
-      screen: { name: screen.name, spec: screen.spec, version: 'harness' },
-      width: VISUAL_WIDTH,
-    });
+    const design = await designPicture(browser.value, screen, preview);
     if (!design.ok) return { note: `no visual score: ${design.error}` };
     const built = await captureUrl(browser.value, server.url, VISUAL_WIDTH);
     if (!built.ok) return { note: `no visual score: ${built.error}` };

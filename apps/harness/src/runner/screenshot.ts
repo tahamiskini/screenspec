@@ -1,10 +1,10 @@
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { captureDesign, openBrowser } from '@screen-builder/screenshot';
+import { openBrowser } from '@screen-builder/screenshot';
 import { PREVIEW_FILE } from './paths.ts';
 import type { LoadedScreen } from './run-one.ts';
-import { VISUAL_WIDTH } from './visual.ts';
+import { designPicture } from './visual.ts';
 
 /**
  * Saves the picture each baseline agent is given as `<folder>/<name>.png`. It is the design picture the
@@ -25,12 +25,9 @@ export async function takeScreenshots(
   if (!browser.ok) throw new Error(browser.error);
   try {
     await mkdir(folder, { recursive: true });
-    for (const { name, spec } of screens) {
-      const picture = await captureDesign(browser.value, {
-        preview,
-        screen: { name, spec, version: 'harness' },
-        width: VISUAL_WIDTH,
-      });
+    for (const screen of screens) {
+      const { name } = screen;
+      const picture = await designPicture(browser.value, screen, preview);
       if (!picture.ok) throw new Error(`Screen ${name}: ${picture.error}`);
       await writeFile(path.join(folder, `${name}.png`), picture.value);
     }

@@ -23,3 +23,6 @@ harness-results/*/*
 # Left behind only when a save is killed halfway (ADR 32)
 *.screen.json.lock
 *.screen.json.*.tmp
+
+# Recorded answers of Figma's MCP server hold parts of a third-party kit (ADR 37)
+apps/harness/figma/

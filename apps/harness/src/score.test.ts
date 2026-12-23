@@ -420,6 +420,16 @@ describe('off-catalog names are not invalid props', () => {
     expect(result.offCatalog).toBe(offCatalog.length);
   });
 
+  it('takes no points for a prop TypeScript accepts, such as an HTML attribute', () => {
+    const source = edit(login, '<Button variant="light">', '<Button wobble variant="light">');
+    const result = scoreRun(readScreen('login'), parseScreenTsx(source, mantine).screen, {
+      catalog: mantine.catalog,
+      builds: { typecheck: true, build: true },
+      ...(names ? { names } : {}),
+    });
+    expect(result).toMatchObject({ invalidProps: 100, offCatalog: 1 });
+  });
+
   it('counts everything as invalid when no names are given', () => {
     const { screen } = parseScreenTsx(
       edit(login, '<Button variant="light">', '<Button mb="xs" variant="light">'),

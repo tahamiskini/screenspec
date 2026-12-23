@@ -42,6 +42,11 @@ starts a headless agent with the Claude Agent SDK (`@anthropic-ai/claude-agent-s
 > score compares with, drawn from the preview file at 1280px. It needs `pnpm build:preview` and Chromium, and no
 > running builder, so `--builder-url` is gone.
 
+> **Amendment, 2026-12-23 (more conditions).** ADR 37 adds two opt-in conditions, `mcp-spec` and `figma-storybook`,
+> tasks with more than a saved screen, behaviour checks, and a stricter visual rule. A prop name the catalog and
+> `raw.json` lack no longer costs invalid-prop points when the code type-checks: it is an HTML attribute or one like
+> MUI's `component`.
+
 **4. Scoring parses the agent's code back into a spec.** A JSX-to-spec parser (TypeScript compiler API,
 already a dependency) reads `src/Screen.tsx`, keeps JSX elements imported from the design system's module,
 and turns spacing wrappers (`Stack`, `Group`, flex `div`s) back into `@stack`. The result is compared with

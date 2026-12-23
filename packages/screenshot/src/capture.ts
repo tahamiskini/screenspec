@@ -22,7 +22,8 @@ export interface ScreenBrowser {
 /** The Playwright browser behind each {@link ScreenBrowser}, so callers never need Playwright's types. */
 const engines = new WeakMap<ScreenBrowser, Browser>();
 
-function engine(browser: ScreenBrowser): Browser {
+/** The Playwright browser of a handle, for this package only. */
+export function engine(browser: ScreenBrowser): Browser {
   const found = engines.get(browser);
   if (!found) throw new Error('Not a browser from openBrowser()');
   return found;
@@ -57,7 +58,7 @@ export async function openBrowser(): Promise<Result<ScreenBrowser, string>> {
 }
 
 /** Opens a page at the viewport every picture uses. */
-async function openPage(browser: Browser, width: Width) {
+export async function openPage(browser: Browser, width: Width) {
   const context = await browser.newContext({
     viewport: { width, height: VIEWPORT_HEIGHT },
     deviceScaleFactor: 1,

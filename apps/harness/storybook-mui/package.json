@@ -1,0 +1,29 @@
+{
+  "name": "@screen-builder/harness-storybook-mui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The MUI Storybook a figma-storybook run reads over MCP (ADR 37)",
+  "license": "MIT",
+  "scripts": {
+    "dev": "storybook dev -p 6106",
+    "build": "storybook build",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@emotion/react": "11.14.0",
+    "@emotion/styled": "11.14.1",
+    "@mui/material": "9.6.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@storybook/addon-docs": "11.0.3",
+    "@storybook/react-vite": "11.0.3",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "storybook": "11.0.3",
+    "typescript": "6.0.3",
+    "vite": "8.4.2"
+  }
+}

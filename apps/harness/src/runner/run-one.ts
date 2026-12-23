@@ -8,10 +8,13 @@ import { recordScores, scoreFile } from '../rescore.ts';
 import type { RunOptions } from '../run-args.ts';
 import type { RunRecord, RunStatus } from '../run-record.ts';
 import { scoreCode } from '../score-code.ts';
+import { promptFor, type Task } from '../task.ts';
 import type { DesignSystemNames } from '../types.ts';
 import { withVisual } from '../visual-score.ts';
-import { type AgentOutcome, type McpFolders, runAgent } from './agent.ts';
+import { type AgentOutcome, runAgent } from './agent.ts';
+import { scoreBehaviour } from './behaviour.ts';
 import { checkProject } from './checks.ts';
+import { type FigmaStorybook, type McpFolders, serversFor } from './servers.ts';
 import { scoreVisual } from './visual.ts';
 import { createWorkspace, removeWorkspace, templateFor } from './workspace.ts';
 
@@ -22,6 +25,10 @@ export interface LoadedScreen {
   readonly catalog: Catalog;
   /** What the design system has beyond the catalog; without it nothing counts as off-catalog. */
   readonly names?: DesignSystemNames;
+  /** What the task asks beyond building the saved screen. */
+  readonly task: Task;
+  /** The picture to compare with, when it is not the saved screen's own. */
+  readonly target?: Uint8Array;
 }
 
 /** What every run of one `pnpm harness run` shares. */
@@ -32,6 +39,8 @@ export interface RunContext {
   readonly out: string;
   /** Where the MCP server's catalogs and the run set's screens are. */
   readonly mcp: McpFolders;
+  /** Set when the run set has the `figma-storybook` condition. */
+  readonly figma?: FigmaStorybook;
 }
 
 function fakeOutcome(started: number): AgentOutcome {
@@ -84,19 +93,31 @@ export async function executeRun(context: RunContext, run: PlannedRun): Promise<
     const template = templateFor(screen.spec.designSystem.name);
     if (!template) throw new Error(`No template for ${screen.spec.designSystem.name}`);
     workspace = await createWorkspace(template);
+    if (screen.task.start !== undefined) {
+      await writeFile(path.join(workspace, 'src/Screen.tsx'), screen.task.start);
+    }
 
+    const figmaUrl =
+      run.condition === 'figma-storybook'
+        ? context.figma?.recordings.get(run.screen)?.url
+        : undefined;
     const outcome = options.fakeAgent
       ? await writeReference(workspace, screen, started)
       : await runAgent({
           cwd: workspace,
-          screen: run.screen,
+          prompt: promptFor(run.screen, {
+            task: screen.task,
+            ...(figmaUrl === undefined ? {} : { figmaUrl }),
+          }),
+          servers: serversFor(run.condition, run.screen, context),
+          noTsx: run.condition === 'mcp-spec',
           model: options.model,
           maxTurns: options.maxTurns,
           timeoutMs: options.timeoutMin * 60_000,
           transcript: path.join(folder, 'transcript.jsonl'),
-          ...(run.condition === 'mcp'
-            ? { mcp: context.mcp }
-            : { screenshot: path.join(context.out, 'screenshots', `${run.screen}.png`) }),
+          ...(run.condition === 'baseline'
+            ? { screenshot: path.join(context.out, 'screenshots', `${run.screen}.png`) }
+            : {}),
         });
 
     const checks = await checkProject(workspace);
@@ -115,6 +136,13 @@ export async function executeRun(context: RunContext, run: PlannedRun): Promise<
       ? await scoreVisual(path.join(workspace, 'dist'), screen, folder)
       : undefined;
     if (visual?.note) console.warn(`${run.id}: ${visual.note}`);
+    // An app that doesn't build does nothing right
+    const total = screen.task.behaviour.length;
+    const behaviour = built
+      ? await scoreBehaviour(path.join(workspace, 'dist'), screen.task)
+      : total > 0
+        ? { passed: 0, total, failures: ['the app does not build'] }
+        : undefined;
 
     record = withVisual(
       {
@@ -126,6 +154,7 @@ export async function executeRun(context: RunContext, run: PlannedRun): Promise<
         durationMs: outcome.durationMs,
         built,
         ...recordScores(scored),
+        ...(behaviour ? { behaviour } : {}),
       },
       visual?.visual,
     );
@@ -146,7 +175,7 @@ async function writeReference(
 ): Promise<AgentOutcome> {
   await writeFile(
     path.join(workspace, 'src/Screen.tsx'),
-    referenceTsx(screen.spec, screen.catalog),
+    screen.task.reference ?? referenceTsx(screen.spec, screen.catalog),
   );
   return fakeOutcome(started);
 }

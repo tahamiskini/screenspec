@@ -1,0 +1,188 @@
+{
+  "designSystem": {
+    "name": "mui",
+    "version": "9.6.0"
+  },
+  "layout": "single-column",
+  "name": "Invite a teammate (MUI)",
+  "regions": {
+    "header": [
+      {
+        "component": "@stack",
+        "id": "n1",
+        "props": {
+          "align": "center",
+          "direction": "row",
+          "gap": "md",
+          "justify": "between"
+        },
+        "slots": {
+          "children": [
+            {
+              "component": "Typography",
+              "id": "n2",
+              "props": {
+                "variant": "h4"
+              },
+              "slots": {
+                "children": [
+                  "Invite a teammate"
+                ]
+              }
+            },
+            {
+              "component": "Chip",
+              "id": "n3",
+              "props": {
+                "color": "primary",
+                "variant": "outlined"
+              },
+              "slots": {
+                "label": [
+                  "3 seats left"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Typography",
+        "id": "n4",
+        "props": {
+          "color": "textSecondary",
+          "variant": "body1"
+        },
+        "slots": {
+          "children": [
+            "They get an email with a link to join your workspace."
+          ]
+        }
+      },
+      {
+        "component": "Card",
+        "id": "n5",
+        "props": {
+          "variant": "outlined"
+        },
+        "slots": {
+          "children": [
+            {
+              "component": "CardHeader",
+              "id": "n6",
+              "slots": {
+                "title": [
+                  "Who is joining?"
+                ]
+              }
+            },
+            {
+              "component": "CardContent",
+              "id": "n7",
+              "slots": {
+                "children": [
+                  {
+                    "component": "@stack",
+                    "id": "n8",
+                    "props": {
+                      "gap": "md"
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "component": "@stack",
+                          "id": "n9",
+                          "props": {
+                            "direction": "row",
+                            "gap": "md",
+                            "grow": true
+                          },
+                          "slots": {
+                            "children": [
+                              {
+                                "component": "TextField",
+                                "id": "n10",
+                                "slots": {
+                                  "label": [
+                                    "Full name"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "TextField",
+                                "id": "n11",
+                                "props": {
+                                  "required": true,
+                                  "type": "email"
+                                },
+                                "slots": {
+                                  "label": [
+                                    "Email"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "component": "TextField",
+                          "id": "n12",
+                          "props": {
+                            "fullWidth": true,
+                            "multiline": true,
+                            "rows": 3
+                          },
+                          "slots": {
+                            "helperText": [
+                              "Optional. It is added to the email."
+                            ],
+                            "label": [
+                              "Message"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "component": "CardActions",
+              "id": "n13",
+              "slots": {
+                "children": [
+                  {
+                    "component": "Button",
+                    "id": "n14",
+                    "props": {
+                      "disabled": true,
+                      "variant": "contained"
+                    },
+                    "slots": {
+                      "children": [
+                        "Send invitation"
+                      ]
+                    }
+                  },
+                  {
+                    "component": "Button",
+                    "id": "n15",
+                    "slots": {
+                      "children": [
+                        "Clear"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "specVersion": 1
+}

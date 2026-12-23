@@ -6,6 +6,7 @@ import { checkProject } from './checks.ts';
 import { loadScreens } from './load-screens.ts';
 import { REPO_ROOT } from './paths.ts';
 import { readRecords, writeReport } from './report-command.ts';
+import { withTargets } from './target.ts';
 import { scoreVisual } from './visual.ts';
 import { createWorkspace, removeWorkspace, templateFor } from './workspace.ts';
 
@@ -22,10 +23,8 @@ export async function visualCommand(out: string): Promise<number> {
     return 1;
   }
   const names = [...new Set(records.map((record) => record.screen))];
-  const screens = await loadScreens(
-    names,
-    path.join(REPO_ROOT, 'screens'),
-    path.join(REPO_ROOT, 'catalogs'),
+  const screens = await withTargets(
+    await loadScreens(names, path.join(REPO_ROOT, 'screens'), path.join(REPO_ROOT, 'catalogs')),
   );
   const present = new Set(await readdir(path.join(folder, 'runs')));
   for (const record of records) {

@@ -2,6 +2,7 @@ packages:
   - packages/*
   - apps/*
   - apps/harness/templates/*
+  - apps/harness/storybook-mui
   - design-systems/*
   - fixtures/*
 

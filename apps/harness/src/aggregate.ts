@@ -1,5 +1,7 @@
 import { CONDITIONS, type Condition, type RunRecord, SCORE_NAMES } from './run-record.ts';
 
+import { looksRight } from './visual-score.ts';
+
 /** Mean and range of a list of numbers. */
 export interface Stat {
   readonly mean: number;
@@ -25,6 +27,8 @@ export interface Group {
   readonly seconds: Stat;
   /** Undefined when no run in the group has a visual score. */
   readonly visual: VisualStat | undefined;
+  /** Behaviour checks passed and done over the group's runs. Undefined when its task has none. */
+  readonly behaviour: { readonly passed: number; readonly total: number } | undefined;
 }
 
 /** Mean, min and max. An empty list gives zeros. */
@@ -61,6 +65,7 @@ export function groupRuns(records: readonly RunRecord[]): Group[] {
       const runs = records.filter((r) => r.screen === screen && r.condition === condition);
       if (runs.length === 0) return [];
       const seen = runs.flatMap((run) => (run.visual ? [run.visual] : []));
+      const done = runs.flatMap((run) => (run.behaviour ? [run.behaviour] : []));
       const score = (name: (typeof SCORE_NAMES)[number]) => stat(runs.map((r) => r.scores[name]));
       return [
         {
@@ -81,8 +86,15 @@ export function groupRuns(records: readonly RunRecord[]): Group[] {
               ? undefined
               : {
                   scored: seen.length,
-                  passed: seen.filter((visual) => visual.pass).length,
+                  passed: seen.filter(looksRight).length,
                   share: median(seen.map((visual) => visual.share)),
+                },
+          behaviour:
+            done.length === 0
+              ? undefined
+              : {
+                  passed: done.reduce((sum, { passed }) => sum + passed, 0),
+                  total: done.reduce((sum, { total }) => sum + total, 0),
                 },
         },
       ];
@@ -90,26 +102,48 @@ export function groupRuns(records: readonly RunRecord[]): Group[] {
   );
 }
 
-/** One row of the MCP-versus-baseline summary: a score averaged over every run of each condition. */
+/** One row of the summary: a measure averaged over every run of each condition that has it. */
 export interface Comparison {
   readonly name: string;
-  readonly mcp: number | undefined;
-  readonly baseline: number | undefined;
+  readonly values: Readonly<Partial<Record<Condition, number>>>;
 }
 
-/** Builds as a percentage, and the four scores, averaged over all runs of each condition. */
+/**
+ * Builds and visual passes as percentages, the four scores and the behaviour checks, averaged over all runs of
+ * each condition. The visual and behaviour rows are left out when no run has them.
+ */
 export function compareConditions(records: readonly RunRecord[]): Comparison[] {
-  const mean = (condition: Condition, value: (record: RunRecord) => number) => {
-    const runs = records.filter((record) => record.condition === condition);
-    return runs.length === 0 ? undefined : stat(runs.map(value)).mean;
-  };
-  const row = (name: string, value: (record: RunRecord) => number): Comparison => ({
+  const row = (name: string, value: (record: RunRecord) => number | undefined): Comparison => ({
     name,
-    mcp: mean('mcp', value),
-    baseline: mean('baseline', value),
+    values: Object.fromEntries(
+      CONDITIONS.flatMap((condition) => {
+        const values = records
+          .filter((record) => record.condition === condition)
+          .flatMap((record) => value(record) ?? []);
+        return values.length === 0 ? [] : [[condition, stat(values).mean]];
+      }),
+    ),
   });
+  const optional = [
+    // A run that did not build does not look right; one that built but has no picture says nothing
+    ...(records.some((record) => record.visual)
+      ? [
+          row('visual pass (%)', ({ built, visual }) =>
+            visual ? (looksRight(visual) ? 100 : 0) : built ? undefined : 0,
+          ),
+        ]
+      : []),
+    ...(records.some((record) => record.behaviour)
+      ? [
+          row('behaviour (%)', ({ behaviour }) =>
+            behaviour ? (behaviour.passed / behaviour.total) * 100 : undefined,
+          ),
+        ]
+      : []),
+  ];
   return [
-    row('builds', (record) => (record.built ? 100 : 0)),
+    row('builds (%)', (record) => (record.built ? 100 : 0)),
+    ...optional,
     ...SCORE_NAMES.map((score) => row(score, (record) => record.scores[score])),
     row('off-catalog', (record) => record.offCatalog),
     row('cost', (record) => record.costUsd),

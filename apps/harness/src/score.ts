@@ -132,6 +132,7 @@ export function scoreRun(expected: Spec, actual: ParsedScreen, options: ScoreOpt
     unknowns,
     catalog,
     options.names,
+    options.builds?.typecheck === true,
   );
   differences.push(...offCatalog);
 
@@ -299,6 +300,7 @@ function countedIssues(
   unknowns: ReadonlyMap<object, NodeUnknowns>,
   catalog: Catalog,
   names: DesignSystemNames | undefined,
+  typechecked: boolean,
 ): { issues: SpecIssue[]; offCatalog: string[] } {
   const byPath = new Map<string, NodeUnknowns>();
   const componentAt = new Map<string, string>();
@@ -322,7 +324,10 @@ function countedIssues(
       const component = componentAt.get(path);
       const isSlot =
         component !== undefined && name in (catalog.components[component]?.slots ?? {});
-      if (component !== undefined && !isSlot && names?.props[component]?.has(name)) {
+      // TypeScript refuses a prop name that doesn't exist, so in code that type-checks it is a real one that
+      // `raw.json` leaves out: an HTML attribute, or MUI's `component`
+      const exists = names?.props[component ?? '']?.has(name) || typechecked;
+      if (component !== undefined && !isSlot && exists) {
         offCatalog.push(`off-catalog prop ${name} on ${component}`);
         return false;
       }

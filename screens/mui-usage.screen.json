@@ -1,0 +1,215 @@
+{
+  "designSystem": {
+    "name": "mui",
+    "version": "9.6.0"
+  },
+  "layout": "single-column",
+  "name": "Usage (MUI)",
+  "regions": {
+    "header": [
+      {
+        "component": "Typography",
+        "id": "n1",
+        "props": {
+          "variant": "h4"
+        },
+        "slots": {
+          "children": [
+            "Usage"
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Typography",
+        "id": "n2",
+        "props": {
+          "color": "textSecondary",
+          "variant": "body1"
+        },
+        "slots": {
+          "children": [
+            "What your workspace used in the last 7 days."
+          ]
+        }
+      },
+      {
+        "component": "@stack",
+        "id": "n3",
+        "props": {
+          "direction": "row",
+          "gap": "md",
+          "grow": true
+        },
+        "slots": {
+          "children": [
+            {
+              "component": "Card",
+              "id": "n4",
+              "props": {
+                "variant": "outlined"
+              },
+              "slots": {
+                "children": [
+                  {
+                    "component": "CardContent",
+                    "id": "n5",
+                    "slots": {
+                      "children": [
+                        {
+                          "component": "Typography",
+                          "id": "n6",
+                          "props": {
+                            "color": "textSecondary",
+                            "variant": "body2"
+                          },
+                          "slots": {
+                            "children": [
+                              "Requests"
+                            ]
+                          }
+                        },
+                        {
+                          "component": "Typography",
+                          "id": "n7",
+                          "props": {
+                            "variant": "h4"
+                          },
+                          "slots": {
+                            "children": [
+                              "184"
+                            ]
+                          }
+                        },
+                        {
+                          "component": "Typography",
+                          "id": "n8",
+                          "props": {
+                            "color": "textSecondary",
+                            "variant": "body2"
+                          },
+                          "slots": {
+                            "children": [
+                              "12 more than last week"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "component": "Card",
+              "id": "n9",
+              "props": {
+                "variant": "outlined"
+              },
+              "slots": {
+                "children": [
+                  {
+                    "component": "CardContent",
+                    "id": "n10",
+                    "slots": {
+                      "children": [
+                        {
+                          "component": "Typography",
+                          "id": "n11",
+                          "props": {
+                            "color": "textSecondary",
+                            "variant": "body2"
+                          },
+                          "slots": {
+                            "children": [
+                              "Busiest day"
+                            ]
+                          }
+                        },
+                        {
+                          "component": "Typography",
+                          "id": "n12",
+                          "props": {
+                            "variant": "h4"
+                          },
+                          "slots": {
+                            "children": [
+                              "Thursday"
+                            ]
+                          }
+                        },
+                        {
+                          "component": "Typography",
+                          "id": "n13",
+                          "props": {
+                            "color": "textSecondary",
+                            "variant": "body2"
+                          },
+                          "slots": {
+                            "children": [
+                              "41 requests"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "component": "Alert",
+        "id": "n14",
+        "props": {
+          "severity": "warning"
+        },
+        "slots": {
+          "children": [
+            "You have used 92% of your monthly plan."
+          ]
+        }
+      },
+      {
+        "component": "@stack",
+        "id": "n15",
+        "props": {
+          "direction": "row",
+          "gap": "sm"
+        },
+        "slots": {
+          "children": [
+            {
+              "component": "Button",
+              "id": "n16",
+              "props": {
+                "variant": "contained"
+              },
+              "slots": {
+                "children": [
+                  "Upgrade plan"
+                ]
+              }
+            },
+            {
+              "component": "Button",
+              "id": "n17",
+              "props": {
+                "variant": "outlined"
+              },
+              "slots": {
+                "children": [
+                  "Download report"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "specVersion": 1
+}

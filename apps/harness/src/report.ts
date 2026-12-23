@@ -1,5 +1,5 @@
 import { compareConditions, groupRuns, type Stat, type VisualStat } from './aggregate.ts';
-import type { RunRecord } from './run-record.ts';
+import { CONDITIONS, type RunRecord } from './run-record.ts';
 
 const number = (value: number, digits = 0) => value.toFixed(digits);
 
@@ -41,6 +41,8 @@ export function formatReport(records: readonly RunRecord[]): string {
   const failed = records.filter((record) => record.status !== 'ok');
   const total = records.reduce((sum, record) => sum + record.costUsd, 0);
 
+  const hasBehaviour = records.some((record) => record.behaviour);
+
   const groups = groupRuns(records).map((group) => [
     group.screen,
     group.condition,
@@ -52,20 +54,30 @@ export function formatReport(records: readonly RunRecord[]): string {
     range(group.spacing),
     range(group.offCatalog, 1),
     visualCell(group.visual),
+    ...(hasBehaviour
+      ? [group.behaviour ? `${group.behaviour.passed}/${group.behaviour.total}` : '-']
+      : []),
     `$${number(group.costUsd.mean, 2)}`,
     range(group.turns),
     `${range(group.seconds)} s`,
   ]);
 
-  const comparison = compareConditions(records).map((row) => {
-    const delta =
-      row.mcp !== undefined && row.baseline !== undefined ? row.mcp - row.baseline : undefined;
-    const digits = row.name === 'cost' ? 2 : 1;
+  const present = CONDITIONS.filter((condition) =>
+    records.some((record) => record.condition === condition),
+  );
+  const rows = compareConditions(records);
+  const digitsOf = (name: string) => (name === 'cost' ? 2 : 1);
+  // Two conditions read best with their difference; with more of them each gets a column
+  const pair = present.every((condition) => condition === 'mcp' || condition === 'baseline');
+  const comparison = rows.map(({ name, values }) => {
+    if (!pair) return [name, ...present.map((item) => optional(values[item], digitsOf(name)))];
+    const { mcp, baseline } = values;
+    const delta = mcp !== undefined && baseline !== undefined ? mcp - baseline : undefined;
     return [
-      row.name === 'builds' ? 'builds (%)' : row.name,
-      optional(row.mcp, digits),
-      optional(row.baseline, digits),
-      delta === undefined ? 'n/a' : `${delta > 0 ? '+' : ''}${number(delta, digits)}`,
+      name,
+      optional(mcp, digitsOf(name)),
+      optional(baseline, digitsOf(name)),
+      delta === undefined ? 'n/a' : `${delta > 0 ? '+' : ''}${number(delta, digitsOf(name))}`,
     ];
   });
 
@@ -93,6 +105,7 @@ export function formatReport(records: readonly RunRecord[]): string {
         'Spacing',
         'Off-catalog',
         'Visual',
+        ...(hasBehaviour ? ['Behaviour'] : []),
         'Cost',
         'Turns',
         'Time',
@@ -100,11 +113,14 @@ export function formatReport(records: readonly RunRecord[]): string {
       groups,
     ),
     '',
-    '## MCP versus baseline',
+    pair ? '## MCP versus baseline' : '## Conditions compared',
     '',
     'Means over every run of each condition.',
     '',
-    ...table(['Measure', 'MCP', 'Baseline', 'Difference'], comparison),
+    ...table(
+      pair ? ['Measure', 'MCP', 'Baseline', 'Difference'] : ['Measure', ...present],
+      comparison,
+    ),
     '',
   ].join('\n');
 }

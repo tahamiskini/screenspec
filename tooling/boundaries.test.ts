@@ -56,6 +56,7 @@ const ALLOWED: Record<string, string[]> = {
   'harness-template-mantine': [],
   'harness-template-shadcn': [],
   'harness-template-mui': [],
+  'harness-storybook-mui': [],
 };
 
 /**
@@ -84,18 +85,23 @@ interface PackageJson {
 }
 
 function workspacePackages(): { dir: string; group: string; pkg: PackageJson }[] {
-  return ['packages', 'apps', 'apps/harness/templates', ...Object.keys(GROUP_ALLOWED)].flatMap(
-    (group) =>
-      readdirSync(join(root, group), { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .filter((entry) => existsSync(join(root, group, entry.name, 'package.json')))
-        .map((entry) => {
-          const dir = join(group, entry.name);
-          const pkg = JSON.parse(
-            readFileSync(join(root, dir, 'package.json'), 'utf8'),
-          ) as PackageJson;
-          return { dir, group, pkg };
-        }),
+  return [
+    'packages',
+    'apps',
+    'apps/harness',
+    'apps/harness/templates',
+    ...Object.keys(GROUP_ALLOWED),
+  ].flatMap((group) =>
+    readdirSync(join(root, group), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .filter((entry) => existsSync(join(root, group, entry.name, 'package.json')))
+      .map((entry) => {
+        const dir = join(group, entry.name);
+        const pkg = JSON.parse(
+          readFileSync(join(root, dir, 'package.json'), 'utf8'),
+        ) as PackageJson;
+        return { dir, group, pkg };
+      }),
   );
 }
 

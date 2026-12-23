@@ -1,35 +1,19 @@
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
-import type { SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
-import {
-  BLOCKED_TOOLS,
-  BUILTIN_TOOLS,
-  decideToolUse,
-  MCP_SERVER_NAME,
-  preToolUseOutput,
-} from '../tool-policy.ts';
-import { MCP_MAIN } from './paths.ts';
-
-/** The prompt of every run: nothing but the task (ADR 31, decision 2). */
-export function promptFor(screen: string): string {
-  return `Implement the \`${screen}\` screen as \`src/Screen.tsx\`.`;
-}
-
-/** Where the MCP server finds what it serves. */
-export interface McpFolders {
-  readonly catalogs: string;
-  /** A folder holding copies of only the screens of this run set. */
-  readonly screens: string;
-}
+import type { McpServerConfig, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
+import { BLOCKED_TOOLS, BUILTIN_TOOLS, decideToolUse, preToolUseOutput } from '../tool-policy.ts';
 
 /** What one agent run needs. */
 export interface AgentInput {
   readonly cwd: string;
-  readonly screen: string;
+  /** What the agent is asked, from `promptFor`. */
+  readonly prompt: string;
   readonly model: string;
   readonly maxTurns: number;
   readonly timeoutMs: number;
-  /** The MCP condition's server; absent for the baseline. */
-  readonly mcp?: McpFolders;
+  /** The run's MCP servers by name; the agent may use all of their tools. */
+  readonly servers: Readonly<Record<string, McpServerConfig>>;
+  /** Refuse ready-made TSX from our server (ADR 37). */
+  readonly noTsx: boolean;
   /** The baseline's screenshot, sent as an image before the text. */
   readonly screenshot?: string;
   /** Every SDK message is appended here, one JSON line each. */
@@ -46,7 +30,7 @@ export interface AgentOutcome {
 }
 
 async function userMessage(input: AgentInput): Promise<SDKUserMessage> {
-  const text = promptFor(input.screen);
+  const text = input.prompt;
   const content = input.screenshot
     ? [
         {
@@ -75,6 +59,7 @@ export async function runAgent(input: AgentInput): Promise<AgentOutcome> {
   const started = Date.now();
   await writeFile(input.transcript, '');
   const first = await userMessage(input);
+  const policy = { servers: Object.keys(input.servers), noTsx: input.noTsx };
 
   const session = query({
     prompt: (async function* () {
@@ -106,27 +91,21 @@ export async function runAgent(input: AgentInput): Promise<AgentOutcome> {
                   typeof hookInput.tool_input === 'object' && hookInput.tool_input !== null
                     ? (hookInput.tool_input as Record<string, unknown>)
                     : {};
-                return preToolUseOutput(decideToolUse(hookInput.tool_name, toolInput, input.cwd));
+                return preToolUseOutput(
+                  decideToolUse(hookInput.tool_name, toolInput, input.cwd, policy),
+                );
               },
             ],
           },
         ],
       },
       canUseTool: async (name, toolInput) => {
-        const decision = decideToolUse(name, toolInput, input.cwd);
+        const decision = decideToolUse(name, toolInput, input.cwd, policy);
         return decision.allow
           ? { behavior: 'allow', updatedInput: toolInput }
           : { behavior: 'deny', message: decision.message };
       },
-      mcpServers: input.mcp
-        ? {
-            [MCP_SERVER_NAME]: {
-              type: 'stdio',
-              command: process.execPath,
-              args: [MCP_MAIN, '--catalogs', input.mcp.catalogs, '--screens', input.mcp.screens],
-            },
-          }
-        : {},
+      mcpServers: { ...input.servers },
     },
   });
 

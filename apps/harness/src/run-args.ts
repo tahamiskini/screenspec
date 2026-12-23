@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util';
 import { err, ok, type Result } from '@screen-builder/catalog';
 import { z } from 'zod';
-import { CONDITIONS } from './run-record.ts';
+import { CONDITIONS, DEFAULT_CONDITIONS } from './run-record.ts';
 
 /** The screens a run covers when `--screens` is not given. */
 export const DEFAULT_SCREENS = [
@@ -23,6 +23,8 @@ export const USAGE = `Usage:
                    [--max-turns 40] [--timeout-min 10]
                    [--out harness-results/<date>] [--fake-agent] [--yes]
                    (baseline needs Chromium and \`pnpm build:preview\`)
+                   (more conditions, ADR 37: mcp-spec, our server without ready-made TSX, and figma-storybook, which
+                    needs the MUI Storybook built and a recording of each Figma frame)
   pnpm harness report [--out harness-results/<date>]
   pnpm harness rescore [--out harness-results/<date>]   score the saved Screen.tsx files again, no rebuild
   pnpm harness visual [--out harness-results/<date>]    build each saved Screen.tsx and add its visual score
@@ -46,11 +48,15 @@ const Screens = z
 const Conditions = z
   .string()
   .transform(list)
-  .pipe(z.array(z.enum(CONDITIONS)).min(1, '--conditions needs mcp, baseline or both'));
+  .pipe(
+    z
+      .array(z.enum(CONDITIONS))
+      .min(1, `--conditions needs one or more of ${CONDITIONS.join(', ')}`),
+  );
 
 const RunArgsSchema = z.object({
   screens: Screens.default([...DEFAULT_SCREENS]),
-  conditions: Conditions.default([...CONDITIONS]),
+  conditions: Conditions.default([...DEFAULT_CONDITIONS]),
   repeats: z.coerce.number().int().min(1).max(20).default(3),
   model: z.string().min(1).default(DEFAULT_MODEL),
   maxTurns: z.coerce.number().int().min(1).max(200).default(40),

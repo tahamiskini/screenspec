@@ -76,13 +76,36 @@ describe('groupRuns', () => {
   });
 });
 
+describe('several conditions', () => {
+  const visual = (pass: boolean) => ({ share: pass ? 0 : 0.2, pass, regions: 0, width: 1280 });
+  const several = [
+    record({ visual: visual(true), behaviour: { passed: 5, total: 5, failures: [] } }),
+    record({ id: 'login-mcp-spec-1', condition: 'mcp-spec', built: false }),
+    record({
+      id: 'login-figma-storybook-1',
+      condition: 'figma-storybook',
+      visual: visual(false),
+      behaviour: { passed: 4, total: 5, failures: ['Clear empties every field: step 4'] },
+    }),
+  ];
+
+  it('gives each condition a column, with the visual passes and the behaviour checks', () => {
+    const text = formatReport(several);
+    expect(text).toContain('## Conditions compared');
+    expect(text).toContain('| Measure         | mcp   | mcp-spec | figma-storybook |');
+    expect(text).toContain('| visual pass (%) | 100.0 | 0.0      | 0.0             |');
+    expect(text).toContain('| behaviour (%)   | 100.0 | n/a      | 80.0            |');
+    expect(text).toMatch(/\| login +\| figma-storybook .*\| 4\/5 +\|/);
+  });
+});
+
 describe('compareConditions', () => {
   it('averages over all runs of each condition, and leaves a missing condition undefined', () => {
     const rows = Object.fromEntries(compareConditions(records).map((row) => [row.name, row]));
-    expect(rows.builds).toEqual({ name: 'builds', mcp: 100, baseline: 0 });
-    expect(rows.props?.mcp).toBeCloseTo(93.33, 1);
+    expect(rows['builds (%)']?.values).toEqual({ mcp: 100, baseline: 0 });
+    expect(rows.props?.values.mcp).toBeCloseTo(93.33, 1);
     expect(
-      compareConditions([record({})]).find((row) => row.name === 'props')?.baseline,
+      compareConditions([record({})]).find((row) => row.name === 'props')?.values.baseline,
     ).toBeUndefined();
   });
 });

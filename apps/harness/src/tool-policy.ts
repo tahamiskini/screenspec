@@ -14,6 +14,16 @@ export type ToolDecision =
   | { readonly allow: true }
   | { readonly allow: false; readonly message: string };
 
+/** What an agent may use besides its own files. */
+export interface ToolPolicy {
+  /** The names of the run's MCP servers. */
+  readonly servers: readonly string[];
+  /** Refuse `get_screen` with `format: "tsx"`: the agent has to write the code itself (ADR 37). */
+  readonly noTsx?: boolean;
+}
+
+const DEFAULT_POLICY: ToolPolicy = { servers: [MCP_SERVER_NAME] };
+
 const FILE_TOOLS = new Set(['Read', 'Write', 'Edit', 'Glob', 'Grep']);
 const SCRIPT = /^npm run (typecheck|build)$/;
 
@@ -34,14 +44,19 @@ function globEscapes(glob: string): boolean {
 
 /**
  * Whether the agent may use a tool with this input: files only inside the run's folder, Bash only for
- * `npm run typecheck` and `npm run build`, and the screen-builder MCP server's tools.
+ * `npm run typecheck` and `npm run build`, and the tools of the run's MCP servers.
  */
 export function decideToolUse(
   toolName: string,
   input: Readonly<Record<string, unknown>>,
   cwd: string,
+  policy: ToolPolicy = DEFAULT_POLICY,
 ): ToolDecision {
-  if (toolName.startsWith(`mcp__${MCP_SERVER_NAME}__`)) return { allow: true };
+  if (policy.servers.some((server) => toolName.startsWith(`mcp__${server}__`))) {
+    return policy.noTsx && input.format === 'tsx'
+      ? { allow: false, message: 'The "tsx" format is not available. Use "json" or "markdown".' }
+      : { allow: true };
+  }
   if (toolName === 'Bash') {
     const command = typeof input.command === 'string' ? input.command.trim() : '';
     return SCRIPT.test(command)

@@ -44,3 +44,4 @@ and describe what revision 1 decided under "Alternatives considered".
 | 34  | [Adding a design system through a wizard](0034-adding-a-design-system-through-a-wizard.md)                                | new     |
 | 35  | [A visual check of built screens](0035-visual-check-of-built-screens.md)                                                  | new     |
 | 36  | [Private sources: a realistic fixture, a private registry and a git repository](0036-private-sources-git-and-registry.md) | new     |
+| 37  | [Comparing with Figma and Storybook](0037-comparing-with-figma-and-storybook.md)                                          | new     |

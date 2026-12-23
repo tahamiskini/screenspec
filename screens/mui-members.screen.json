@@ -1,0 +1,1028 @@
+{
+  "designSystem": {
+    "name": "mui",
+    "version": "9.6.0"
+  },
+  "layout": "single-column",
+  "name": "Team members (MUI)",
+  "regions": {
+    "header": [
+      {
+        "component": "@stack",
+        "id": "n1",
+        "props": {
+          "align": "center",
+          "direction": "row",
+          "gap": "md",
+          "justify": "between"
+        },
+        "slots": {
+          "children": [
+            {
+              "component": "Typography",
+              "id": "n2",
+              "props": {
+                "variant": "h4"
+              },
+              "slots": {
+                "children": [
+                  "Team members"
+                ]
+              }
+            },
+            {
+              "component": "Button",
+              "id": "n3",
+              "props": {
+                "variant": "contained"
+              },
+              "slots": {
+                "children": [
+                  "Invite someone"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "main": [
+      {
+        "component": "Typography",
+        "id": "n4",
+        "props": {
+          "color": "textSecondary",
+          "variant": "body1"
+        },
+        "slots": {
+          "children": [
+            "12 people can open this workspace."
+          ]
+        }
+      },
+      {
+        "component": "@stack",
+        "id": "n5",
+        "props": {
+          "direction": "row",
+          "gap": "md",
+          "grow": true
+        },
+        "slots": {
+          "children": [
+            {
+              "component": "Card",
+              "id": "n6",
+              "props": {
+                "variant": "outlined"
+              },
+              "slots": {
+                "children": [
+                  {
+                    "component": "CardContent",
+                    "id": "n7",
+                    "slots": {
+                      "children": [
+                        {
+                          "component": "Typography",
+                          "id": "n8",
+                          "props": {
+                            "color": "textSecondary",
+                            "variant": "body2"
+                          },
+                          "slots": {
+                            "children": [
+                              "Members"
+                            ]
+                          }
+                        },
+                        {
+                          "component": "Typography",
+                          "id": "n9",
+                          "props": {
+                            "variant": "h4"
+                          },
+                          "slots": {
+                            "children": [
+                              "12"
+                            ]
+                          }
+                        },
+                        {
+                          "component": "Typography",
+                          "id": "n10",
+                          "props": {
+                            "color": "textSecondary",
+                            "variant": "body2"
+                          },
+                          "slots": {
+                            "children": [
+                              "2 joined this month"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "component": "Card",
+              "id": "n11",
+              "props": {
+                "variant": "outlined"
+              },
+              "slots": {
+                "children": [
+                  {
+                    "component": "CardContent",
+                    "id": "n12",
+                    "slots": {
+                      "children": [
+                        {
+                          "component": "Typography",
+                          "id": "n13",
+                          "props": {
+                            "color": "textSecondary",
+                            "variant": "body2"
+                          },
+                          "slots": {
+                            "children": [
+                              "Invitations"
+                            ]
+                          }
+                        },
+                        {
+                          "component": "Typography",
+                          "id": "n14",
+                          "props": {
+                            "variant": "h4"
+                          },
+                          "slots": {
+                            "children": [
+                              "3"
+                            ]
+                          }
+                        },
+                        {
+                          "component": "Typography",
+                          "id": "n15",
+                          "props": {
+                            "color": "textSecondary",
+                            "variant": "body2"
+                          },
+                          "slots": {
+                            "children": [
+                              "Waiting for an answer"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "component": "Card",
+              "id": "n16",
+              "props": {
+                "variant": "outlined"
+              },
+              "slots": {
+                "children": [
+                  {
+                    "component": "CardContent",
+                    "id": "n17",
+                    "slots": {
+                      "children": [
+                        {
+                          "component": "Typography",
+                          "id": "n18",
+                          "props": {
+                            "color": "textSecondary",
+                            "variant": "body2"
+                          },
+                          "slots": {
+                            "children": [
+                              "Seats left"
+                            ]
+                          }
+                        },
+                        {
+                          "component": "Typography",
+                          "id": "n19",
+                          "props": {
+                            "variant": "h4"
+                          },
+                          "slots": {
+                            "children": [
+                              "5"
+                            ]
+                          }
+                        },
+                        {
+                          "component": "Typography",
+                          "id": "n20",
+                          "props": {
+                            "color": "textSecondary",
+                            "variant": "body2"
+                          },
+                          "slots": {
+                            "children": [
+                              "Of 20 on your plan"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "component": "Card",
+        "id": "n21",
+        "props": {
+          "variant": "outlined"
+        },
+        "slots": {
+          "children": [
+            {
+              "component": "CardHeader",
+              "id": "n22",
+              "slots": {
+                "subheader": [
+                  "Search by name, role or team"
+                ],
+                "title": [
+                  "Find someone"
+                ]
+              }
+            },
+            {
+              "component": "CardContent",
+              "id": "n23",
+              "slots": {
+                "children": [
+                  {
+                    "component": "@stack",
+                    "id": "n24",
+                    "props": {
+                      "direction": "row",
+                      "gap": "md",
+                      "grow": true
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "component": "TextField",
+                          "id": "n25",
+                          "props": {
+                            "size": "small",
+                            "type": "search"
+                          },
+                          "slots": {
+                            "label": [
+                              "Name or email"
+                            ]
+                          }
+                        },
+                        {
+                          "component": "TextField",
+                          "id": "n26",
+                          "props": {
+                            "size": "small"
+                          },
+                          "slots": {
+                            "label": [
+                              "Role"
+                            ]
+                          }
+                        },
+                        {
+                          "component": "TextField",
+                          "id": "n27",
+                          "props": {
+                            "size": "small"
+                          },
+                          "slots": {
+                            "label": [
+                              "Team"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "component": "CardActions",
+              "id": "n28",
+              "slots": {
+                "children": [
+                  {
+                    "component": "Button",
+                    "id": "n29",
+                    "props": {
+                      "size": "small",
+                      "variant": "outlined"
+                    },
+                    "slots": {
+                      "children": [
+                        "Search"
+                      ]
+                    }
+                  },
+                  {
+                    "component": "Button",
+                    "id": "n30",
+                    "props": {
+                      "size": "small"
+                    },
+                    "slots": {
+                      "children": [
+                        "Clear"
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "component": "Alert",
+        "id": "n31",
+        "props": {
+          "severity": "info"
+        },
+        "slots": {
+          "children": [
+            "3 invitations are waiting for an answer."
+          ]
+        }
+      },
+      {
+        "component": "Card",
+        "id": "n32",
+        "props": {
+          "variant": "outlined"
+        },
+        "slots": {
+          "children": [
+            {
+              "component": "CardContent",
+              "id": "n33",
+              "slots": {
+                "children": [
+                  {
+                    "component": "@stack",
+                    "id": "n34",
+                    "props": {
+                      "align": "center",
+                      "direction": "row",
+                      "gap": "md",
+                      "justify": "between"
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "component": "@stack",
+                          "id": "n35",
+                          "props": {
+                            "gap": "none"
+                          },
+                          "slots": {
+                            "children": [
+                              {
+                                "component": "Typography",
+                                "id": "n36",
+                                "props": {
+                                  "variant": "subtitle1"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "Amina Diallo"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "Typography",
+                                "id": "n37",
+                                "props": {
+                                  "color": "textSecondary",
+                                  "variant": "body2"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "amina@example.com"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "component": "@stack",
+                          "id": "n38",
+                          "props": {
+                            "align": "center",
+                            "direction": "row",
+                            "gap": "sm"
+                          },
+                          "slots": {
+                            "children": [
+                              {
+                                "component": "Chip",
+                                "id": "n39",
+                                "props": {
+                                  "size": "small",
+                                  "variant": "outlined"
+                                },
+                                "slots": {
+                                  "label": [
+                                    "Owner"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "Chip",
+                                "id": "n40",
+                                "props": {
+                                  "color": "success",
+                                  "size": "small"
+                                },
+                                "slots": {
+                                  "label": [
+                                    "Active"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "Button",
+                                "id": "n41",
+                                "props": {
+                                  "size": "small"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "Edit"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "component": "Card",
+        "id": "n42",
+        "props": {
+          "variant": "outlined"
+        },
+        "slots": {
+          "children": [
+            {
+              "component": "CardContent",
+              "id": "n43",
+              "slots": {
+                "children": [
+                  {
+                    "component": "@stack",
+                    "id": "n44",
+                    "props": {
+                      "align": "center",
+                      "direction": "row",
+                      "gap": "md",
+                      "justify": "between"
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "component": "@stack",
+                          "id": "n45",
+                          "props": {
+                            "gap": "none"
+                          },
+                          "slots": {
+                            "children": [
+                              {
+                                "component": "Typography",
+                                "id": "n46",
+                                "props": {
+                                  "variant": "subtitle1"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "Jonas Weber"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "Typography",
+                                "id": "n47",
+                                "props": {
+                                  "color": "textSecondary",
+                                  "variant": "body2"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "jonas@example.com"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "component": "@stack",
+                          "id": "n48",
+                          "props": {
+                            "align": "center",
+                            "direction": "row",
+                            "gap": "sm"
+                          },
+                          "slots": {
+                            "children": [
+                              {
+                                "component": "Chip",
+                                "id": "n49",
+                                "props": {
+                                  "size": "small",
+                                  "variant": "outlined"
+                                },
+                                "slots": {
+                                  "label": [
+                                    "Admin"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "Chip",
+                                "id": "n50",
+                                "props": {
+                                  "color": "success",
+                                  "size": "small"
+                                },
+                                "slots": {
+                                  "label": [
+                                    "Active"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "Button",
+                                "id": "n51",
+                                "props": {
+                                  "size": "small"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "Edit"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "component": "Card",
+        "id": "n52",
+        "props": {
+          "variant": "outlined"
+        },
+        "slots": {
+          "children": [
+            {
+              "component": "CardContent",
+              "id": "n53",
+              "slots": {
+                "children": [
+                  {
+                    "component": "@stack",
+                    "id": "n54",
+                    "props": {
+                      "align": "center",
+                      "direction": "row",
+                      "gap": "md",
+                      "justify": "between"
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "component": "@stack",
+                          "id": "n55",
+                          "props": {
+                            "gap": "none"
+                          },
+                          "slots": {
+                            "children": [
+                              {
+                                "component": "Typography",
+                                "id": "n56",
+                                "props": {
+                                  "variant": "subtitle1"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "Mei Tanaka"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "Typography",
+                                "id": "n57",
+                                "props": {
+                                  "color": "textSecondary",
+                                  "variant": "body2"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "mei@example.com"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "component": "@stack",
+                          "id": "n58",
+                          "props": {
+                            "align": "center",
+                            "direction": "row",
+                            "gap": "sm"
+                          },
+                          "slots": {
+                            "children": [
+                              {
+                                "component": "Chip",
+                                "id": "n59",
+                                "props": {
+                                  "size": "small",
+                                  "variant": "outlined"
+                                },
+                                "slots": {
+                                  "label": [
+                                    "Editor"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "Chip",
+                                "id": "n60",
+                                "props": {
+                                  "color": "warning",
+                                  "size": "small"
+                                },
+                                "slots": {
+                                  "label": [
+                                    "Invited"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "Button",
+                                "id": "n61",
+                                "props": {
+                                  "size": "small"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "Edit"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "component": "Card",
+        "id": "n62",
+        "props": {
+          "variant": "outlined"
+        },
+        "slots": {
+          "children": [
+            {
+              "component": "CardContent",
+              "id": "n63",
+              "slots": {
+                "children": [
+                  {
+                    "component": "@stack",
+                    "id": "n64",
+                    "props": {
+                      "align": "center",
+                      "direction": "row",
+                      "gap": "md",
+                      "justify": "between"
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "component": "@stack",
+                          "id": "n65",
+                          "props": {
+                            "gap": "none"
+                          },
+                          "slots": {
+                            "children": [
+                              {
+                                "component": "Typography",
+                                "id": "n66",
+                                "props": {
+                                  "variant": "subtitle1"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "Luca Romano"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "Typography",
+                                "id": "n67",
+                                "props": {
+                                  "color": "textSecondary",
+                                  "variant": "body2"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "luca@example.com"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "component": "@stack",
+                          "id": "n68",
+                          "props": {
+                            "align": "center",
+                            "direction": "row",
+                            "gap": "sm"
+                          },
+                          "slots": {
+                            "children": [
+                              {
+                                "component": "Chip",
+                                "id": "n69",
+                                "props": {
+                                  "size": "small",
+                                  "variant": "outlined"
+                                },
+                                "slots": {
+                                  "label": [
+                                    "Editor"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "Chip",
+                                "id": "n70",
+                                "props": {
+                                  "color": "success",
+                                  "size": "small"
+                                },
+                                "slots": {
+                                  "label": [
+                                    "Active"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "Button",
+                                "id": "n71",
+                                "props": {
+                                  "size": "small"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "Edit"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "component": "Card",
+        "id": "n72",
+        "props": {
+          "variant": "outlined"
+        },
+        "slots": {
+          "children": [
+            {
+              "component": "CardContent",
+              "id": "n73",
+              "slots": {
+                "children": [
+                  {
+                    "component": "@stack",
+                    "id": "n74",
+                    "props": {
+                      "align": "center",
+                      "direction": "row",
+                      "gap": "md",
+                      "justify": "between"
+                    },
+                    "slots": {
+                      "children": [
+                        {
+                          "component": "@stack",
+                          "id": "n75",
+                          "props": {
+                            "gap": "none"
+                          },
+                          "slots": {
+                            "children": [
+                              {
+                                "component": "Typography",
+                                "id": "n76",
+                                "props": {
+                                  "variant": "subtitle1"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "Sara Haddad"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "Typography",
+                                "id": "n77",
+                                "props": {
+                                  "color": "textSecondary",
+                                  "variant": "body2"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "sara@example.com"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        {
+                          "component": "@stack",
+                          "id": "n78",
+                          "props": {
+                            "align": "center",
+                            "direction": "row",
+                            "gap": "sm"
+                          },
+                          "slots": {
+                            "children": [
+                              {
+                                "component": "Chip",
+                                "id": "n79",
+                                "props": {
+                                  "size": "small",
+                                  "variant": "outlined"
+                                },
+                                "slots": {
+                                  "label": [
+                                    "Viewer"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "Chip",
+                                "id": "n80",
+                                "props": {
+                                  "color": "error",
+                                  "size": "small"
+                                },
+                                "slots": {
+                                  "label": [
+                                    "Suspended"
+                                  ]
+                                }
+                              },
+                              {
+                                "component": "Button",
+                                "id": "n81",
+                                "props": {
+                                  "size": "small"
+                                },
+                                "slots": {
+                                  "children": [
+                                    "Edit"
+                                  ]
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "component": "@stack",
+        "id": "n82",
+        "props": {
+          "align": "center",
+          "direction": "row",
+          "gap": "sm",
+          "justify": "end"
+        },
+        "slots": {
+          "children": [
+            {
+              "component": "Typography",
+              "id": "n83",
+              "props": {
+                "color": "textSecondary",
+                "variant": "body2"
+              },
+              "slots": {
+                "children": [
+                  "Page 1 of 3"
+                ]
+              }
+            },
+            {
+              "component": "Button",
+              "id": "n84",
+              "props": {
+                "disabled": true,
+                "size": "small"
+              },
+              "slots": {
+                "children": [
+                  "Previous"
+                ]
+              }
+            },
+            {
+              "component": "Button",
+              "id": "n85",
+              "props": {
+                "size": "small"
+              },
+              "slots": {
+                "children": [
+                  "Next"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "specVersion": 1
+}

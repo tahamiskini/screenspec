@@ -44,6 +44,37 @@ describe('decideToolUse', () => {
   });
 });
 
+describe('decideToolUse with the servers of a run', () => {
+  const figma = { servers: ['figma', 'storybook'] };
+  const spec = { servers: ['screen-builder'], noTsx: true };
+  it.each([
+    { tool: 'mcp__figma__get_design_context', input: {}, policy: figma, allow: true },
+    { tool: 'mcp__storybook__docs-list', input: {}, policy: figma, allow: true },
+    { tool: 'mcp__screen-builder__get_screen', input: {}, policy: figma, allow: false },
+    { tool: 'Read', input: { file_path: '/etc/passwd' }, policy: figma, allow: false },
+    {
+      tool: 'mcp__screen-builder__get_screen',
+      input: { format: 'tsx' },
+      policy: spec,
+      allow: false,
+    },
+    {
+      tool: 'mcp__screen-builder__get_screen',
+      input: { format: 'json' },
+      policy: spec,
+      allow: true,
+    },
+    {
+      tool: 'mcp__screen-builder__get_component',
+      input: { name: 'Button' },
+      policy: spec,
+      allow: true,
+    },
+  ])('$tool $input -> $allow', ({ tool, input, policy, allow }) => {
+    expect(decideToolUse(tool, input, CWD, policy).allow).toBe(allow);
+  });
+});
+
 describe('preToolUseOutput', () => {
   it('allows with no reason', () => {
     expect(preToolUseOutput({ allow: true })).toEqual({
