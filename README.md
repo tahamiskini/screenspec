@@ -9,6 +9,12 @@ or private. Mantine, MUI and shadcn/ui are ready to use.
 
 ![A button is added to the "Team members" screen in the builder, a coding agent reads the spec and writes the page, and the comparison shows that the page matches the design](docs/demo.gif)
 
+
+
+https://github.com/user-attachments/assets/10217714-82ff-4757-8396-87b80ee6d52a
+
+
+
 _Recorded from a real agent run, shown at 1.5x speed. The agent starts from the code Screen Builder generates._
 
 Giving an AI agent access to your design system solves half of this. It learns which components exist, but not which
