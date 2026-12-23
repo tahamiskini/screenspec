@@ -66,5 +66,5 @@ export { normalize } from './normalize.ts';
 export type { Result } from './result.ts';
 export { err, ok } from './result.ts';
 export type { DesignSystemSource } from './source.ts';
-export { templateStack } from './stack-template.ts';
+export { growChildStyle, templateStack } from './stack-template.ts';
 export { summarize, typeText } from './summarize.ts';

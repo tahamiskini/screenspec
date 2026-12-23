@@ -1,4 +1,5 @@
 import {
+  growChildStyle,
   type ImportRef,
   type InlineSetting,
   isInline,
@@ -222,9 +223,7 @@ function divStack({ direction, gap, align, wrap, justify, grow }: StackSettings)
   return {
     tag: 'div',
     attributes: [`style={{ ${style.join(', ')} }}`],
-    ...(grow
-      ? { childStyle: `flex: '1 1 0', ${direction === 'row' ? 'minWidth' : 'minHeight'}: 0` }
-      : {}),
+    ...(grow ? { childStyle: growChildStyle(direction) } : {}),
   };
 }
 

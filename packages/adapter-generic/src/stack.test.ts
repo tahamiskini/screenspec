@@ -127,8 +127,16 @@ describe('stackEmitter', () => {
   });
 
   it.each([
-    ['a growing row', 'row', "flex: '1 1 0', minWidth: 0"],
-    ['a growing column', 'column', "flex: '1 1 0', minHeight: 0"],
+    [
+      'a growing row',
+      'row',
+      "flex: '1 1 0', minWidth: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)'",
+    ],
+    [
+      'a growing column',
+      'column',
+      "flex: '1 1 0', minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)'",
+    ],
   ] as const)('wraps the children of %s', (_label, direction, childStyle) => {
     expect(stackEmitter(stack)?.(settings({ direction, grow: true }))?.childStyle).toBe(childStyle);
   });

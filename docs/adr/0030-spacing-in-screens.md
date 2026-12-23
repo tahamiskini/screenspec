@@ -110,6 +110,10 @@ Both are optional and there is no `irVersion` bump: a catalog without them still
 Mantine and shadcn/ui write a stack in ways this data can't express, so over MCP theirs stays a `div` with the
 same spacing. A function in a component map (`entries` of a `frame.tsx`) isn't in the catalog either.
 
+The same day, the dry run of ADR 37 found that a growing stack was exported in a way the canvas doesn't draw it: the
+`div` around each child let a component that is as wide as its content (MUI's `TextField`) stay narrow. That `div` is
+now a one-column grid, as in the canvas, so the child fills its share.
+
 ## Resolved questions
 
 1. **Shape:** a neutral `@stack`, not a `gap` on containers.

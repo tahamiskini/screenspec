@@ -128,10 +128,10 @@ describe('toTsx regions and stacks', () => {
     expect(code).toContain(
       [
         "<div style={{ display: 'flex', flexDirection: 'row', gap: 16 }}>",
-        "          <div style={{ flex: '1 1 0', minWidth: 0 }}>",
+        "          <div style={{ flex: '1 1 0', minWidth: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)' }}>",
         '            <Button />',
         '          </div>',
-        "          <div style={{ flex: '1 1 0', minWidth: 0 }}>",
+        "          <div style={{ flex: '1 1 0', minWidth: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)' }}>",
         '            <Card />',
         '          </div>',
         '        </div>',
@@ -141,7 +141,9 @@ describe('toTsx regions and stacks', () => {
 
   it('shares the height in a growing column', () => {
     const code = toTsx(loginSpec(column({ grow: true }, ['Hi'])), fixtureImports);
-    expect(code).toContain("<div style={{ flex: '1 1 0', minHeight: 0 }}>");
+    expect(code).toContain(
+      "<div style={{ flex: '1 1 0', minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)' }}>",
+    );
   });
 
   it('uses the design system emitter, with its imports, at the exact pixel gap', () => {

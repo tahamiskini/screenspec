@@ -73,7 +73,8 @@ describe('mantineStack', () => {
       tag: 'Stack',
       attributes: ['gap={16}'],
       imports: [{ from: '@mantine/core', name: 'Stack' }],
-      childStyle: "flex: '1 1 0', minHeight: 0",
+      childStyle:
+        "flex: '1 1 0', minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)'",
     });
   });
 });

@@ -1,4 +1,9 @@
-import type { StackElement, StackEmitter, StackSettings } from '@screen-builder/catalog';
+import {
+  growChildStyle,
+  type StackElement,
+  type StackEmitter,
+  type StackSettings,
+} from '@screen-builder/catalog';
 
 const ALIGN = {
   stretch: 'stretch',
@@ -35,7 +40,7 @@ export const mantineStack: StackEmitter = ({
         ...justified,
       ],
       imports: [core('Stack')],
-      ...(grow ? { childStyle: "flex: '1 1 0', minHeight: 0" } : {}),
+      ...(grow ? { childStyle: growChildStyle(direction) } : {}),
     };
   }
   return {
