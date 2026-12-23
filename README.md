@@ -7,7 +7,9 @@ build from.**
 **Bring the design system you already have.** Point Screen Builder at a folder, an npm package or a git repository, public
 or private. Mantine, MUI and shadcn/ui are ready to use.
 
-![The builder: components on the left, a "Team members" screen on the canvas, and the selected button's settings on the right](docs/images/builder.png)
+![A button is added to the "Team members" screen in the builder, a coding agent reads the spec and writes the page, and the comparison shows that the page matches the design](docs/demo.gif)
+
+_Recorded from a real agent run, shown at 1.5x speed. The agent starts from the code Screen Builder generates._
 
 Giving an AI agent access to your design system solves half of this. It learns which components exist, but not which
 screen your team wants. A prompt or a screenshot leaves decisions open: which component, which variant, how much space.

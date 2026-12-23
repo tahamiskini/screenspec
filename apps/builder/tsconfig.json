@@ -6,6 +6,7 @@
     "src",
     "server",
     "e2e",
+    "demo-video",
     "vite.config.ts",
     "vite.preview.config.ts",
     "vitest.config.ts",

@@ -18,6 +18,8 @@ pnpm dev
 Go to http://localhost:5180 and open `team-members`, or start a new screen and save it. Screens are saved in
 `screens/`.
 
+![The builder: components on the left, a "Team members" screen on the canvas, and the selected button's settings on the right](images/builder.png)
+
 The builder has no login. Use it on your own computer, and don't put it on a public server.
 
 ## 2. Connect your agent
